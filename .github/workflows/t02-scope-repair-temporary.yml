@@ -1,0 +1,53 @@
+name: T02 one-shot scoped contract repair (temporary)
+on:
+  push:
+    branches: [feat/T02-contract]
+permissions:
+  contents: write
+jobs:
+  guarded-repair:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify existing regressions RED before editing
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = 'refs/heads/feat/T02-contract'
+          test -z "$(git status --porcelain)"
+          test -f tests/domain/contract-scope.test.ts
+          test -f tests/domain/contract-form.test.ts
+          npm ci
+          if npm test -- --run > /tmp/t02-red.log 2>&1; then
+            echo 'Expected scoped regression tests to fail before patch; stopping.'
+            exit 1
+          fi
+          cat /tmp/t02-red.log
+          grep -q 'contract-scope.test.ts' /tmp/t02-red.log
+      - name: Apply narrowly guarded fix and check syntax
+        shell: bash
+        run: |
+          python3 -m py_compile scripts/t02-scope-repair-temporary.py
+          python3 scripts/t02-scope-repair-temporary.py
+          git diff --check
+      - name: Run full verification and push code without temporary workflow
+        shell: bash
+        run: |
+          npm audit --audit-level=moderate
+          npm run typecheck
+          npm run lint
+          npm test -- --run
+          npm run build
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/t02-scope-repair-temporary.yml scripts/t02-scope-repair-temporary.py
+          git add schemas/contract.schema.json src/domain/types.ts src/domain/contract.ts tests/fixtures/contract.ts tests/domain/contract-review.test.ts tests/domain/contract.test.ts
+          git diff --cached --check
+          git commit -m 'fix(T02): require scoped allergen clearance and explicit yield basis'
+          git push origin HEAD:feat/T02-contract
