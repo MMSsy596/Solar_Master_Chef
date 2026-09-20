@@ -14,21 +14,14 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Test patched Vitest without committing any dependency changes
+      - name: Reproduce npm install failure and capture debug trace
+        shell: bash
         run: |
-          npm install --save-dev --save-exact vitest@4.1.11
-          npm ci
-          npm run typecheck
-          npm run lint
-          npm test -- --run
-          npm run build
-          npm audit --audit-level=moderate
-      - name: Evaluate supported ESLint 10 without committing any dependency changes
-        run: |
-          npm install --save-dev --save-exact eslint@10.11.0 @eslint/js@10.0.0 typescript-eslint@latest eslint-plugin-react-hooks@latest eslint-plugin-react-refresh@latest
-          npm ci
-          npm run typecheck
-          npm run lint
-          npm test -- --run
-          npm run build
-          npm audit --audit-level=moderate
+          if npm install --save-dev --save-exact vitest@4.1.11; then
+            echo 'INSTALL SUCCEEDED'
+          else
+            echo 'INSTALL FAILED: latest npm debug trace follows'
+            latest=$(find "$HOME/.npm/_logs" -name '*debug-0.log' -type f -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+            tail -n 130 "$latest"
+            exit 1
+          fi
