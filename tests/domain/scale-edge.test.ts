@@ -11,7 +11,7 @@ function fixture(): Recipe {
       { ingredientId: 'fixture-seasoning', quantity: { value: 4, unit: 'g' }, role: 'seasoning', required: true, scaling: 'review' },
     ],
     nutrition: { status: 'unknown' },
-  };
+  } as Recipe;
 }
 
 const override = (value: number, unit: 'g' | 'kg' = 'g'): ScaleTarget => ({
