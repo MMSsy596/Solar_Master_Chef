@@ -50,7 +50,7 @@ const revisionValid = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 const catalogValid = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 128 &&
-  value.trim() === value && !/[\u0000-\u001f]/.test(value);
+  value.trim() === value && [...value].every(char => char.charCodeAt(0) >= 32);
 
 // Reject dangerous object keys before merging any untrusted data, including nested overrides.
 // Bounded traversal also rejects cycles, accessor properties, functions and exotic prototypes.
