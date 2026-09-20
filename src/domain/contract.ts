@@ -249,6 +249,10 @@ export function validateAllocationResult(input: unknown): ValidationResult<Alloc
         if (lot.ingredientId !== line.ingredientId || lot.stock.kind !== 'known' || lot.safetyStatus !== 'safe') {
           errors.push(`${path}: cannot allocate mismatched, unknown or unsafe lot ${a.lotId}`); continue;
         }
+        if (!unitsCompatible(a.quantity.unit, line.requiredTotal.unit)) {
+          errors.push(`${path}: assignment unit incompatible with requirement`);
+          continue;
+        }
         const value = amount(a.quantity, lot.stock.quantity.unit, errors, `${path}.assignment`);
         assignedSum += value;
         allocatedByLot.set(a.lotId, (allocatedByLot.get(a.lotId) ?? 0) + value);
@@ -377,6 +381,19 @@ export function validateBundle(input: unknown): ValidationResult<ContractBundle>
   if (record.allocation !== undefined) {
     const checked = validateAllocationResult(record.allocation);
     if (checked.ok) {
+      const sameLot = (a: InventoryLot, b: InventoryLot): boolean =>
+        a.id === b.id && a.schemaVersion === b.schemaVersion &&
+        a.ingredientId === b.ingredientId && a.form === b.form &&
+        a.safetyStatus === b.safetyStatus && a.expiryDate === b.expiryDate &&
+        a.stock.kind === b.stock.kind &&
+        (a.stock.kind === 'unknown' || (b.stock.kind === 'known' &&
+          a.stock.quantity.unit === b.stock.quantity.unit &&
+          a.stock.quantity.value === b.stock.quantity.value));
+      const originalById = new Map(checked.value.inventorySnapshot.map(l => [l.id, l]));
+      if (originalById.size !== lots.length || lots.some(l => {
+        const original = originalById.get(l.id);
+        return !original || !sameLot(original, l);
+      })) errors.push('bundle: allocation inventory snapshot differs from lots');
       const actual = new Set(selections.map(s => s.selectionId));
       const listed = new Set(checked.value.perDish.map(d => d.selectionId));
       if (actual.size !== listed.size || [...listed].some(id => !actual.has(id)))
