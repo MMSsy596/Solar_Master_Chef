@@ -14,6 +14,7 @@ class MemoryIndexedDb {
   private writeTail: Promise<void> = Promise.resolve();
 
   factory(): IDBFactory {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
     return {
       open() {
@@ -69,7 +70,7 @@ class MemoryIndexedDb {
                     }, 0);
                   };
                   return {
-                    get(_key: string) {
+                    get() {
                       pending++;
                       const response = { result: undefined as unknown, error: null,
                         onsuccess: null as (() => void) | null, onerror: null as (() => void) | null };
@@ -82,7 +83,7 @@ class MemoryIndexedDb {
                       }));
                       return response;
                     },
-                    put(value: unknown, _key: string) {
+                    put(value: unknown) {
                       pending++;
                       const response = { result: undefined, error: null as DOMException | null,
                         onsuccess: null as (() => void) | null, onerror: null as (() => void) | null };
