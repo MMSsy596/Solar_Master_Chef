@@ -83,10 +83,16 @@ export function validateIngredient(input: unknown): ValidationResult<Ingredient>
   if (!i.allowedUnits.includes(i.defaultUnit)) errors.push(`ingredient ${i.id}: defaultUnit not allowed`);
   if (i.allowedUnits.some(u => !unitsCompatible(u, i.defaultUnit)))
     errors.push(`ingredient ${i.id}: allowedUnits span incompatible dimensions`);
+  if (!i.form.trim() || (i.skuId !== undefined && !i.skuId.trim()))
+    errors.push(`ingredient ${i.id}: form and declared SKU must be nonblank`);
   if (i.edibleYield.kind === 'known') {
     if (!finite(i.edibleYield.value) || i.edibleYield.value <= 0 || i.edibleYield.value > 1)
       errors.push(`ingredient ${i.id}: known yield outside (0,1]`);
     if (!i.edibleYield.sourceIds.length) errors.push(`ingredient ${i.id}: known yield requires source`);
+    const basis = i.edibleYield.basis;
+    if (basis.fromForm !== i.form || !basis.fromForm.trim() || !basis.toForm.trim() ||
+        !basis.method.trim())
+      errors.push(`ingredient ${i.id}: yield basis must match purchased form and specify destination/method`);
   }
   if (i.allergenStatus === 'known') {
     const evidence = i.allergenEvidence;
@@ -94,6 +100,15 @@ export function validateIngredient(input: unknown): ValidationResult<Ingredient>
       errors.push(`ingredient ${i.id}: known allergen status requires reviewed source evidence`);
   } else if (i.allergenEvidence !== undefined)
     errors.push(`ingredient ${i.id}: unknown allergen status cannot claim reviewed evidence`);
+  if (i.allergenClearance) {
+    const clearance = i.allergenClearance;
+    if (i.allergenStatus !== 'known' || !i.skuId?.trim() ||
+        !clearance.assessedAllergenTags.length || !clearance.sourceIds.length ||
+        !clearance.reviewedBy.trim() || !dateValid(clearance.reviewedAt) ||
+        clearance.scope.ingredientId !== i.id || clearance.scope.form !== i.form ||
+        clearance.scope.skuId !== i.skuId)
+      errors.push(`ingredient ${i.id}: allergen clearance requires reviewed per-tag evidence and exact ingredient/form/SKU scope`);
+  }
   return finished(i, errors);
 }
 
@@ -365,7 +380,8 @@ export function validateBundle(input: unknown): ValidationResult<ContractBundle>
   for (const i of ingredients) {
     const linkedSources = [...i.sourceIds,
       ...(i.edibleYield.kind === 'known' ? i.edibleYield.sourceIds : []),
-      ...(i.allergenEvidence?.sourceIds ?? [])];
+      ...(i.allergenEvidence?.sourceIds ?? []),
+      ...(i.allergenClearance?.sourceIds ?? [])];
     for (const id of linkedSources) if (!sourceIds.has(id))
       errors.push(`ingredient ${i.id}: unresolved source ${id}`);
   }
@@ -382,6 +398,7 @@ export function validateBundle(input: unknown): ValidationResult<ContractBundle>
   for (const l of lots) {
     const i = ingredientMap.get(l.ingredientId);
     if (!i) errors.push(`lot ${l.id}: unresolved ingredient ${l.ingredientId}`);
+    else if (l.form !== i.form) errors.push(`lot ${l.id}: form does not match canonical ingredient ${i.id}; conversion is not supported in v1`);
     else if (l.stock.kind === 'known') {
       const stockUnit = l.stock.quantity.unit;
       if (!i.allowedUnits.some(u => unitsCompatible(u, stockUnit)))
@@ -425,19 +442,31 @@ export function validateBundle(input: unknown): ValidationResult<ContractBundle>
     ...(record.allocation === undefined ? {} : { allocation: record.allocation as AllocationResult }) }, errors);
 }
 
-export function strictAllergySafe(recipeInput: unknown, ingredientInputs: unknown[], excludedTags: string[]): boolean {
+// A metadata-only exclusion gate, NOT a real-world cross-contact or label guarantee.
+// Actual selected SKU must be supplied independently; missing identity always fails closed.
+export function strictAllergySafe(
+  recipeInput: unknown, ingredientInputs: unknown[], excludedTags: string[],
+  selectedSkuByIngredient: Readonly<Record<string, string>> = {},
+): boolean {
   if (!excludedTags.length) return true;
   const r = validateRecipe(recipeInput);
   if (!r.ok) return false;
   const ingredients = new Map<string, Ingredient>();
   for (const input of ingredientInputs) {
     const checked = validateIngredient(input);
-    if (!checked.ok) return false;
+    if (!checked.ok || ingredients.has(checked.value.id)) return false;
     ingredients.set(checked.value.id, checked.value);
   }
   const blocked = new Set(excludedTags.map(normalized));
   return r.value.ingredients.every(line => {
-    const ingredient = ingredients.get(line.ingredientId);
-    return ingredient?.allergenStatus === 'known' && !ingredient.allergenTags.some(tag => blocked.has(normalized(tag)));
+    const i = ingredients.get(line.ingredientId);
+    if (!i || i.allergenStatus !== 'known' ||
+        i.allergenTags.some(tag => blocked.has(normalized(tag)))) return false;
+    const clearance = i.allergenClearance;
+    if (!clearance || !i.skuId || selectedSkuByIngredient[i.id] !== i.skuId ||
+        clearance.scope.ingredientId !== i.id || clearance.scope.form !== i.form ||
+        clearance.scope.skuId !== i.skuId) return false;
+    const covered = new Set(clearance.assessedAllergenTags.map(normalized));
+    return [...blocked].every(tag => covered.has(tag));
   });
 }

@@ -11,11 +11,21 @@ export interface Ingredient {
   category: string;
   defaultUnit: Unit;
   allowedUnits: Unit[];
+  form: string; // exact canonical purchased form; not an alias/conversion
+  skuId?: string; // exact SKU only if product identity is confirmed
   allergenStatus: 'known' | 'unknown';
   allergenTags: string[];
   allergenEvidence?: { sourceIds: string[]; reviewedBy: string; reviewedAt: string };
+  allergenClearance?: {
+    assessedAllergenTags: string[]; // separately reviewed coverage per excluded allergen
+    sourceIds: string[]; reviewedBy: string; reviewedAt: string;
+    scope: { ingredientId: string; form: string; skuId: string };
+  };
   purchaseGroupId: string;
-  edibleYield: { kind: 'unknown' } | { kind: 'known'; value: number; verified: boolean; sourceIds: string[] };
+  edibleYield: { kind: 'unknown' } | { kind: 'known'; value: number; verified: boolean; sourceIds: string[];
+    basis: { fromForm: string; toForm: string; fromWeightStage: 'as-purchased';
+      toWeightStage: 'edible'; method: string };
+  };
   nutritionRef: string | null;
   storageHints: string[];
   sourceIds: string[];

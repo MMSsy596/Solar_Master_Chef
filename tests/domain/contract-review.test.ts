@@ -53,7 +53,7 @@ describe('T02 maintainer review regressions', () => {
     expect(strictAllergySafe(recipe, [unsourced], ['egg'])).toBe(false);
     const reviewed = { ...ingredient, allergenStatus: 'known', allergenTags: [], allergenEvidence: allergyEvidence };
     expect(validateIngredient(reviewed).ok).toBe(true);
-    expect(strictAllergySafe(recipe, [reviewed], ['egg'])).toBe(true);
+    expect(strictAllergySafe(recipe, [reviewed], ['egg'])).toBe(false); // provenance alone is not per-allergen SKU clearance
     expect(validateBundle({ ...bundle(), ingredients: [{ ...reviewed, allergenEvidence: { ...allergyEvidence, sourceIds: ['missing-source'] } }] }).ok).toBe(false);
   });
 });

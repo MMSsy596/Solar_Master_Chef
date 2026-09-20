@@ -95,7 +95,7 @@ describe('T02 JSON Schema and semantic contract', () => {
     expect(strictAllergySafe(recipe, [{ ...ingredient, allergenStatus: 'known', allergenTags: [] }], ['egg'])).toBe(false);
     expect(strictAllergySafe(recipe, [{ ...ingredient, allergenStatus: 'known', allergenTags: [],
       allergenEvidence: { sourceIds: ['fixture-source'], reviewedBy: 'fixture-reviewer', reviewedAt: '2026-09-20' },
-    }], ['egg'])).toBe(true);
+    }], ['egg'])).toBe(false); // must also confirm assessed tag, form and selected SKU
     expect(strictAllergySafe(recipe, [], ['egg'])).toBe(false);
   });
 
