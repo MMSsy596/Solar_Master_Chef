@@ -81,6 +81,8 @@ export function scaleRecipe(input: Recipe, target: ScaleTarget): ScaleResult {
         return fail('Main ingredient override implies noninteger or invalid servings; confirm a supported portion');
     }
     servings = Math.round(implied);
+    // A tolerated floating-point near-integer must produce the canonical factor for v1 integer servings.
+    factor = servings / recipe.baseServings;
   }
 
   if (!Number.isFinite(factor) || factor <= 0 ||
