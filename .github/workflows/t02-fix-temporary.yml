@@ -15,22 +15,17 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Guard task branch and patch only demonstrated compiler defect
+      - name: Guard branch and patch demonstrated compiler defect
         shell: bash
         run: |
           test "$GITHUB_REF" = 'refs/heads/feat/T02-contract'
           python3 - <<'PY'
           from pathlib import Path
           p = Path('src/domain/contract.ts')
-          old = '''    else if (l.stock.kind === 'known' && !i.allowedUnits.some(u => unitsCompatible(u, l.stock.quantity.unit)))
-      errors.push(`lot ${l.id}: unit incompatible with ingredient ${i.id}`);'''
-          new = '''    else if (l.stock.kind === 'known') {
-      const stockUnit = l.stock.quantity.unit;
-      if (!i.allowedUnits.some(u => unitsCompatible(u, stockUnit)))
-        errors.push(`lot ${l.id}: unit incompatible with ingredient ${i.id}`);
-    }'''
+          old = "    else if (l.stock.kind === 'known' && !i.allowedUnits.some(u => unitsCompatible(u, l.stock.quantity.unit)))\n      errors.push(`lot ${l.id}: unit incompatible with ingredient ${i.id}`);"
+          new = "    else if (l.stock.kind === 'known') {\n      const stockUnit = l.stock.quantity.unit;\n      if (!i.allowedUnits.some(u => unitsCompatible(u, stockUnit)))\n        errors.push(`lot ${l.id}: unit incompatible with ingredient ${i.id}`);\n    }"
           content = p.read_text()
-          if content.count(old) != 1: raise SystemExit('Expected precise TS narrowing site is absent or duplicated; no mutation')
+          if content.count(old) != 1: raise SystemExit('Precise TS narrowing site absent or duplicated; no mutation')
           p.write_text(content.replace(old, new))
           PY
           git diff --check
