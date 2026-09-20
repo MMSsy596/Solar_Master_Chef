@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "rice-regular-dry",
+  "nameVi": "Gạo tẻ khô chưa nấu",
+  "aliases": ["Gạo tẻ khô"],
+  "category": "grain",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "dry-uncooked-regular-rice",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "rice-regular-dry",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-23"]
+}
