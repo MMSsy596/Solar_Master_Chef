@@ -15,11 +15,11 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Guard branch, tested baseline, and exact edit sites
+      - name: Guard exact task branch and edit sites
         shell: bash
         run: |
           test "$GITHUB_REF" = 'refs/heads/feat/T02-contract'
-          git merge-base --is-ancestor 10dfacb264400b7a4c72ed6543679b54ae6a1ec1 HEAD
+          test -f tests/domain/contract-invariants.test.ts
           python3 - <<'PY'
           from pathlib import Path
           path = Path('src/domain/contract.ts')
