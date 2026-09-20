@@ -15,13 +15,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Guard task branch and apply exact-match source edits
+      - name: Guard task branch and apply exact-match source and fixture edits
         shell: bash
         run: |
           test "$GITHUB_REF" = 'refs/heads/feat/T02-contract'
           test -z "$(git status --porcelain)"
           test -f tests/domain/contract-review.test.ts
           python3 scripts/t02-review-fix-temporary.py
+          python3 scripts/t02-review-test-adjust-temporary.py
           git diff --check
       - name: Verify all gates and commit without temporary workflows
         shell: bash
@@ -34,7 +35,7 @@ jobs:
           npm run build
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git rm -- .github/workflows/t02-review-fix-temporary.yml scripts/t02-review-fix-temporary.py
+          git rm -- .github/workflows/t02-review-fix-temporary.yml scripts/t02-review-fix-temporary.py scripts/t02-review-test-adjust-temporary.py
           git add schemas/contract.schema.json src/domain/types.ts src/domain/contract.ts tests/fixtures/contract.ts tests/domain/contract.test.ts
           git diff --cached --check
           git commit -m 'fix(T02): represent unknown yield and enforce instruction, purchase and allergen invariants'
