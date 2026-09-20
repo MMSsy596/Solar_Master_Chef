@@ -1,0 +1,40 @@
+name: Import original handoff documents (temporary)
+on:
+  push:
+    branches: [feat/T01-foundation]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'MMSsy596/Solar_Master_Chef'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original archive chunks and extract
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'CHECKSUMS'
+          7e5af4e2d406b4b43d7b151e3010dc0f82db964b714c0cbdf93e0e9d027d856e  .handoff-transfer/part00.b64
+          d517bc8e002f1a43b4988b73c0c4eb0badc951be50763bee1a2d0c9dc2da5b2c  .handoff-transfer/part01.b64
+          2d8a281cad36fa158d6f09f5a4c9f2f40dc90bf74d7125fdc85b2d1923bf9448  .handoff-transfer/part02.b64
+          21c06cf80c96c250e639fcac117d0e04d5ca5b0d3d93a471c181c5341592550c  .handoff-transfer/part03.b64
+          3395a8ff30d93c6e7efae436516fdce90139b0aa136d24b5aac8f83c3971a7f2  .handoff-transfer/part04.b64
+          26d07698775463852e1f8e3386a630f325cac04f83b1a3453956763b62f82514  .handoff-transfer/part05.b64
+          CHECKSUMS
+          cat .handoff-transfer/part{00..05}.b64 | base64 --decode > /tmp/smc-handoff.tar.bz2
+          echo '532b1df62210791ddb97407b116d371aa9de798a17c72223312c72a33c3eb508  /tmp/smc-handoff.tar.bz2' | sha256sum --check
+          tar --list -jf /tmp/smc-handoff.tar.bz2
+          tar -xjf /tmp/smc-handoff.tar.bz2
+      - name: Commit original documents and remove temporary transfer and workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/handoff docs/planning
+          git rm -r .handoff-transfer
+          git rm .github/workflows/import-handoff.yml
+          git diff --cached --check
+          git commit -m 'docs(T01): import complete original planning and agent handoff'
+          git push origin HEAD:feat/T01-foundation
