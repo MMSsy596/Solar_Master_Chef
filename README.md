@@ -6,8 +6,12 @@ Static-first Vietnamese cooking wiki (in development). This T01 foundation conta
 
 Requires Node.js 22 and npm. Run `npm ci`, then `npm run dev`. Validation: `npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`.
 
-`package-lock.json` is committed. The normal PR CI successfully ran all five required commands on commit `fb816656906682420cb3b1a160b1c8dffda103e5`: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35510680464.
+`package-lock.json` is committed. The standard PR CI passed `npm ci`, typecheck, lint, test and build after full documentation import at commit `144365919d5b4796fd9a94de30c630461d95b445`: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35511260338. Check the most recent HEAD run when reviewing additional commits.
+
+## Project documents and historical status
+
+The full original handoff is preserved in `docs/handoff/` and all ten planning files are in `docs/planning/`. `docs/decisions.md` retains the original baseline, whereas `docs/task-board.md` is updated from actual evidence. Historical 404/empty-repository statements in the original handoff describe its drafting date only and are superseded by `docs/T01_STATUS.md` and PR #6.
 
 ## Review gate
 
-PR #6 is still a draft. Complete planning and handoff documents are preserved in the source handoff ZIP and local project ZIP but have not all been uploaded to the remote branch. See `docs/T01_STATUS.md`. Do not merge before missing documents and independent review are complete. Do not start T02 on an unmerged foundation.
+PR #6 is awaiting independent review. Do not merge without reviewer approval. Do not start T02 until T01 is merged; T02 must use a new branch from the updated `main`.
