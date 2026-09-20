@@ -1,27 +1,48 @@
-name: Diagnose T01 dependency alerts (temporary)
+name: Finalize Vitest lockfile (temporary)
 on:
   push:
     branches: [feat/T01-foundation]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  audit:
+  lockfile:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-      - name: Upgrade npm resolver in disposable runner
-        run: npm install --global npm@11
-      - name: Test Vitest security patch and all checks
+      - name: Check exact intended version before writing
+        id: guard
+        shell: bash
         run: |
-          npm --version
-          npm install --save-dev --save-exact vitest@4.1.11
+          if grep -q '"vitest": "4.1.11"' package.json; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Vitest package change not present: no write will occur.'
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Regenerate lockfile and validate before branch-only commit
+        if: steps.guard.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          npm install --global npm@11
+          npm install --package-lock-only --ignore-scripts
           npm ci
           npm run typecheck
           npm run lint
           npm test -- --run
           npm run build
           npm audit --audit-level=moderate
+          git diff --check
+          if git diff --quiet -- package-lock.json; then
+            echo 'Lockfile already correct; nothing to commit.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          git commit -m 'fix(T01): lock patched Vitest 4.1.11 after verified audit and tests'
+          git push origin HEAD:feat/T01-foundation
