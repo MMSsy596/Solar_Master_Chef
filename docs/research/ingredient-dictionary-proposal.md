@@ -1,147 +1,74 @@
-# Solar Master Chef — Ingredient Dictionary Proposal (AGY / T03 research)
+# T03 / AGY — Đề xuất từ điển nguyên liệu v2 (chưa phải catalog)
 
-**Ngày:** 2026-09-20. **Trạng thái:** DRAFT / đề xuất, **không phải** catalog hay công thức `verified`, **chưa có** schema frozen. **Owner:** AGY — ChatGPT Web. **Input:** `docs/planning/09_RECIPE_BACKLOG.md` trong gói handoff người dùng cung cấp, 30 món ứng viên; tài liệu backlog chưa tồn tại trên `main` khi lập đề xuất. Chỉ sửa tệp nghiên cứu này; không sửa `content/`, `src/`, `schemas/`, `package*.json`, board hoặc research batch A/B/C.
+**Ngày cập nhật:** 2026-09-20. **Owner:** AGY. **Issue:** [#3](https://github.com/MMSsy596/Solar_Master_Chef/issues/3). **Trạng thái:** RESEARCH DRAFT, chưa frozen ID/schema, chưa `verified`; **không dùng bảng này như JSON catalog đầu vào**. T01 đã merge qua PR #6; T02 chưa merge/frozen ở lần kiểm tra. Dùng [source-to-ingredient crosswalk v2](ingredient-source-crosswalk.md) làm **nguồn cập nhật đúng** cho 30 recipe từ A HEAD `fc4460e6`, B HEAD `92003e5e`, C HEAD `606f68d5`; dùng [access audit v2](source-access-audit.md) để phân biệt lượt AGY và QA. Tài liệu v1 trước đây dùng biến thể cháo thịt có trứng, cháo gà nguyên con, xôi lá dứa và chỉ mẹo hấp khoai: **bốn mapping đó không còn áp dụng**.
 
-## 1. Quy tắc canonical và QA
+## 1. Identity, alias và invariant chuẩn hóa
 
-- ID bất biến, lowercase `kebab-case`. Tách loại thực phẩm, phần cắt, hình thức mua/phần ăn và trạng thái sống/chín khi chúng ảnh hưởng định lượng, tồn kho hoặc an toàn. ID dưới đây là **candidates**; chỉ chốt sau T02 + review. Alias chỉ dùng khi cùng mặt hàng, cùng phần cắt và cùng trạng thái. Ví dụ, `heo/lợn` hợp lệ với cùng cut; `ba chỉ ≠ nạc vai ≠ thịt xay`, `cà chua tươi ≠ sốt cà chua`, `gạo khô ≠ cơm`, `tôm còn vỏ ≠ tôm bóc vỏ`, `bún khô ≠ bún tươi`. Tên giống nhau không tự cho phép substitution.
-- `purchaseGroupId` **đề xuất tạm bằng ID ứng viên**. Không gộp lượng hoặc trừ tồn giữa các dạng sống/chín, vỏ/không vỏ, phần cắt hay SKU khác nhau. Có thể đề xuất nhóm hiển thị sau review nhưng không đồng nhất với nhóm phân bổ.
-- Units đề xuất: thực phẩm cân `g,kg`, chất lỏng `ml,l`; `piece` chỉ khi loại/cỡ và logic theo quả/cái đã rõ. `g↔kg` và `ml↔l` chỉ là chuyển đổi cùng thứ nguyên; không mặc định `piece↔g`, `bó↔g`, `g↔ml`, `raw↔cooked`, `whole↔edible` hoặc `shell-on↔peeled`. Dấu `?` trong units là **chưa phê duyệt**, không đưa vào allowedUnits.
-- Dị ứng là **gắn cờ sơ bộ theo danh tính**, tham khảo chín nhóm chất gây dị ứng chính của FDA [EXT-01]. `—` chỉ là chưa thấy tín hiệu từ tên, **không có nghĩa an toàn cho người dị ứng**. Sản phẩm đóng gói, pha trộn, dầu chiên, mắm, bánh và nguy cơ nhiễm chéo cần đọc nhãn thực tế [EXT-02]. Tham khảo FDA không đồng nghĩa chứng thực quy định Việt Nam.
-- Tuyệt đối không đoán khối lượng, tỷ lệ hao hụt, mật độ, thời gian/nhiệt độ chế biến, lượng ăn, kcal, SKU, nơi bán, giá hay ảnh/licence. Dữ liệu thiếu giữ `unknown/null`; món có rủi ro phải qua review.
+- ID ứng viên lowercase ASCII `kebab-case`, bất biến **sau khi được review**. Không mặc định tên Việt tương đồng là cùng nguyên liệu. Alias đồng nhất chỉ khi cùng thực phẩm + phần cắt + dạng mua + trạng thái; `thịt heo` và `thịt lợn` chỉ đồng nghĩa cho **cùng cut/form**. Không gộp ba chỉ với nạc vai/nạc dăm/thịt xay; cá basa với cá lóc; cà chua với sốt cà; gạo khô với cơm; cải bẹ xanh với cải ngọt; đậu xanh nguyên còn vỏ với cà vỏ; tôm đầu/vỏ/loài khác nhau. `bạc hà` ở món canh chua là **cọng dọc mùng theo ngữ cảnh**, không alias toàn cục với mint leaf. Chanh không xác định loài thì giữ unresolved, không tự coi lime=lemon.
+- Phân biệt **purchasable input**, nguyên liệu có sẵn trong tồn kho, và **derived output** (trứng luộc từ trứng sống, thịt xé/nước luộc từ gà nguyên, đậu trắng chiên tại bếp). Output được phép là hàng mua nếu người dùng thực sự mua riêng, nhưng một recipe không tự tạo **hai nhu cầu mua** cho cùng quá trình chế biến; nếu T02 thiếu quan hệ derived/yield hãy giữ blocked và đề nghị ADR.
+- `purchaseGroupId=self` trong bảng v1 là **placeholder tránh tự gộp**, không phải nhóm mua đã được review. Chỉ gộp nếu SKU, trạng thái, đơn vị và phép thay thế được duyệt. Nguyên liệu chưa rõ form hay SKU không được tạo một ID `*-unknown` như production inventory. Dị ứng sơ bộ từ **tên thực phẩm** khác đánh giá nhãn thực tế; không có flag không có nghĩa an toàn cho người dị ứng.
+- `g,kg` cho cùng loại mass và `ml,l` cho cùng thể tích là định hướng units; `piece`, `pack`, `bó`, `chén`, `muỗng` chỉ khi T02 và nguồn/nhãn quy cách cho phép. Không suy `piece→g`, `bó→g`, `raw→cooked`, `g→ml`, vỏ→ruột, cá có xương→phi lê, tôm nguyên→tôm bóc, 100 ml dầu chảo→100 ml hấp thu. `unknown` khác `0`. Không gán tự động `edibleYield=1`, kcal, giá, thời gian, nơi bán, số suất hoặc kiểm định quyền ảnh.
 
-**Ký hiệu:** `B` = chỉ có tên hoặc ca kiểm thử từ backlog (không phải nguồn công thức); `F` = dị ứng tham khảo FDA (không phải xét nghiệm SKU); `?` = chưa xác minh qua nguồn công thức/nhãn/reviewer. Cột units là thiết kế dự kiến, không phải validator đã thông qua.
+## 2. Danh sách gốc 41 IDs ứng viên — không có nghĩa phủ đủ 30 món
 
-## 2. Đề xuất 41 ingredient IDs
+**Cột Vai trò:** `input?` = có thể là mặt hàng mua nếu source xác nhận; `derived` = sản phẩm chế biến nội bộ, có thể mua riêng trong trường hợp được ghi nhận tách biệt; `fixture` = chỉ tình huống phân biệt tên, chưa ghi dùng trong 30 recipe. **Units** là đề xuất, dấu `?` = unresolved (không coi được phép). Dị ứng trứng/sữa/đậu nành/lúa mì/giáp xác được gắn sơ bộ khi danh tính rõ; các nguyên liệu đóng gói khác phải xem nhãn/SKU thực.
 
-| Candidate ID | Tên Việt / alias cùng mặt hàng | Định danh, cut, trạng thái, giới hạn | purchaseGroupId tạm | Units đề xuất | Dị ứng sơ bộ | Chứng cứ / việc cần xác minh |
-|---|---|---|---|---|---|---|
-| `egg-chicken-raw` | Trứng gà sống | Nguyên quả có vỏ; backlog chỉ nêu trứng, chưa xác minh loài | self | piece; g? | egg | B,F; ? loài/cỡ/vỏ |
-| `egg-chicken-boiled` | Trứng gà luộc | Thành phẩm, không đồng nhất tồn với trứng sống | self | piece; g? | egg | B,F; ? loài/bóc vỏ |
-| `bread-wheat-baguette` | Bánh mì lúa mì | Chỉ dùng khi xác định loại bánh, thành phần, cỡ ổ | self | g,kg; piece? | wheat; nhãn? | B,F; ? loại/nhãn/cỡ |
-| `rice-regular-dry` | Gạo tẻ khô; gạo tẻ | Hạt chưa nấu; gạo trong backlog chưa rõ tẻ/nếp | self | g,kg | — | B; ? chủng loại |
-| `rice-cooked` | Cơm chín; cơm đã nấu | Không chuyển đổi trực tiếp sang gạo khô | self | g,kg | — | B; ? gạo/bảo quản |
-| `rice-glutinous-dry` | Gạo nếp khô; nếp | Không đồng nhất gạo tẻ | self | g,kg | — | B; ? chủng loại |
-| `mung-bean-whole-dry` | Đậu xanh nguyên hạt khô | Còn vỏ, khác đậu đã cà | self | g,kg | nhãn? | B; ? dạng hạt |
-| `mung-bean-split-dry` | Đậu xanh cà vỏ khô | Đã tách vỏ, không mặc định tương đương nguyên hạt | self | g,kg | nhãn? | B; ? dạng hạt |
-| `sweet-potato-raw` | Khoai lang sống; củ khoai lang | Loại/vỏ/cỡ và edible yield chưa rõ | self | g,kg; piece? | — | B; ? cỡ/yield |
-| `sweet-potato-steamed` | Khoai lang hấp | Thành phẩm, không gộp lượng với củ sống | self | g,kg; piece? | — | B; ? yield |
-| `tomato-fresh-raw` | Cà chua tươi; cà chua sống | Không alias với sốt hoặc tương cà | self | g,kg; piece? | — | B; ? cỡ |
-| `tomato-sauce` | Sốt cà chua | Sản phẩm chế biến, thành phần theo SKU | self | g,kg; ml? | nhãn? | B; chỉ là case, ? có dùng thực |
-| `tofu-plain` | Đậu phụ trắng; đậu hũ trắng | Thành phẩm chưa chiên, cần xác định loại/mềm-cứng | self | g,kg; piece? | soy | B,F; ? quy cách |
-| `tofu-fried` | Đậu phụ chiên; đậu hũ chiên | Thành phẩm khác đậu trắng; có thể chứa thành phần từ dầu | self | g,kg; piece? | soy; nhãn/dầu? | B,F; ? dùng làm input? |
-| `pork-belly-raw` | Ba chỉ heo sống; ba chỉ lợn sống | Cut ba chỉ, không alias với nạc vai | self | g,kg | — | B; ? món thực dùng |
-| `pork-shoulder-raw` | Nạc vai heo sống; nạc vai lợn sống | Cut vai, không alias với ba chỉ | self | g,kg | — | B; ? món thực dùng |
-| `pork-minced-raw` | Thịt heo xay sống; thịt lợn băm sống | Chỉ khi xác minh loài heo; cut chưa rõ | self | g,kg | — | B; ? loài/cut |
-| `chicken-meat-raw` | Thịt gà sống | Phần thịt, da/xương chưa rõ; yield unknown | self | g,kg | — | B; ? cut/xương |
-| `chicken-shredded-cooked` | Thịt gà chín xé | Khác gà sống | self | g,kg | — | B; ? quy trình/yield |
-| `ginger-fresh` | Gừng tươi; củ gừng | Khác bột gừng, vỏ chưa xác định | self | g,kg; piece? | — | B; ? phần ăn |
-| `lemongrass-fresh` | Sả tươi; cây sả | Phần sử dụng và cỡ cây cần xác định | self | g,kg; piece? | — | B; ? cut/yield |
-| `rau-ngot-fresh` | Rau ngót tươi; lá rau ngót | Lá/cành bán theo bó; bó không là unit đã duyệt | self | g,kg | — | B; ? phần ăn |
-| `pumpkin-whole-raw` | Bí đỏ nguyên quả; bí ngô nguyên quả | Có vỏ/hạt không ăn, không tự quy đổi | self | g,kg; piece? | — | B; ? cỡ/yield |
-| `pumpkin-flesh-raw` | Thịt bí đỏ sống đã sơ chế | Phần ăn được, khác quả nguyên | self | g,kg | — | B; ? cách mua |
-| `water-spinach-fresh` | Rau muống tươi; rau muống | Thân/lá, không tự đổi bó sang g | self | g,kg | — | B; ? edible yield |
-| `choy-sum-fresh` | Cải ngọt tươi; rau cải ngọt | Không đồng nhất với loại cải khác | self | g,kg | — | B; ? phần ăn |
-| `garlic-fresh` | Tỏi tươi; củ tỏi | Tép/củ không tự quy đổi khối lượng | self | g,kg; piece? | — | B; ? bóc vỏ/cỡ |
-| `shrimp-whole-shell-on-raw` | Tôm sống nguyên con còn vỏ | Loài/đầu/vỏ chưa rõ; yield unknown | self | g,kg; piece? | crustacean_shellfish | B,F; ? loài/form |
-| `shrimp-peeled-raw` | Thịt tôm sống bóc vỏ | Khác tôm nguyên con | self | g,kg | crustacean_shellfish | B,F; ? sử dụng |
-| `shrimp-peeled-cooked` | Thịt tôm chín bóc vỏ | Khác thịt tôm sống | self | g,kg; piece? | crustacean_shellfish | B,F; ? món gỏi cuốn |
-| `malabar-spinach-fresh` | Rau mồng tơi tươi; mồng tơi | Bó→g không xác minh | self | g,kg | — | B; ? phần ăn |
-| `rice-paper-dry` | Bánh tráng cuốn khô | Không tự coi bánh đa nem là alias; nhãn thay đổi | self | g,kg; piece? | nhãn? | B; suy từ tên gỏi cuốn, ? thực dùng |
-| `rice-vermicelli-fresh` | Bún tươi | Khác bún khô và mì | self | g,kg | nhãn? | B; ? dạng sử dụng |
-| `rice-vermicelli-dry` | Bún khô | Không chuyển đổi khối lượng sang bún tươi | self | g,kg | nhãn? | B; ? có dùng thực |
-| `fermented-shrimp-paste` | Mắm tôm | Sản phẩm lên men; thành phần/loài theo nhãn | self | g,kg; ml? | crustacean_shellfish; nhãn? | B,F; ? SKU |
-| `yogurt-dairy-plain` | Sữa chua làm từ sữa | Không tự đồng nhất sữa chua có đường/không đường | self | g,kg; ml? | milk; nhãn? | B,F; ? loại/đường |
-| `banana-fresh` | Chuối tươi; quả chuối | Giống, vỏ, độ chín, cỡ ảnh hưởng yield | self | g,kg; piece? | — | B; ? giống/khối lượng ăn được |
-| `lime-fresh` | Chanh xanh/chanh ta (chỉ khi xác minh) | Chưa xác định giống; không alias với chanh vàng | self | g,kg; piece? | — | B; ? giống/lượng nước |
-| `lemon-fresh` | Chanh vàng; lemon (chỉ khi xác minh) | Không alias với lime | self | g,kg; piece? | — | B; ? thực dùng |
-| `sugar-white-granulated` | Đường cát trắng; đường trắng | Không tự đồng nhất đường vàng/phèn | self | g,kg | — | B; ? loại thực dùng |
-| `water-potable` | Nước sạch dùng nấu; nước uống được | Đo theo thể tích, không đặt mật độ ngầm | self | ml,l | — | B; ? nhóm shopping |
+| # | Candidate ID | Tên chuẩn ứng viên / alias có điều kiện | Vai trò / phân biệt cần chốt | Units dự kiến / dị ứng sơ bộ |
+|---:|---|---|---|---|
+| 01 | `egg-chicken-raw` | Trứng gà sống | input; nguyên vỏ, kích cỡ ?; không là trứng vịt | piece; g? / egg |
+| 02 | `egg-chicken-boiled` | Trứng gà luộc | derived trong #01/#11, chỉ mua riêng khi nguồn yêu cầu | piece; g? / egg |
+| 03 | `bread-wheat-baguette` | Bánh mì ổ lúa mì | input? loại ổ/kích cỡ/nhãn ? | g,kg; piece? / wheat; SKU? |
+| 04 | `rice-regular-dry` | Gạo tẻ khô | input #03; #04 loại gạo chưa chốt; khác cơm | g,kg / — |
+| 05 | `rice-cooked` | Cơm chín | input tồn #06 chỉ nếu lịch sử bảo quản an toàn, hoặc derived từ gạo | g,kg; chén? / — |
+| 06 | `rice-glutinous-dry` | Gạo nếp khô | input #07/#23; không alias gạo tẻ | g,kg / — |
+| 07 | `mung-bean-whole-dry` | Đậu xanh còn vỏ khô | input #28, #07 nếu chọn tự đãi vỏ | g,kg / nhãn? |
+| 08 | `mung-bean-split-dry` | Đậu xanh cà vỏ khô | input #07 nếu chọn dạng đã cà; không mặc định cùng yield với #07 | g,kg / nhãn? |
+| 09 | `sweet-potato-raw` | Khoai lang sống | input #08; loại/cỡ và mua gồm vỏ ? | g,kg; piece? / — |
+| 10 | `sweet-potato-steamed` | Khoai lang hấp | derived #08, không gộp với củ sống | g,kg; piece? / — |
+| 11 | `tomato-fresh-raw` | Cà chua tươi | input #02/#09/#10; #09 có cà lớn/bi cần line variety | g,kg; piece? / — |
+| 12 | `tomato-sauce` | Sốt cà chua chế biến | fixture phân biệt, không tự đưa vào #10 dùng cà tươi | g,kg; ml? / SKU? |
+| 13 | `tofu-plain` | Đậu phụ trắng; đậu hũ trắng | input #25/#26, biến thể mềm/cứng/quy cách ? | g,kg; piece? / soy |
+| 14 | `tofu-fried` | Đậu phụ chiên sẵn | **input mua sẵn #10**; derived #25/#26, không double purchase | g,kg; piece? / soy; dầu/SKU? |
+| 15 | `pork-belly-raw` | Ba chỉ heo/lợn sống | input #14; #11 cut còn cần quyết định | g,kg / — |
+| 16 | `pork-shoulder-raw` | Nạc vai heo/lợn sống | candidate cut; không mặc định cho #14 hoặc nạc dăm #24 | g,kg / — |
+| 17 | `pork-minced-raw` | Thịt heo/lợn bằm sống | input #03/#15, #03 source chọn nạc vai HOẶC thăn | g,kg / — |
+| 18 | `chicken-meat-raw` | Thịt gà sống, chưa rõ cut | candidate generic, **không đủ cụ thể cho ức gà #04 hoặc gà nguyên #23** | g,kg / — |
+| 19 | `chicken-shredded-cooked` | Gà chín xé | derived từ nguyên con #23, không mua thêm | g,kg; chén? / — |
+| 20 | `ginger-fresh` | Gừng củ tươi | input; băm/sợi/lát là preparation, không mua 3 lần | g,kg; piece? / — |
+| 21 | `lemongrass-fresh` | Sả tươi | input; cây/phần thân dùng và yield ? | g,kg; piece? / — |
+| 22 | `rau-ngot-fresh` | Rau ngót tươi | input #15; cân trước/sau nhặt ? | g,kg; bó? / — |
+| 23 | `pumpkin-whole-raw` | Bí đỏ nguyên quả sống | input #16 nếu cân gồm vỏ/hạt | g,kg; piece? / — |
+| 24 | `pumpkin-flesh-raw` | Thịt bí đỏ đã sơ chế sống | input #16 nếu thật mua phần bỏ vỏ; có thể derived từ #23 | g,kg / — |
+| 25 | `water-spinach-fresh` | Rau muống tươi | input #18; cắt bỏ cọng/khối lượng còn lại ? | g,kg; bó? / — |
+| 26 | `choy-sum-fresh` | Cải ngọt tươi | input #19; khác cải bẹ xanh của #05 | g,kg / — |
+| 27 | `garlic-fresh` | Tỏi tươi | input; tép/củ chưa có g/đơn vị | g,kg; piece? / — |
+| 28 | `shrimp-whole-shell-on-raw` | Tôm sống nguyên con còn vỏ | input chỉ nếu loài/đầu/vỏ xác nhận; **không gán tự động #20** | g,kg; piece? / crustacean |
+| 29 | `shrimp-peeled-raw` | Thịt tôm sống đã bóc | input riêng nếu mua bóc sẵn, hoặc derived | g,kg / crustacean |
+| 30 | `shrimp-peeled-cooked` | Tôm đã bóc/chín | derived từ tôm sống #21/#22, không thêm mua | g,kg; piece? / crustacean |
+| 31 | `malabar-spinach-fresh` | Mồng tơi tươi | input #21; cân trước/sau nhặt ? | g,kg / — |
+| 32 | `rice-paper-dry` | Bánh tráng cuốn khô | input #22; 10 lá không là 10 suất | g,kg; piece? / nhãn? |
+| 33 | `rice-vermicelli-fresh` | Bún tươi | input #22/#24; chưa tự đồng nhất bún đồng xu #25 | g,kg / nhãn? |
+| 34 | `rice-vermicelli-dry` | Bún khô | candidate khác bún tươi; không gán cho #22/#24 | g,kg / nhãn? |
+| 35 | `fermented-shrimp-paste` | Mắm tôm | input #25, SKU/process/safety BLOCKED | g,kg; ml? / crustacean? theo SKU |
+| 36 | `yogurt-dairy-plain` | Sữa chua từ sữa chưa chốt đường | candidate chưa đủ cho #27 **có đường**, cần ID subtype mới | g,kg; hộp? / milk; SKU? |
+| 37 | `banana-fresh` | Chuối tươi | input #29; giống/vỏ/cỡ/ruột ăn được ? | g,kg; piece? / — |
+| 38 | `lime-fresh` | Chanh ta/chanh xanh nếu xác nhận đúng loài | candidate, không mặc định #30 | g,kg; piece? / — |
+| 39 | `lemon-fresh` | Chanh vàng nếu xác nhận | candidate, không đồng nhất lime và chưa gán #30 | g,kg; piece? / — |
+| 40 | `sugar-white-granulated` | Đường cát trắng | input nếu đúng loại; không gộp đường phèn/vàng | g,kg / — |
+| 41 | `water-potable` | Nước sạch dùng nấu/uống | input/resource theo món, không tự đưa nước dùng/đá vào shopping | ml,l / — |
 
-**Lưu ý:** `self` ở cột nhóm mua = chính Candidate ID ở đầu dòng, không phải một ID mới. `piece?` và `ml?` chưa phê duyệt. Không khởi tạo JSON thật hoặc `edibleYield=1` từ bảng này.
+**Ghi chú allergen:** `—` chỉ là chưa gắn từ danh tính, không phải nhãn `allergen-free`. `crustacean?` mắm tôm cần đúng sản phẩm, không suy đảm bảo từ tên hoặc cách pha. Nếu schema chỉ chấp nhận taxonomy khác, AGY phải map theo contract chứ không sửa schema. `piece?`, `chén?`, `bó?`, `hộp?` không phải approved conversion. `purchaseGroupId` chưa chốt cho 41 ID; output derived không tự là purchase line.
 
-## 3. Các điểm đang chặn định danh
+## 3. Thiếu ID và source-specific distinctions sau khi đọc 30 hồ sơ
 
-| Vấn đề | Món liên quan | Điều kiện giải quyết |
-|---|---|---|
-| Trứng chưa rõ gà/vịt, kích cỡ, có vỏ | A01,A02,A06,A09,B11 | Batch xác định loài, trạng thái và lượng; không mặc định trứng gà. |
-| Thịt bằm/thịt kho/thịt xào chưa rõ cut/loài | A03,B11,B14,B15,C22,C24 | Tài liệu nguồn xác định; ba chỉ, nạc vai và thịt xay là ID khác nhau. |
-| Cá chưa rõ loài, có xương hay phi lê | B12,B17 | Chưa tạo canonical chung `fish`; chờ loài/form từ batch. |
-| Mì/rau trong mì xào rau | A05 | Chờ loại mì sống/chín, quy cách gói, loại rau, nhãn. |
-| Gạo tẻ/nếp/cơm chín/bảo quản | A03,A04,A06,A07,C23 | Tách IDs và kiểm tra nguồn. |
-| Đậu xanh nguyên hạt hay đã cà | A07,C28 | Không gộp 2 dạng; chờ nguồn. |
-| Cà tươi, sốt cà hay tương cà | A10 | Chờ nguồn chốt hình thức, không thay thế theo tên. |
-| Chất tạo chua canh cá | B17 | Không đoán me/dứa/chanh/cà chua. |
-| Tôm có đầu/vỏ, tôm bóc vỏ và tôm luộc | B20,C21,C22 | Chờ loài/form và yield có nguồn. |
-| Bún khô/tươi, bánh tráng, rau thơm | C22,C24,C25 | Chờ source/nhãn cụ thể. |
-| Sữa chua, trái cây sinh tố, loại chanh | C27,C29,C30 | Chờ nguồn và SKU thực; không đoán thành phần phụ. |
-| Dầu, muối, nước mắm và gia vị | Nhiều món | Chỉ thêm khi batch có nguồn, không tự tạo lượng hoặc công thức. |
+Bản v2 crosswalk có mapping **30/30 recipe → danh tính nguyên liệu cần dùng**, nhưng **không phải 30 recipes resolve đủ ID**. Các candidate IDs còn phải thiết kế sau T02 gồm: `egg-duck-raw` (#09), `chicken-breast-raw` (#04), `chicken-whole-bone-in-raw` (#23), `chicken-bone-in-cut-raw` (#13), `instant-noodles-pack-unknown` + `mustard-greens-fresh` (#05), `dried-shiitake` + `lettuce-fresh` + bột ngô (#04), `fish-basa-bone-in-raw` (#12), `fish-snakehead-bone-in-raw` + dọc mùng (#17), `pork-lean-fatty-raw` (#24, tên nạc dăm cần reviewer), `pork-hock-boneless-raw` + `rice-vermicelli-coin-fresh` (#25), `yogurt-dairy-sweetened` (#27), cùng khoai tây/cà rốt/hành, rau phụ và nhiều gia vị/nhãn SKU khác. Những tên `*-unknown` ở research **không chuyển thành item chính thức**; unresolved ID/form/quantity là blocker, không phải 0.
 
-## 4. Ma trận 30 món — coverage ứng viên, không phải recipe thật
+**Xung đột cần maintainer/T02 quyết định schema:** Một ID + form line hay tách ID mua khác? Derived output/yield graph? Purchase group có đồng nhất được mà không trừ kho nhầm không? Phân biệt `weightStage`, SKU, alternative và optional ra sao? Trong khi chưa có contract, phương án đề xuất của AGY: một purchasable identity cho mỗi mặt hàng/cut/form được xác minh; derived không tạo lượt mua, quantity không đủ thì giữ unresolved, không ép dữ liệu qua schema.
 
-Mã A01–C30 là vị trí trong backlog, **không phải recipe ID chốt**. Các IDs sau là candidates có điều kiện; ký hiệu `?` yêu cầu research, không phải danh sách nguyên liệu đã hoàn chỉnh.
+## 4. Source register, conversions và release gates
 
-| Món | Candidate IDs / uncertainty |
-|---|---|
-| A01 Trứng luộc | `egg-chicken-raw` → `egg-chicken-boiled`; ? loài/cỡ |
-| A02 Bánh mì trứng ốp la | `egg-chicken-raw`, `bread-wheat-baguette`; ? bánh/dầu/rau |
-| A03 Cháo thịt bằm | `rice-regular-dry`, `pork-minced-raw`, `water-potable`; ? loài thịt/gạo |
-| A04 Cháo gà | `rice-regular-dry`, `chicken-meat-raw`; ? cut/xương |
-| A05 Mì xào rau | ? mì/rau/dầu chưa đủ thông tin định danh |
-| A06 Cơm rang trứng | `rice-cooked`, `egg-chicken-raw`; ? loài/bảo quản |
-| A07 Xôi đậu xanh | `rice-glutinous-dry`, `mung-bean-whole-dry` HOẶC `mung-bean-split-dry`; ? loại đậu |
-| A08 Khoai lang hấp | `sweet-potato-raw` → `sweet-potato-steamed`; ? yield |
-| A09 Trứng chiên cà chua | `egg-chicken-raw`, `tomato-fresh-raw`; ? loài |
-| A10 Đậu phụ sốt cà | `tofu-plain`, `tomato-fresh-raw` HOẶC `tomato-sauce`; ? nguồn |
-| B11 Thịt kho trứng | `egg-chicken-raw`; ? thịt/cut/gia vị |
-| B12 Cá kho tộ | ? loài cá, đầu/xương/phi lê |
-| B13 Gà rang gừng | `chicken-meat-raw`, `ginger-fresh`; ? cut |
-| B14 Thịt heo xào sả | `lemongrass-fresh`, `pork-belly-raw` HOẶC `pork-shoulder-raw` chỉ là phương án chờ nguồn |
-| B15 Canh rau ngót thịt bằm | `rau-ngot-fresh`; ? loài/cut thịt |
-| B16 Canh bí đỏ | `pumpkin-whole-raw` HOẶC `pumpkin-flesh-raw`; ? form |
-| B17 Canh chua cá | ? loài cá/chất chua; không đoán substitution |
-| B18 Rau muống luộc | `water-spinach-fresh`; ? bó→g |
-| B19 Cải ngọt xào tỏi | `choy-sum-fresh`, `garlic-fresh`; ? dầu |
-| B20 Tôm rim | `shrimp-whole-shell-on-raw`; ? loài/form/yield |
-| C21 Canh mồng tơi nấu tôm | `malabar-spinach-fresh`; ? dạng tôm |
-| C22 Gỏi cuốn tôm thịt | `shrimp-peeled-cooked`, `rice-paper-dry` là ứng viên; ? thịt/form/bánh |
-| C23 Cơm gà xé | `rice-cooked`, `chicken-shredded-cooked`; ? nấu/bảo quản |
-| C24 Bún thịt xào | `rice-vermicelli-fresh` HOẶC `rice-vermicelli-dry`; ? thịt/rau |
-| C25 Bún đậu mắm tôm | `tofu-plain`, `fermented-shrimp-paste`; ? bún/form/nguồn |
-| C26 Đậu phụ chiên sả | `tofu-plain`, `lemongrass-fresh`; ? dầu |
-| C27 Sữa chua hoa quả | `yogurt-dairy-plain` là ứng viên; ? loại sữa/hoa quả |
-| C28 Chè đậu xanh | `mung-bean-whole-dry` HOẶC `mung-bean-split-dry`; ? đường/đậu |
-| C29 Sinh tố chuối | `banana-fresh`; ? thành phần lỏng/đường |
-| C30 Nước chanh | `lime-fresh` HOẶC `lemon-fresh`, `water-potable` ứng viên; ? loại chanh/đường |
+- 30 primary URLs và metadata/biến thể đã ghi ở [crosswalk v2](ingredient-source-crosswalk.md), đối chiếu [QA độc lập #18](https://github.com/MMSsy596/Solar_Master_Chef/pull/18); ngày nhóm truy cập 2026-09-20, trạng thái ảnh/văn bản của từng nguồn: **chưa xác nhận quyền sử dụng lại**. Không tái dùng ảnh/văn bản gốc. AGY lượt cập nhật đã đọc nội dung ba nguồn mới A03/A04/A07 và trích đoạn chính A08; 26 trang còn lại không kiểm trực tiếp lần nữa. Source FDA/USDA/FoodSafety.gov dùng cho thông tin an toàn/dị ứng, không là nguồn công thức/nhãn của món cụ thể.
+- Conversion register: `g↔kg` và `ml↔l` là đơn vị cùng thứ nguyên (kích hoạt theo T02); `piece→g`, bó→g, hộp→g, tôm/cá nguyên→edible, quả/chanh→nước cốt, gạo→cơm, nguyên liệu sống→chín và g↔ml **UNVERIFIED** nếu thiếu đúng nguồn/SKU và phương pháp. Không tự đặt tỷ lệ hao hụt hoặc `edibleYield=1`. Các lượng theo source chỉ là **nguyên văn số liệu thực tế được diễn đạt riêng**, không phải số mua đã duyệt.
+- Current research status: **6 blocked (#03,#04,#08,#20,#25,#27), 24 needs_review; #07 thêm QA HOLD, toàn bộ 30 HOLD phát hành, 0 verified/published**. T02 chưa merge/frozen; validator T03 và kiểm thử công thức **CHƯA CHẠY**. Sau T02, chốt alias/cut/form/SKU và source rights/safety từng món, làm `content/` trong PR khác (batch nhỏ, có validator và reviewer) và không auto-merge.
 
-## 5. Source register và quyền
-
-| Ref | Nguồn (URL) | Tác giả/chủ thể | Đã xem | Ứng dụng / quyền nội dung và ảnh |
-|---|---|---|---|---|
-| INT-01 | Gói handoff người dùng cung cấp, `docs/planning/09_RECIPE_BACKLOG.md`; **không có URL công khai đã xác minh** | Người biên soạn handoff; không rõ cá nhân | 2026-09-20 | 30 tên/case; người dùng cung cấp để nghiên cứu, không suy ra license công khai/ảnh. |
-| EXT-01 | https://www.fda.gov/food/buy-store-serve-safe-food/food-allergies-what-you-need-know | U.S. Food and Drug Administration, không xác nhận tác giả cá nhân | 2026-09-20 | Chín nhóm dị ứng lớn trong bối cảnh Mỹ; tự diễn đạt, **chưa xác nhận licence nội dung/ảnh toàn trang**, không copy. |
-| EXT-02 | https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label | U.S. Food and Drug Administration, không xác nhận tác giả cá nhân | 2026-09-20 | Nhãn dị ứng/ingredients và `contains` khác advisory `may contain`; chưa thẩm định quyền sao chép chữ/ảnh, không copy. |
-| EXT-03 | https://fdc.nal.usda.gov/data-documentation/ | USDA Agricultural Research Service | 2026-09-20 | Phân biệt loại dữ liệu dinh dưỡng; chưa map FDC record hay kcal; quyền trang/ảnh chưa được xác minh. |
-| EXT-04 | https://fdc.nal.usda.gov/api-guide/ | USDA Agricultural Research Service | 2026-09-20 | USDA công bố **dữ liệu FDC public domain / CC0 1.0** và đề nghị ghi nguồn. Không suy rộng sang ảnh/trang khác. Chưa map hoặc tải bản ghi FDC nào. API key phải giữ riêng. |
-
-**Nguồn công thức A/B/C đã xem: 0/30.** Bốn nguồn ngoài đã đọc là nguồn tham khảo dị ứng và hạ tầng dữ liệu dinh dưỡng, **không phải bằng chứng công thức**. Không công thức, ảnh, khối lượng hay kcal nào được xác minh; chưa biết rights đối với từng bài viết/hình minh họa. Mỗi công thức cần register riêng `recipe → nguồn (URL/author/date/rights) → ingredient` sau nghiên cứu.
-
-## 6. Conversion register — deliberately unverified
-
-| Quan hệ | Trạng thái |
-|---|---|
-| `piece→g`: trứng/bánh mì/chuối/cà chua/khoai/chanh | UNVERIFIED; cần cỡ/SKU hoặc số đo đúng thực phẩm. |
-| `bó→g`: rau muống/rau ngót/mồng tơi/cải ngọt | UNVERIFIED; không mặc định bó là unit hợp lệ. |
-| `g whole→g edible`: tôm/cá/gà/bí/chuối | UNVERIFIED; chưa có edibleYield. |
-| `g raw→g cooked`: gạo/cơm/gà/tôm/đậu/khoai | UNVERIFIED; cần phương pháp nấu và hệ số riêng. |
-| `g↔ml`: mắm/sốt/sữa chua/nước ép | UNVERIFIED; cần mật độ đúng sản phẩm nếu có. |
-| `g↔kg`, `ml↔l` | Chuyển đổi SI cùng thứ nguyên; chỉ kích hoạt theo engine/contract T02. |
-
-## 7. Gate, review và tình trạng
-
-1. Từ điển này chỉ là research độc lập: reviewer cần chốt alias, granularity, form và purchaseGroup. Tất cả ID mới là ứng viên; **không có JSON catalog** trong PR này.
-2. **Sau T02 merged + frozen:** so khớp schema thực và validator Codex, chốt ID/generic rules, thêm `content/ingredients/`, `content/sources.json` ở nhánh dữ liệu riêng. Khi conflict lập hai lựa chọn và ADR nếu thay đổi contract.
-3. **Sau các chat A/B/C xuất Markdown nguồn thực:** đối chiếu SKU, lượng, tác giả, rights và provenance từng món; không tự thêm/copy ảnh hoặc văn bản bài viết chưa được phép.
-4. **Sau T03 review:** nhập T04 theo PR 5–10 món; mọi công thức AI là draft. Chỉ reviewer có thẩm quyền sau kiểm tra nguồn, định lượng, dị ứng, an toàn và CI mới cho verified; không tự merge main.
-
-**QA chỉ cho tài liệu này:** 41 dòng ứng viên, ID unique và đúng định dạng; 30/30 món trong matrix, tham chiếu ID không thiếu (kiểm tra cấu trúc cục bộ). Không phải QA an toàn hay kiểm tra dữ liệu thực. **Schema validator/CI: chưa chạy** vì T02 chưa có trên `main` khi lập tài liệu. **Branch:** `research/ingredient-dictionary`. **Tài liệu của nhóm A/B/C:** chưa tìm thấy trong repo khi lập.
+**Dấu mốc:** `researched` ≠ `source audited` ≠ `reviewed` ≠ `verified` ≠ `published`. Tên 41 IDs chỉ là nghiên cứu, không cấp phép đưa công thức lên web hoặc khẳng định giỏ hàng chính xác.
