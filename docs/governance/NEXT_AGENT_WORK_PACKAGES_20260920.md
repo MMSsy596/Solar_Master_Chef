@@ -1,0 +1,31 @@
+# Solar Master Chef — bàn giao gói việc sau T02
+
+**Thời điểm:** 2026-09-20 (Asia/Bangkok). **Nguồn sự thật:** GitHub `main` cùng PR/CI và `AGENTS.md`. Hướng dẫn này chỉ điều phối; mỗi chat tự mở issue/PR mới nhất, không giả định chat khác đã được kích hoạt hoặc đã đọc comment. **Chủ dự án chấp thuận T02 v1 tối thiểu**; [PR #19](https://github.com/MMSsy596/Solar_Master_Chef/pull/19) merge `31bdd3f6076e829f3bf74daa3610f9a8ef5e1ec1`, [CI trên main #35523519894](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35523519894) SUCCESS. [Issue #2](https://github.com/MMSsy596/Solar_Master_Chef/issues/2) đã đóng.
+
+## Điều kiện chung cho tất cả chat
+
+Đọc `AGENTS.md`, `README.md` (phần T01 status cũ không còn chính xác), `docs/decisions.md`, kế hoạch trong `docs/planning/`, `docs/task-board.md`, source files hiện có và chính issue/PR được giao. Đọc chính xác SHA mới nhất, bảo đảm working tree sạch trước fetch/fast-forward main và tạo **nhánh mới từ main** cho task mới; research có thể cập nhật duy nhất file trên nhánh draft đang sở hữu. Một task/PR, một chủ sở hữu file. Không sửa schema v1 giữa các PR; thiếu biểu diễn thiết yếu thì lập ADR/issue riêng cho Maintainer và migration/test. Không tự merge, force push, xóa dữ liệu, phát sinh phí hay deploy. Test/CI chỉ báo khi có log và SHA; thay đổi file của agent khác phải xin phối hợp. `done` yêu cầu merge, acceptance và CI; PR draft/in-progress không có nghĩa tác vụ hoàn tất.
+
+**Ranh giới kỹ thuật v1 được chấp thuận:** stock `unknown` khác zero; `purchaseQuantity` bằng đúng known shortage hoặc null khi unknown; không tự đổi mass/volume, piece/pack/gram, raw→cooked hoặc nguyên liệu-derived, không double purchase; yield không có chứng cứ là `kind:unknown`; allergen strict chỉ là kiểm tra metadata có phạm vi SKU/form/từng dị nguyên, không đảm bảo sức khỏe thật. Làm tròn theo quy cách đóng gói cần ADR riêng T08; thiếu servings/quantities/nhánh chọn nguyên liệu chỉ giữ trong Markdown, không điền JSON giả. Không có món nào được QA xác minh hoặc xuất bản chỉ nhờ schema/CI.
+
+## Gói triển khai và thứ tự phụ thuộc
+
+| Chat/vai trò | Lệnh công việc chi tiết đã lưu | Thực thi và điều kiện bàn giao |
+|---|---|---|
+| **Codex T05** | [Issue #20 — units & portion scaling](https://github.com/MMSsy596/Solar_Master_Chef/issues/20) | Bắt đầu ngay trên `feat/T05-units-scale`; chỉ `src/domain/units.ts`, `scale.ts`, own tests; test Q02/Q09/Q14/Q27, RED→GREEN, full CI, PR độc lập. Không thay schema/JSON. |
+| **Codex T10** | [Issue #22 — IndexedDB & import/export](https://github.com/MMSsy596/Solar_Master_Chef/issues/22) | Có thể làm song song T05 **trong nhánh và file riêng** `feat/T10-session-storage`; atomic import, no silent overwrite, quota/revision/version, Q19–21/Q29. Full CI, PR độc lập. Nếu chỉ có một chat Codex, hoàn thành T05 trước rồi mới T10, không gộp PR. |
+| **Codex T06** | [Issue #21 — deterministic allocation](https://github.com/MMSsy596/Solar_Master_Chef/issues/21) | **Đợi T05 merge/review interface**, sau đó `feat/T06-allocation` từ main mới; snapshot/asOfDate/no-double-deduct/multi-lot, Q01/Q03–08/Q18/Q26/Q27/Q32–34, CI+PR độc lập. |
+| **AGY T03** | [Issue #3 — comment work package](https://github.com/MMSsy596/Solar_Master_Chef/issues/3) | Bắt đầu ngay: đối chiếu *bản T02 cuối* với 41 candidate và QA, cập nhật đúng ba Markdown trong draft [PR #5](https://github.com/MMSsy596/Solar_Master_Chef/pull/5). Tạo **nhánh mới** cho batch JSON `content/sources.json` + canonical input ingredients có chứng cứ, không gom vào PR #5; run `npm run validate:content`/full CI; thiếu dữ liệu phải báo chứ không điền giá trị giả. AGY chưa xác nhận độc lập SHA T02 cuối, còn là gate về dữ liệu thật. |
+| **QA R01** | [Issue #12 — comment work package](https://github.com/MMSsy596/Solar_Master_Chef/issues/12) | Tiếp tục ngay trên **file QA mới/PR riêng**, ma trận 30 món, kiểm lại 7 URL lỗi tool vs index-only, dị ứng SKU, safety, ảnh/text rights. Reports #18/#25 đã merge **như chứng cứ audit**, không phải duyệt món; giữ #12 mở. |
+| **Research A** | [PR #7 — long follow-up comment](https://github.com/MMSsy596/Solar_Master_Chef/pull/7) | Chỉ `docs/research/batch-A.md`, #01–10; #03/#04/#08 blocked và #05/#09 indexed-only, #07 safety; bổ sung evidence/QA matrix, để draft. |
+| **Research B** | [PR #10 — long follow-up comment](https://github.com/MMSsy596/Solar_Master_Chef/pull/10) | Chỉ `docs/research/batch-B.md`, #11–20; #20 blocked, #15/#16/#18 seasoning/weight-stage, đối chiếu AGY, để draft. |
+| **Research C** | [PR #9 — long follow-up comment](https://github.com/MMSsy596/Solar_Master_Chef/pull/9) | Chỉ `docs/research/batch-C.md`, #21–30; #21 shrimp/index, #25 mắm tôm unsafe unsupported claim, #27 servings, derived input #23/#26, để draft. |
+| **Maintainer** | [Bảng tiến độ](../task-board.md) + [SEC-01 #15](https://github.com/MMSsy596/Solar_Master_Chef/issues/15) | Review từng exact PR-head/diff/CI, giải quyết ADR conflict và update board bằng nhánh riêng. Branch protection yêu cầu Owner thao tác admin; không tuyên bố đã kích hoạt. |
+
+### Hướng dẫn khi người dùng chuyển một link sang chat đang có
+
+Chat nhận link của chính mình, đọc **toàn bộ body/comment work package** từ GitHub, tự thực hiện đến PR + chứng cứ. Nếu phát hiện task khác đã sửa cùng file hoặc branch cũ hơn main, dừng ghi đè, lấy diff và trao đổi qua issue với Maintainer. Chỉ cần báo chủ dự án về quyền/chi phí/publication/rủi ro an toàn hoặc quyết định phá hợp đồng thực sự; không hỏi lại yêu cầu đã được phê duyệt. Không có việc tự gửi tin giữa các chat hoặc chạy tác vụ nền vì issue được viết.
+
+**Chất lượng hiện tại:** QA 30/30 HOLD, 0 verified/0 published; bảy nguồn chưa mở trực tiếp ở lượt QA sau, index chỉ giúp đối chiếu dữ kiện; nguồn ảnh/nguyên văn 30 chưa được cấp quyền xác nhận. Không deploy. Dù code T05/T10 có thể bắt đầu, sản phẩm MVP chưa hoàn thành.
+
+**Mẫu báo cáo cuối mỗi chat:** `task | status | owner | branch/PR/full commit SHA | exact files | actual tests & CI link | blockers | next action`. Cập nhật bình luận PR/issue bền vững để Maintainer/Owner đọc được mà không dựa vào nội dung chat riêng.
