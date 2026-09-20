@@ -13,15 +13,15 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
-      - name: Reproduce npm install failure and capture debug trace
-        shell: bash
+      - name: Upgrade npm resolver in disposable runner
+        run: npm install --global npm@11
+      - name: Test Vitest security patch and all checks
         run: |
-          if npm install --save-dev --save-exact vitest@4.1.11; then
-            echo 'INSTALL SUCCEEDED'
-          else
-            echo 'INSTALL FAILED: latest npm debug trace follows'
-            latest=$(find "$HOME/.npm/_logs" -name '*debug-0.log' -type f -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
-            tail -n 130 "$latest"
-            exit 1
-          fi
+          npm --version
+          npm install --save-dev --save-exact vitest@4.1.11
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test -- --run
+          npm run build
+          npm audit --audit-level=moderate
