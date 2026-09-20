@@ -117,8 +117,12 @@ function parseEnvelope(input: unknown): SessionResult<SessionEnvelope> {
 function storageError(input: unknown): SessionResult<SessionEnvelope | null> {
   if (input === undefined || input === null) return pass(null);
   const parsed = parseEnvelope(input);
-  if (!parsed.ok) return fail(parsed.code === 'VERSION_UNSUPPORTED' ? parsed.code : 'STORAGE_CORRUPT',
-    `Stored session cannot be trusted: ${parsed.message}`);
+  if (!parsed.ok) {
+    const futureVersion = object(input) && Object.hasOwn(input, 'schemaVersion') &&
+      parsed.code === 'VERSION_UNSUPPORTED';
+    return fail(futureVersion ? 'VERSION_UNSUPPORTED' : 'STORAGE_CORRUPT',
+      `Stored session cannot be trusted: ${parsed.message}`);
+  }
   return pass(parsed.value);
 }
 
