@@ -8,7 +8,7 @@ export const ingredient = {
   schemaVersion: 1, id: 'fixture-pork', nameVi: 'Nguyên liệu giả lập',
   aliases: ['Nguyên liệu kiểm thử'], category: 'test', defaultUnit: 'g',
   allowedUnits: ['g', 'kg'], allergenStatus: 'unknown', allergenTags: [],
-  purchaseGroupId: 'fixture-pork', edibleYield: { value: 1, verified: false },
+  purchaseGroupId: 'fixture-pork', edibleYield: { kind: 'unknown' },
   nutritionRef: null, storageHints: [], sourceIds: [],
 };
 

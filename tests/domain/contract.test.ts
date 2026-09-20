@@ -71,8 +71,14 @@ describe('T02 JSON Schema and semantic contract', () => {
     expect(validateRecipe(unreviewed).errors.join(' ')).toMatch(/source|review|safety/i);
     const withMetadata = { ...unreviewed, sourceIds: ['missing-source'], reviewedBy: 'reviewer-x',
       reviewedAt: '2026-09-20', safetyReview: { reviewedBy: 'safety-reviewer', reviewedAt: '2026-09-20' } };
-    expect(validateBundle({ ...good(), recipes: [withMetadata] }).errors.join(' ')).toMatch(/source/i);
-    expect(validateRecipe({ ...withMetadata, sourceIds: ['fixture-source'] }).ok).toBe(true);
+    const withDetailedSteps = { ...withMetadata, steps: recipe.steps.map(step => ({
+      ...step, instructionVi: `Bước giả lập ${step.id}: hướng dẫn thao tác chi tiết chỉ để kiểm thử nguồn tham chiếu.`,
+    })) };
+    expect(validateBundle({ ...good(), recipes: [withDetailedSteps] }).errors.join(' ')).toMatch(/source/i);
+    expect(validateRecipe({ ...withMetadata, sourceIds: ['fixture-source'] }).ok).toBe(false);
+    expect(validateRecipe({ ...withMetadata, sourceIds: ['fixture-source'], steps: recipe.steps.map(step => ({
+      ...step, instructionVi: `Bước giả lập ${step.id}: hướng dẫn thao tác chi tiết chỉ phục vụ kiểm thử, không phải món ăn thực.`,
+    })) }).ok).toBe(true);
   });
 
   it('rejects unresolved references, duplicate selection IDs, and out-of-range servings', () => {
@@ -86,7 +92,10 @@ describe('T02 JSON Schema and semantic contract', () => {
     expect(validateInventoryLot({ ...lot, stock: { kind: 'known', quantity: { value: 0, unit: 'g' } } }).ok).toBe(true);
     expect(strictAllergySafe(recipe, [ingredient], ['egg'])).toBe(false);
     expect(strictAllergySafe(recipe, [{ ...ingredient, allergenStatus: 'known', allergenTags: ['egg'] }], ['egg'])).toBe(false);
-    expect(strictAllergySafe(recipe, [{ ...ingredient, allergenStatus: 'known', allergenTags: [] }], ['egg'])).toBe(true);
+    expect(strictAllergySafe(recipe, [{ ...ingredient, allergenStatus: 'known', allergenTags: [] }], ['egg'])).toBe(false);
+    expect(strictAllergySafe(recipe, [{ ...ingredient, allergenStatus: 'known', allergenTags: [],
+      allergenEvidence: { sourceIds: ['fixture-source'], reviewedBy: 'fixture-reviewer', reviewedAt: '2026-09-20' },
+    }], ['egg'])).toBe(true);
     expect(strictAllergySafe(recipe, [], ['egg'])).toBe(false);
   });
 

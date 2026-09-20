@@ -83,9 +83,17 @@ export function validateIngredient(input: unknown): ValidationResult<Ingredient>
   if (!i.allowedUnits.includes(i.defaultUnit)) errors.push(`ingredient ${i.id}: defaultUnit not allowed`);
   if (i.allowedUnits.some(u => !unitsCompatible(u, i.defaultUnit)))
     errors.push(`ingredient ${i.id}: allowedUnits span incompatible dimensions`);
-  if (!finite(i.edibleYield.value)) errors.push(`ingredient ${i.id}: non-finite edible yield`);
-  if (i.edibleYield.verified && i.sourceIds.length === 0)
-    errors.push(`ingredient ${i.id}: verified yield requires source`);
+  if (i.edibleYield.kind === 'known') {
+    if (!finite(i.edibleYield.value) || i.edibleYield.value <= 0 || i.edibleYield.value > 1)
+      errors.push(`ingredient ${i.id}: known yield outside (0,1]`);
+    if (!i.edibleYield.sourceIds.length) errors.push(`ingredient ${i.id}: known yield requires source`);
+  }
+  if (i.allergenStatus === 'known') {
+    const evidence = i.allergenEvidence;
+    if (!evidence?.sourceIds.length || !evidence.reviewedBy.trim() || !dateValid(evidence.reviewedAt))
+      errors.push(`ingredient ${i.id}: known allergen status requires reviewed source evidence`);
+  } else if (i.allergenEvidence !== undefined)
+    errors.push(`ingredient ${i.id}: unknown allergen status cannot claim reviewed evidence`);
   return finished(i, errors);
 }
 
@@ -123,6 +131,8 @@ export function validateRecipe(input: unknown): ValidationResult<Recipe> {
     if (!step.titleVi.trim() || !finite(step.activeMinutes) ||
       (step.passiveMinutes !== undefined && !finite(step.passiveMinutes)))
       errors.push(`recipe ${r.id}: invalid step details`);
+    if (step.instructionVi !== undefined && !step.instructionVi.trim())
+      errors.push(`recipe ${r.id}: empty step instruction ${step.id}`);
     for (const used of step.ingredientsUsed ?? []) {
       if (!r.ingredients.some(i => i.ingredientId === used)) errors.push(`recipe ${r.id}: step references unknown ingredient ${used}`);
     }
@@ -137,6 +147,11 @@ export function validateRecipe(input: unknown): ValidationResult<Recipe> {
     if (!r.sourceIds.length) errors.push(`recipe ${r.id}: verified recipe requires source`);
     if (!r.reviewedBy?.trim() || !r.reviewedAt) errors.push(`recipe ${r.id}: verified recipe requires reviewer/date`);
     if (!r.safetyReview) errors.push(`recipe ${r.id}: verified recipe requires safety review`);
+    for (const step of r.steps) {
+      const text = step.instructionVi?.trim();
+      if (!text || text.length < 20 || normalized(text) === normalized(step.titleVi))
+        errors.push(`recipe ${r.id}: verified step ${step.id} needs substantive instructionVi; editorial review still required`);
+    }
   }
   return finished(r, errors);
 }
@@ -182,7 +197,8 @@ function checkSummary(line: QuantitySummary, path: string, errors: string[]): vo
     errors.push(`${path}: known shortage requires numeric purchaseQuantity`);
   if (line.purchaseQuantity !== null) {
     const purchase = amount(line.purchaseQuantity, expected, errors, `${path}.purchaseQuantity`);
-    if (purchase < shortage && !same(purchase, shortage)) errors.push(`${path}: purchaseQuantity below shortage`);
+    if (!same(purchase, shortage))
+      errors.push(`${path}: v1 purchaseQuantity must equal exact shortage; package rounding needs reviewed provenance`);
   }
 }
 
@@ -346,8 +362,13 @@ export function validateBundle(input: unknown): ValidationResult<ContractBundle>
   const ingredientMap = new Map(ingredients.map(i => [i.id, i]));
   const sourceIds = new Set(sources.map(s => s.id));
   const recipeMap = new Map(recipes.map(r => [r.id, r]));
-  for (const i of ingredients) for (const id of i.sourceIds)
-    if (!sourceIds.has(id)) errors.push(`ingredient ${i.id}: unresolved source ${id}`);
+  for (const i of ingredients) {
+    const linkedSources = [...i.sourceIds,
+      ...(i.edibleYield.kind === 'known' ? i.edibleYield.sourceIds : []),
+      ...(i.allergenEvidence?.sourceIds ?? [])];
+    for (const id of linkedSources) if (!sourceIds.has(id))
+      errors.push(`ingredient ${i.id}: unresolved source ${id}`);
+  }
   for (const r of recipes) {
     for (const id of [...r.sourceIds, ...(r.nutrition.sourceIds ?? [])])
       if (!sourceIds.has(id)) errors.push(`recipe ${r.id}: unresolved source ${id}`);

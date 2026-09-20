@@ -13,8 +13,9 @@ export interface Ingredient {
   allowedUnits: Unit[];
   allergenStatus: 'known' | 'unknown';
   allergenTags: string[];
+  allergenEvidence?: { sourceIds: string[]; reviewedBy: string; reviewedAt: string };
   purchaseGroupId: string;
-  edibleYield: { value: number; verified: boolean };
+  edibleYield: { kind: 'unknown' } | { kind: 'known'; value: number; verified: boolean; sourceIds: string[] };
   nutritionRef: string | null;
   storageHints: string[];
   sourceIds: string[];
@@ -41,6 +42,7 @@ export interface RecipeIngredient {
 export interface CookingStep {
   id: string;
   titleVi: string;
+  instructionVi?: string; // Required by semantic validator for verified/published recipes.
   dependsOn: string[];
   activeMinutes: number;
   passiveMinutes?: number;
@@ -95,7 +97,7 @@ export interface QuantitySummary {
   assignedFromStock: Quantity;
   shortage: Quantity; // known-stock gap; if unknownStock=true final shortage remains unresolved
   unknownStock: boolean;
-  purchaseQuantity: Quantity | null; // null means cannot safely determine final purchase
+  purchaseQuantity: Quantity | null; // v1 exact known shortage; null if stock unknown; package rounding deferred to T08
   consumers: string[]; // selection IDs
 }
 export interface AllocationLine extends QuantitySummary {

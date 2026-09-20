@@ -21,9 +21,20 @@
         "category": { "$ref": "#/$defs/Id" }, "defaultUnit": { "$ref": "#/$defs/Unit" },
         "allowedUnits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/Unit" } },
         "allergenStatus": { "enum": ["known", "unknown"] }, "allergenTags": { "$ref": "#/$defs/Ids" },
+        "allergenEvidence": { "type": "object", "additionalProperties": false,
+          "required": ["sourceIds", "reviewedBy", "reviewedAt"], "properties": {
+            "sourceIds": { "$ref": "#/$defs/Ids" }, "reviewedBy": { "type": "string", "minLength": 1 },
+            "reviewedAt": { "$ref": "#/$defs/Date" } } },
         "purchaseGroupId": { "$ref": "#/$defs/Id" },
-        "edibleYield": { "type": "object", "additionalProperties": false, "required": ["value", "verified"],
-          "properties": { "value": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "verified": { "type": "boolean" } } },
+        "edibleYield": { "oneOf": [
+          { "type": "object", "additionalProperties": false, "required": ["kind"],
+            "properties": { "kind": { "const": "unknown" } } },
+          { "type": "object", "additionalProperties": false,
+            "required": ["kind", "value", "verified", "sourceIds"],
+            "properties": { "kind": { "const": "known" },
+              "value": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "verified": { "type": "boolean" }, "sourceIds": { "$ref": "#/$defs/Ids" } } }
+        ] },
         "nutritionRef": { "anyOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
         "storageHints": { "type": "array", "items": { "type": "string" } }, "sourceIds": { "$ref": "#/$defs/Ids" }
       }
@@ -53,6 +64,7 @@
       "required": ["id", "titleVi", "dependsOn", "activeMinutes", "equipment"],
       "properties": {
         "id": { "$ref": "#/$defs/Id" }, "titleVi": { "type": "string", "minLength": 1 },
+        "instructionVi": { "type": "string", "minLength": 1 },
         "dependsOn": { "$ref": "#/$defs/Ids" },
         "activeMinutes": { "type": "number", "minimum": 0 }, "passiveMinutes": { "type": "number", "minimum": 0 },
         "equipment": { "$ref": "#/$defs/Ids" },
