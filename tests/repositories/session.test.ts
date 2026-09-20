@@ -34,7 +34,7 @@ class MemoryIndexedDb {
             close: () => undefined,
             transaction(_name: string, mode: IDBTransactionMode) {
               const readwrite = mode === 'readwrite';
-              let release = () => undefined;
+              let release: () => void = () => {};
               const finished = new Promise<void>(resolve => { release = resolve; });
               const ready = readwrite ? self.writeTail : Promise.resolve();
               if (readwrite) self.writeTail = finished;
