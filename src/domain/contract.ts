@@ -357,8 +357,11 @@ export function validateBundle(input: unknown): ValidationResult<ContractBundle>
   for (const l of lots) {
     const i = ingredientMap.get(l.ingredientId);
     if (!i) errors.push(`lot ${l.id}: unresolved ingredient ${l.ingredientId}`);
-    else if (l.stock.kind === 'known' && !i.allowedUnits.some(u => unitsCompatible(u, l.stock.quantity.unit)))
-      errors.push(`lot ${l.id}: unit incompatible with ingredient ${i.id}`);
+    else if (l.stock.kind === 'known') {
+      const stockUnit = l.stock.quantity.unit;
+      if (!i.allowedUnits.some(u => unitsCompatible(u, stockUnit)))
+        errors.push(`lot ${l.id}: unit incompatible with ingredient ${i.id}`);
+    }
   }
   for (const s of selections) {
     const r = recipeMap.get(s.recipeId);
