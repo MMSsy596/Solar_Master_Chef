@@ -98,7 +98,7 @@
 | A07-2 | https://dienmaycholon.com/mon-ngon/cach-nau-xoi-dau-xanh-bang-cho | Comparator 500/200 đậu, DIRECT_OPEN đợ trước, author/date unknown |
 | A08-1 | https://cookpad.com/vn/cong-thuc/7594007 | Primary 5 phần/vài củ; INDEX_ONLY lượt này cache miss, Kim Ngân 17/03/2019 |
 | A08-2 | https://www.dienmayxanh.com/vao-bep/bo-tui-cac-meo-hap-khoai-lang-ngon-ngot-va-van-giu-duoc-chat-11124 | Technical, không có suất; DIRECT_OPEN đợt trước |
-| A08-3 | https://vnexpress.net/doi-song-cooking-ba-dieu-can-nho-khi-hap-khoai-lang-4681259.html | Technical/comparator phương pháp khác; tìm kiếm lượt này, tác giả Bảo Nhiên |
+| A08-3 | https://vnexpress.net/doi-song-cooking-ba-dieu-can-nho-khi-hap-kho-lang-4681259.html | Technical/comparator phương pháp khác; tìm kiếm lượt này, tác giả Bảo Nhiên |
 | A08-4 | https://cookpad.com/vn/cong-thuc/7580173 | Comparator mẻ 1 kg không suất; DIRECT_OPEN đợt trước; Nguyễn Thị Lan Anh 13/03/2019 |
 | A09-1 | https://www.dienmayxanh.com/vao-bep/3-cach-lam-trung-chien-ca-chua-kim-chi-va-rau-cu-cuc-ngon-don-04218 | Primary cách 1, INDEX_ONLY lượt này timeout; Nguyễn Ngọc Phương Trinh 14/05/2024 qua index |
 | A10-1 | https://www.dienmayxanh.com/vao-bep/cach-lam-dau-hu-sot-ca-chua-chay-don-gian-de-lam-cho-bua-com-10227 | Primary đậu đã chiên, DIRECT_OPEN đợt trước, Lê Nguyễn Ngọc Lam 30/10/2023 |
