@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","$id":"https://solar-master-chef.invalid/schemas/ingredient.schema.json","title":"Ingredient v1","$ref":"contract.schema.json#/$defs/Ingredient"}
