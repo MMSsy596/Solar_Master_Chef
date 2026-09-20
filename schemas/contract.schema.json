@@ -1,0 +1,176 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://solar-master-chef.invalid/schemas/contract.schema.json",
+  "title": "Solar Master Chef v1 reusable contract definitions — proposed",
+  "$defs": {
+    "Id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", "maxLength": 120 },
+    "Date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "Ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/Id" } },
+    "Unit": { "type": "string", "enum": ["g", "kg", "ml", "l", "piece", "pack"] },
+    "Quantity": {
+      "type": "object", "additionalProperties": false, "required": ["value", "unit"],
+      "properties": { "value": { "type": "number", "minimum": 0 }, "unit": { "$ref": "#/$defs/Unit" } }
+    },
+    "Ingredient": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "id", "nameVi", "aliases", "category", "defaultUnit", "allowedUnits", "allergenStatus", "allergenTags", "purchaseGroupId", "edibleYield", "nutritionRef", "storageHints", "sourceIds"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "id": { "$ref": "#/$defs/Id" },
+        "nameVi": { "type": "string", "minLength": 1 },
+        "aliases": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "category": { "$ref": "#/$defs/Id" }, "defaultUnit": { "$ref": "#/$defs/Unit" },
+        "allowedUnits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/Unit" } },
+        "allergenStatus": { "enum": ["known", "unknown"] }, "allergenTags": { "$ref": "#/$defs/Ids" },
+        "purchaseGroupId": { "$ref": "#/$defs/Id" },
+        "edibleYield": { "type": "object", "additionalProperties": false, "required": ["value", "verified"],
+          "properties": { "value": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "verified": { "type": "boolean" } } },
+        "nutritionRef": { "anyOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "storageHints": { "type": "array", "items": { "type": "string" } }, "sourceIds": { "$ref": "#/$defs/Ids" }
+      }
+    },
+    "Source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "id", "title", "url", "rightsStatus", "rightsEvidence"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "id": { "$ref": "#/$defs/Id" },
+        "title": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 2048 },
+        "rightsStatus": { "enum": ["unknown", "link-only", "permission-granted", "open-license", "public-domain"] },
+        "rightsEvidence": { "type": ["string", "null"] }, "accessedAt": { "$ref": "#/$defs/Date" }
+      }
+    },
+    "RecipeIngredient": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ingredientId", "quantity", "role", "required", "scaling"],
+      "properties": {
+        "ingredientId": { "$ref": "#/$defs/Id" }, "quantity": { "$ref": "#/$defs/Quantity" },
+        "role": { "enum": ["main", "secondary", "seasoning"] }, "required": { "type": "boolean" },
+        "scaling": { "enum": ["linear", "fixed", "review"] }
+      }
+    },
+    "Step": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "titleVi", "dependsOn", "activeMinutes", "equipment"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" }, "titleVi": { "type": "string", "minLength": 1 },
+        "dependsOn": { "$ref": "#/$defs/Ids" },
+        "activeMinutes": { "type": "number", "minimum": 0 }, "passiveMinutes": { "type": "number", "minimum": 0 },
+        "equipment": { "$ref": "#/$defs/Ids" },
+        "foodSafetyNotes": { "type": "array", "items": { "type": "string" } },
+        "ingredientsUsed": { "$ref": "#/$defs/Ids" }
+      }
+    },
+    "SafetyReview": {
+      "type": "object", "additionalProperties": false, "required": ["reviewedBy", "reviewedAt"],
+      "properties": { "reviewedBy": { "type": "string", "minLength": 1 }, "reviewedAt": { "$ref": "#/$defs/Date" } }
+    },
+    "Recipe": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "id", "titleVi", "status", "sourceIds", "mealTypes", "baseServings", "minServings", "maxServings", "prepMinutes", "cookMinutes", "requiredEquipment", "ingredients", "steps", "nutrition", "reviewedBy", "reviewedAt", "safetyReview"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "id": { "$ref": "#/$defs/Id" },
+        "titleVi": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["fixture", "draft", "researched", "reviewed", "verified", "published"] },
+        "sourceIds": { "$ref": "#/$defs/Ids" },
+        "mealTypes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["breakfast", "lunch", "dinner", "snack", "drink"] } },
+        "baseServings": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "minServings": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "maxServings": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "prepMinutes": { "type": "number", "minimum": 0 }, "cookMinutes": { "type": "number", "minimum": 0 },
+        "requiredEquipment": { "$ref": "#/$defs/Ids" },
+        "ingredients": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RecipeIngredient" } },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Step" } },
+        "nutrition": { "type": "object", "additionalProperties": false, "required": ["status"],
+          "properties": { "status": { "enum": ["unknown", "partial", "complete"] }, "sourceIds": { "$ref": "#/$defs/Ids" } } },
+        "reviewedBy": { "type": ["string", "null"] },
+        "reviewedAt": { "anyOf": [{ "$ref": "#/$defs/Date" }, { "type": "null" }] },
+        "safetyReview": { "anyOf": [{ "$ref": "#/$defs/SafetyReview" }, { "type": "null" }] },
+        "scalingNotes": { "type": "string" }
+      }
+    },
+    "MenuSelection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "selectionId", "recipeId", "servings"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "selectionId": { "$ref": "#/$defs/Id" },
+        "recipeId": { "$ref": "#/$defs/Id" }, "servings": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "overrides": { "type": "object", "propertyNames": { "$ref": "#/$defs/Id" }, "additionalProperties": { "$ref": "#/$defs/Quantity" } }
+      }
+    },
+    "InventoryLot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "id", "ingredientId", "stock", "form", "safetyStatus"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "id": { "$ref": "#/$defs/Id" },
+        "ingredientId": { "$ref": "#/$defs/Id" },
+        "stock": { "oneOf": [
+          { "type": "object", "additionalProperties": false, "required": ["kind", "quantity"], "properties": { "kind": { "const": "known" }, "quantity": { "$ref": "#/$defs/Quantity" } } },
+          { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "unknown" } } }
+        ] },
+        "form": { "type": "string", "minLength": 1 },
+        "safetyStatus": { "enum": ["safe", "unknown", "unsafe"] },
+        "expiryDate": { "$ref": "#/$defs/Date" }
+      }
+    },
+    "Summary": {
+      "type": "object", "required": ["requiredTotal", "assignedFromStock", "shortage", "unknownStock", "purchaseQuantity", "consumers"],
+      "properties": {
+        "requiredTotal": { "$ref": "#/$defs/Quantity" },
+        "assignedFromStock": { "$ref": "#/$defs/Quantity" },
+        "shortage": { "$ref": "#/$defs/Quantity" },
+        "unknownStock": { "type": "boolean" },
+        "purchaseQuantity": { "anyOf": [{ "$ref": "#/$defs/Quantity" }, { "type": "null" }] },
+        "consumers": { "$ref": "#/$defs/Ids" }
+      }
+    },
+    "ShoppingLine": {
+      "allOf": [{ "$ref": "#/$defs/Summary" }, {
+        "type": "object", "additionalProperties": false,
+        "required": ["ingredientId", "requiredTotal", "assignedFromStock", "shortage", "unknownStock", "purchaseQuantity", "consumers"],
+        "properties": {
+          "ingredientId": { "$ref": "#/$defs/Id" }, "requiredTotal": { "$ref": "#/$defs/Quantity" },
+          "assignedFromStock": { "$ref": "#/$defs/Quantity" }, "shortage": { "$ref": "#/$defs/Quantity" },
+          "unknownStock": { "type": "boolean" }, "purchaseQuantity": { "anyOf": [{ "$ref": "#/$defs/Quantity" }, { "type": "null" }] },
+          "consumers": { "$ref": "#/$defs/Ids" }
+        }
+      }]
+    },
+    "AllocationLine": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ingredientId", "requiredTotal", "assignedFromStock", "shortage", "unknownStock", "purchaseQuantity", "consumers", "assignments"],
+      "properties": {
+        "ingredientId": { "$ref": "#/$defs/Id" }, "requiredTotal": { "$ref": "#/$defs/Quantity" },
+        "assignedFromStock": { "$ref": "#/$defs/Quantity" }, "shortage": { "$ref": "#/$defs/Quantity" },
+        "unknownStock": { "type": "boolean" }, "purchaseQuantity": { "anyOf": [{ "$ref": "#/$defs/Quantity" }, { "type": "null" }] },
+        "consumers": { "$ref": "#/$defs/Ids" },
+        "assignments": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["lotId", "quantity"],
+          "properties": { "lotId": { "$ref": "#/$defs/Id" }, "quantity": { "$ref": "#/$defs/Quantity" } }
+        } }
+      }
+    },
+    "ShoppingList": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "snapshotId", "lines"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "snapshotId": { "$ref": "#/$defs/Id" },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/ShoppingLine" } }
+      }
+    },
+    "AllocationResult": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "snapshotId", "inventorySnapshot", "perDish", "shopping", "remaining", "warnings"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "snapshotId": { "$ref": "#/$defs/Id" },
+        "inventorySnapshot": { "type": "array", "items": { "$ref": "#/$defs/InventoryLot" } },
+        "perDish": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["selectionId", "lines"],
+          "properties": { "selectionId": { "$ref": "#/$defs/Id" }, "lines": { "type": "array", "items": { "$ref": "#/$defs/AllocationLine" } } }
+        } },
+        "shopping": { "$ref": "#/$defs/ShoppingList" },
+        "remaining": { "type": "array", "items": { "$ref": "#/$defs/InventoryLot" } },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
