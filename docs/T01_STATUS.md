@@ -1,14 +1,19 @@
-# T01 foundation — verification status (2026-09-20)
+# T01 foundation — verified status (2026-09-20)
 
-Status: **source and handoff assembled; awaiting review and merge.** This is not yet a completed T01. PR: https://github.com/MMSsy596/Solar_Master_Chef/pull/6; branch `feat/T01-foundation`.
+**Status: implemented and awaiting independent review / merge; NOT done.** PR: https://github.com/MMSsy596/Solar_Master_Chef/pull/6; branch: `feat/T01-foundation`. `main` is not updated with T01. T02 implementation is blocked until review and merge.
 
-## Verified evidence
+## Verified deliverables
 
-- Original handoff and planning documents: verified and imported by https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35511184126. Six transfer chunks passed individual SHA-256 checks, reconstructed archive matched SHA-256 `532b1df62210791ddb97407b116d371aa9de798a17c72223312c72a33c3eb508`, extracted and committed as `f523de1917c9abfe563e38dd62db390aa445c68b`. Transfer directory and write-enabled import workflow were removed automatically in that commit. `docs/decisions.md` retains its original content; `docs/task-board.md` is intentionally evidence-updated.
-- `package-lock.json` is committed (npm lockfile version 3); temporary write-enabled lockfile workflow was removed.
-- Standard PR CI SUCCESS for commit `fb816656906682420cb3b1a160b1c8dffda103e5`: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35510680464. Actual `npm ci`, `npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build` all passed. The latest branch commit requires a fresh CI check before approval; GitHub bot-generated commits may show `action_required` without jobs.
-- The homepage smoke test was authored before the implementation, but its original RED execution was not observed; do not claim a historical RED run.
+- React/Vite/TypeScript minimal Vietnamese homepage, smoke test, ESLint and TypeScript configs, Node 22 npm lockfile, GitHub Actions validation.
+- All original handoff and ten planning files imported preserving checksum: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35511184126. Full archive SHA-256: `532b1df62210791ddb97407b116d371aa9de798a17c72223312c72a33c3eb508`. Temporary transfer and import workflow were removed. `docs/decisions.md` is original; `docs/task-board.md` was evidence-updated previously (board is maintainer-owned going forward).
+- Security finding: the initial lockfile triggered two moderate audit entries arising from the same path-traversal advisory in `vitest` / `@vitest/mocker`, GHSA-82fw-gwwq-j7x9. npm 10.9.8 crashed inside Arborist peer-set resolution during the upgrade; npm 11.19.1 successfully resolved the update. Vitest `4.1.11` and a new `package-lock.json` were committed and validated. Diagnostic and temporary write-enabled lockfile workflows have been deleted.
+- Verification after patch and removal of temporary workflows: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35512329154 (`ec8bc7fc95ebe34b6b57a2f832aa94a6a647b440`): `npm ci`, `npm audit --audit-level=moderate` (0 vulnerabilities), typecheck, lint, 1 smoke test, and production build all SUCCESS.
+- CI hardening: explicit `contents: read`; failing security gate at moderate-or-higher audit findings; GitHub Actions checkout/setup-node upgraded to v5 (Node 24 runtime) and checkout credentials are not persisted. Validation after this change: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35512409267 (`87d0478ab177246b574956ecfc64bfac462bb734`), all six commands SUCCESS.
 
-## Acceptance gate
+## Open findings and acceptance gates
 
-Check CI for latest PR HEAD and have an independent reviewer examine diff and handoff scope. Preview is not configured for this scaffold; do not claim a deployed preview. Do not merge without reviewer acceptance. T02 must start on a new branch from updated `main` only after T01 has merged.
+- Independent reviewer approval is absent. PR #6 overlaps governance file `AGENTS.md` from PR #11 and planning/board paths in PR #8: maintainer must reconcile them without silently overwriting file ownership. Do NOT self-approve or auto-merge.
+- Smoke-test coverage is exactly one homepage test; historical RED run was unavailable in the original offline container, so do not claim observed RED→GREEN. The implemented GREEN test is verified in actual CI.
+- `eslint@9.39.5` warns that ESLint 9 is unsupported; this is an outstanding dependency-lifecycle warning, not resolved by the Vitest security patch. CI uses supported Node 24 action runtimes, project Node remains 22. `whatwg-encoding` emits a transitive deprecation warning. No observed high/critical or moderate audit vulnerabilities on the verified patch revision.
+- Preview/deployment is not configured or tested. Do not claim a public preview or publish without owner approval/hosting access; if a preview is an acceptance gate, owner/maintainer must decide on hosting first.
+- Review the diff against `docs/planning/`, `docs/handoff/`, ownership and scope. Only after independent review and merge may T02 branch off refreshed `main` and implement schema v1.
