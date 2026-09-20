@@ -1,0 +1,68 @@
+name: T02 guarded regression fix (temporary)
+on:
+  push:
+    branches: [feat/T02-contract]
+permissions:
+  contents: write
+jobs:
+  fix-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard branch, tested baseline, and exact edit sites
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = 'refs/heads/feat/T02-contract'
+          git merge-base --is-ancestor 10dfacb264400b7a4c72ed6543679b54ae6a1ec1 HEAD
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('src/domain/contract.ts')
+          content = path.read_text()
+          old_assignment = '        const value = amount(a.quantity, lot.stock.quantity.unit, errors, `${path}.assignment`);'
+          new_assignment = '''        if (!unitsCompatible(a.quantity.unit, line.requiredTotal.unit)) {
+            errors.push(`${path}: assignment unit incompatible with requirement`);
+            continue;
+          }
+          const value = amount(a.quantity, lot.stock.quantity.unit, errors, `${path}.assignment`);'''
+          old_snapshot = '''    if (checked.ok) {
+      const actual = new Set(selections.map(s => s.selectionId));'''
+          new_snapshot = '''    if (checked.ok) {
+      const sameLot = (a: InventoryLot, b: InventoryLot): boolean =>
+        a.id === b.id && a.schemaVersion === b.schemaVersion &&
+        a.ingredientId === b.ingredientId && a.form === b.form &&
+        a.safetyStatus === b.safetyStatus && a.expiryDate === b.expiryDate &&
+        a.stock.kind === b.stock.kind &&
+        (a.stock.kind === 'unknown' || (b.stock.kind === 'known' &&
+          a.stock.quantity.unit === b.stock.quantity.unit &&
+          a.stock.quantity.value === b.stock.quantity.value));
+      const originalById = new Map(checked.value.inventorySnapshot.map(l => [l.id, l]));
+      if (originalById.size !== lots.length || lots.some(l => {
+        const original = originalById.get(l.id);
+        return !original || !sameLot(original, l);
+      })) errors.push('bundle: allocation inventory snapshot differs from lots');
+      const actual = new Set(selections.map(s => s.selectionId));'''
+          if content.count(old_assignment) != 1 or content.count(old_snapshot) != 1:
+              raise SystemExit('Expected exactly one of each guarded edit site; stopping')
+          path.write_text(content.replace(old_assignment, new_assignment).replace(old_snapshot, new_snapshot))
+          PY
+          git diff --check
+      - name: Require clean install and all CI gates before branch-only patch
+        shell: bash
+        run: |
+          npm ci
+          npm audit --audit-level=moderate
+          npm run typecheck
+          npm run lint
+          npm test -- --run
+          npm run build
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/domain/contract.ts
+          git commit -m 'fix(T02): enforce assignment dimensions and bundle inventory snapshot identity'
+          git push origin HEAD:feat/T02-contract
