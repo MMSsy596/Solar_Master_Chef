@@ -210,7 +210,8 @@ export function createSessionRepository(options: SessionRepositoryOptions = {}) 
       };
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.oncomplete = () => finish(pendingValue ? pass(pendingValue) : fail('SAVE_FAILED', 'No session write was completed'));
+        // A handled request error can still be followed by transaction completion: never claim such a put succeeded.
+        tx.oncomplete = () => finish(controlled ?? (pendingValue ? pass(pendingValue) : fail('SAVE_FAILED', 'No session write was completed')));
         tx.onabort = () => finish(controlled ?? failureFromDom(tx.error, 'SAVE_FAILED'));
         tx.onerror = () => { /* Wait for transaction abort, including quota failures. */ };
         const store = tx.objectStore(STORE_NAME);
