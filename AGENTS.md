@@ -1,6 +1,6 @@
 # Solar Master Chef — quy tắc chung cho mọi agent và cuộc chat
 
-**Phạm vi:** tất cả chat cũ/mới trong ChatGPT Project `solar_master_chef`, AGY, Codex và mọi agent tham gia repository `MMSsy596/Solar_Master_Chef`. **Chủ dự án:** người dùng. **Maintainer:** cuộc chat ChatGPT được người dùng chỉ định làm đầu mối điều phối. Đây là quy ước cộng tác, không cấp thêm quyền kỹ thuật và không thay thế chỉ dẫn hệ thống hay yêu cầu trực tiếp của chủ dự án.
+**Phạm vi:** tất cả chat cũ/mới trong ChatGPT Project `solar_master_chef`, AGY, Codex và mọi agent tham gia repository `MMSsy596/Solar_Master_Chef`. **Chủ dự án:** người dùng. **Maintainer:** cuộc chat ChatGPT được người dùng chỉ định làm đầu mối điều phối **của giai đoạn hiện hành**. Đây là quy ước cộng tác, không cấp thêm quyền kỹ thuật và không thay thế chỉ dẫn hệ thống hay yêu cầu trực tiếp của chủ dự án.
 
 ## 1. Mục tiêu và thứ tự ưu tiên
 
@@ -22,6 +22,16 @@ Maintainer chịu trách nhiệm điều phối, review, lập phương án gi�
 - **AGY:** từ điển nguyên liệu chuẩn, hợp nhất provenance, kiểm tra danh tính/alias và `content/` **chỉ sau khi schema v1 được review và merge**.
 - **Research A/B/C:** lần lượt sở hữu `docs/research/batch-A.md`, `batch-B.md`, `batch-C.md`; tìm nguồn, so sánh biến thể, ghi bất định. Không sửa `src/`, `schemas/`, `content/`, `docs/task-board.md` hay file batch của người khác.
 - Một file có một owner chính tại một thời điểm; muốn thay đổi ngoài phạm vi phải ghi vào PR/issue và trao đổi với owner. Maintainer là người tích hợp board/ADR khi nhiều agent cần chỉnh.
+
+### 3A. Quy tắc bắt buộc: Maintainer và đội dev theo giai đoạn
+
+1. **Mỗi giai đoạn có đúng một Maintainer chính chịu trách nhiệm và một đội dev riêng được Project Owner chỉ định.** Trước khi triển khai, ghi `stageId`, mục tiêu/phạm vi, đầu ra và exit gate, Maintainer, đội dev/QA, danh sách task/owner/file, dependency và baseline main SHA trong issue/board. Không tự coi agent hoặc đội của giai đoạn cũ là người của giai đoạn mới; việc tái bổ nhiệm cũng cần Owner ghi rõ.
+2. Maintainer chịu trách nhiệm **đến hết giai đoạn được giao**: điều phối và giao việc, phân một owner/file (kể cả App/router/schema/CI/board tích hợp chung), kiểm hợp đồng, review PR, chứng cứ test/CI, nghiệm thu và backlog. Mỗi dev chịu trách nhiệm các task/file được phân. Không có hai Maintainer cùng quyết định tích hợp hoặc cùng ghi board/ADR của một giai đoạn; Maintainer kế tiếp chỉ được shadow/read-only audit khi chưa nhận bàn giao chính thức.
+3. Chỉ đề nghị **hoàn tất giai đoạn** khi các task thuộc exit gate thực sự `done` (merge vào main và đạt acceptance; CI sau merge theo gate). Task còn `blocked/in_progress/review` phải ghi rõ, không nâng thành `done`; nếu cần chuyển sớm, Owner phải chấp thuận ngoại lệ và chuyển backlog với trạng thái thật, không tuyên bố giai đoạn đã nghiệm thu đầy đủ.
+4. Khi đạt điều kiện, Maintainer cũ bàn giao **trên GitHub** hồ sơ gồm: mục tiêu và gate; full main/PR/merge SHA + CI/test; task status/acceptance; file owner map; API/schema/ADR/dependency; rủi ro, blocker, QA, quyền/safety, việc chưa xong, rollback và next action. Maintainer mới cùng đội dev mới đọc lại HEAD/chứng cứ, xác nhận nhận phạm vi và tồn đọng. **Project Owner mới là người xác nhận tên người kế nhiệm, đội mới, phạm vi và thời điểm hiệu lực.** Cho tới khi Owner xác nhận và bên nhận tiếp nhận, Maintainer hiện hành tiếp tục chịu trách nhiệm, không tự chuyển quyền chỉ bằng chat/comment.
+5. Tại mốc có hiệu lực, chuyển owner của shared file và PR/issue **một lần, minh bạch** qua issue/board được review. Đội cũ dừng sửa những file đã bàn giao; đội mới không ghi đè nhánh/file chưa chuyển owner. Không force-push, xóa dữ liệu, tự merge, đổi scope/schema hoặc cấp quyền kỹ thuật ngầm để bàn giao. Handoff không thay thế cổng QA, quyền, an toàn hay phê duyệt phát hành của Owner; GitHub comment không đánh thức chat/agent khác.
+
+Quy trình và mẫu hồ sơ chi tiết: [`docs/governance/STAGE_TEAM_HANDOFF_RULE.md`](docs/governance/STAGE_TEAM_HANDOFF_RULE.md). Quy tắc này **không tự chỉ định Maintainer-2** tại Issue #48 hay đóng giai đoạn hiện tại; cần quyết định riêng của Owner.
 
 ## 4. Quy trình bắt đầu mỗi phiên
 

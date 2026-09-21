@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "lemongrass-fresh",
+  "nameVi": "Sả cây tươi",
+  "aliases": ["Cây sả tươi"],
+  "category": "herb",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "fresh-lemongrass-stalk-trim-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "lemongrass-fresh",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-14"]
+}

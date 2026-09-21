@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "tomato-fresh-raw",
+  "nameVi": "Cà chua tươi nguyên quả, chưa chế biến",
+  "aliases": ["Cà chua nguyên quả tươi"],
+  "category": "vegetable",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "fresh-whole-raw-variety-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "tomato-fresh-raw",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-10"]
+}
