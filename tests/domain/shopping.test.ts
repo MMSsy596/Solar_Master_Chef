@@ -69,6 +69,7 @@ describe('T08 shopping, synthetic-only projection', () => {
     expect(projected).toMatchObject({ knownShortage: q(200), exactNeeded: q(200),
       packCount: 1, buyQuantity: q(300), expectedSurplus: q(100), status: 'pack-rounded' });
     expect(args.allocation.shopping.lines[0].purchaseQuantity).toEqual(q(200));
+    expect(success(args).warnings.join(' ')).toMatch(/synthetic|not approved/i);
   });
 
   it('Q34 keeps safe unknown (even expired) unresolved despite a valid synthetic pack', () => {
@@ -153,7 +154,7 @@ describe('T08 shopping, synthetic-only projection', () => {
       { ...structuredClone(fixtureLot), id: 'lot-b', ingredientId: second.id,
         stock: { kind: 'known', quantity: q(0) } } ] as InventoryLot[];
     const generated = allocateMenu({ catalog: { ingredients: [first, second], recipes: [r1, r2], sources: [source()] },
-      selections, inventorySnapshot: lots, snapshotId: 'two-IDs', asOfDate: '2026-09-21' });
+      selections, inventorySnapshot: lots, snapshotId: 'two-ids', asOfDate: '2026-09-21' });
     if (!generated.ok) throw new Error(generated.errors.join('; '));
     const result = success(input({ allocation: generated.value, ingredients: [first, second],
       eligibleSelectionIds: ['first', 'second'] }));
@@ -200,7 +201,25 @@ describe('T08 shopping, synthetic-only projection', () => {
     const line = success(input({ allocation: fractional, reviewedPacks: [offer()] })).lines[0];
     expect(line).toMatchObject({ knownShortage: q(200.5), exactNeeded: q(200.5),
       status: 'unresolved-precision', buyQuantity: null });
-    const huge = success(input({ reviewedPacks: [offer({ packContent: q(Number.MAX_SAFE_INTEGER) })] })).lines[0];
-    expect(huge.status).toBe('unresolved-precision');
+    const maximumPack = success(input({ reviewedPacks: [offer({ packContent: q(Number.MAX_SAFE_INTEGER) })] })).lines[0];
+    expect(maximumPack).toMatchObject({ status: 'pack-rounded', packCount: 1,
+      buyQuantity: q(Number.MAX_SAFE_INTEGER), expectedSurplus: q(Number.MAX_SAFE_INTEGER - 200) });
+    const overflow = allocation();
+    overflow.inventorySnapshot[0].stock = { kind: 'known', quantity: q(0) };
+    overflow.remaining[0].stock = { kind: 'known', quantity: q(0) };
+    overflow.perDish = [{ selectionId: 'selection-a', lines: [{
+      ingredientId: 'fixture-pork', requiredTotal: q(Number.MAX_SAFE_INTEGER),
+      assignedFromStock: q(0), shortage: q(Number.MAX_SAFE_INTEGER),
+      unknownStock: false, purchaseQuantity: q(Number.MAX_SAFE_INTEGER),
+      consumers: ['selection-a'], assignments: [],
+    }] }];
+    overflow.shopping.lines = [{ ingredientId: 'fixture-pork',
+      requiredTotal: q(Number.MAX_SAFE_INTEGER), assignedFromStock: q(0),
+      shortage: q(Number.MAX_SAFE_INTEGER), unknownStock: false,
+      purchaseQuantity: q(Number.MAX_SAFE_INTEGER), consumers: ['selection-a'] }];
+    expect(validateAllocationResult(overflow).ok).toBe(true);
+    const tooLarge = success(input({ allocation: overflow,
+      eligibleSelectionIds: ['selection-a'], reviewedPacks: [offer({ packContent: q(2) })] })).lines[0];
+    expect(tooLarge).toMatchObject({ status: 'unresolved-precision', buyQuantity: null });
   });
 });
