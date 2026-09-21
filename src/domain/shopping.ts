@@ -37,6 +37,7 @@ export interface ShoppingInput {
   reviewedPacks: readonly ReviewedPackOffer[];
   eligibleSelectionIds: readonly string[];
 }
-export function aggregateShopping(_input: ShoppingInput): ValidationResult<PurchasePlan> {
+export function aggregateShopping(input: ShoppingInput): ValidationResult<PurchasePlan> {
+  void input;
   return { ok: false, errors: ['Shopping projection not implemented'] };
 }
