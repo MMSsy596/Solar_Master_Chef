@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "egg-chicken-raw",
+  "nameVi": "Trứng gà sống nguyên vỏ",
+  "aliases": ["Trứng gà nguyên vỏ sống"],
+  "category": "egg",
+  "defaultUnit": "piece",
+  "allowedUnits": ["piece"],
+  "form": "raw-whole-in-shell-size-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": ["egg"],
+  "purchaseGroupId": "egg-chicken-raw",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-01"]
+}

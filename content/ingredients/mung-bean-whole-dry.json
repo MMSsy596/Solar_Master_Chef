@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mung-bean-whole-dry",
+  "nameVi": "Đậu xanh nguyên hạt còn vỏ khô",
+  "aliases": ["Đỗ xanh nguyên hạt còn vỏ khô"],
+  "category": "legume",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "dry-whole-skin-on-mung-bean",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "mung-bean-whole-dry",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-28"]
+}

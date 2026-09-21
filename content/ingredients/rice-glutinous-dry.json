@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "rice-glutinous-dry",
+  "nameVi": "Gạo nếp khô chưa nấu",
+  "aliases": ["Gạo nếp khô"],
+  "category": "grain",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "dry-uncooked-glutinous-rice",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "rice-glutinous-dry",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-07", "src-recipe-23"]
+}

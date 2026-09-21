@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "ginger-fresh",
+  "nameVi": "Gừng củ tươi",
+  "aliases": ["Củ gừng tươi"],
+  "category": "herb",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "fresh-ginger-rhizome-preparation-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "ginger-fresh",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-13"]
+}
