@@ -119,7 +119,7 @@ describe('T06 deterministic inventory allocation', () => {
       { lotId: 'b', quantity: quantity(400) }, { lotId: 'c', quantity: quantity(400) },
     ]);
     expect(result.remaining.map(l => [l.id, l.stock])).toEqual([
-      ['a', a.stock], ['c', { kind: 'known', quantity: quantity(100) }]],
+      ['a', a.stock], ['c', { kind: 'known', quantity: quantity(100) }],
       ['b', { kind: 'known', quantity: quantity(0) }],
     ]);
   });
