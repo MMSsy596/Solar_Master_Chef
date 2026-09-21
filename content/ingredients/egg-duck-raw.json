@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "egg-duck-raw",
+  "nameVi": "Trứng vịt sống nguyên vỏ",
+  "aliases": ["Trứng vịt nguyên vỏ sống"],
+  "category": "egg",
+  "defaultUnit": "piece",
+  "allowedUnits": ["piece"],
+  "form": "raw-whole-in-shell-size-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": ["egg"],
+  "purchaseGroupId": "egg-duck-raw",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-09"]
+}
