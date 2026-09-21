@@ -1,81 +1,121 @@
 # T12 — Menu draft and inventory UI design (synthetic-only)
 
-**Status:** DESIGN ONLY, pending Maintainer/Owner review. **Issue:** #39. **Owner:** Codex (`src/pages/`, components and own tests); Maintainer reviews UX and integrations; Owner decides material UX/release changes. **Baseline:** `main` `7a3508c362b3321c0f5466d2b393c316775c9e11` (2026-09-21). T02 schema v1, T05, T06 and T10 are merged engineering modules; AGY #30/#33 unmerged, 30/30 recipes QA HOLD, 0 verified and 0 published. This proposal does not grant content or deployment clearance.
+**Status:** DESIGN ONLY; revisions submitted for Maintainer/Owner review, NOT implementation approval. **Issue:** #39; design PR #42, owned by Codex. **Refreshed evidence:** main `a28cd1da96f8408843dde1a609012d843573231c` (2026-09-21); original PR branch forked at `7a3508c362b3321c0f5466d2b393c316775c9e11`. T02 v1/T05/T06/T10 merged; T08 design #41 merged for a **separate synthetic-code PR only**. AGY #30 is merged as provisional ingredients/source pointers; #33 is not accepted. All 30 recipes remain QA HOLD; 0 verified/published and no release permission. This document changes neither runtime nor the frozen contract.
 
-## Intent and bounded MVP
+## Intent, constraints and approach
 
-Allow a single user to enter original pantry lots, choose multiple occurrences of a **synthetic fixture** recipe, explicitly confirm the quantities needing human review, inspect allocations for each occurrence and one global shortage summary, and save/restore only the original inputs. Recompute from the same snapshot after any change; show unresolvable facts as unknown, not zero or safe. No login, price, checkout, actual purchase, third-party recipe photos/text, unreviewed food safety advice or automatic drinks. The production app without approved recipes displays an honest empty-state; synthetic fixture routes/data stay restricted to development/tests, not public catalog or JSON-LD.
+One person enters ORIGINAL inventory lots, selects multiple occurrences of synthetic recipes, explicitly resolves quantities requiring review, sees per-dish allocations and one global known shortage, then optionally saves/backs up the *inputs*. Recompute after each edit from the unchanged original pantry; derived `remaining` is never physical stock. Unknown is neither zero nor safe; no prices, purchasing, live food guidance, login, photos, recipe prose, nutrition claims or automatic drinks. Public production remains a truthful empty state without independently QA/rights-approved recipes.
 
-Actual APIs: `scaleRecipe(recipe,{servings})` yields `quantity:null` for `scaling:'review'` and warns on unchanged time; `allocateMenu({catalog,selections,inventorySnapshot,snapshotId,asOfDate})` validates T02 relations and yields `ValidationResult<AllocationResult>`; `createSessionRepository().load(catalogRevision)`, `.save(draft,{expectedRevision})`, `.exportJson()`, `.importJson(json,{catalogRevision,confirmReplace,expectedRevision})` return discriminated results. Frozen `SessionDraft` contains ONLY `catalogRevision`, `selections`, `inventorySnapshot`; no `remaining`, `snapshotId`, `asOfDate`, allocation, chosen purchase pack or physical stock mutations.
+Use a **single sectioned page**: pantry → selection → allocation → totals → save/backup. A multi-page wizard would obscure the shared stock total, and editing `remaining` would double-deduct on edits; both are excluded. This is an architectural design revision of the existing PR, not permission to code.
 
-## UX approaches and proposed minimal composition
+Accepted API boundaries (read from main): `scaleRecipe(recipe,{servings})` or `scaleRecipe(recipe,{ingredientOverride})`; `allocateMenu({catalog,selections,inventorySnapshot,snapshotId,asOfDate}): ValidationResult<AllocationResult>`; `createSessionRepository().load(catalogRevision)`, `.save(draft,{expectedRevision})`, `.exportJson()`, `.importJson(json,{catalogRevision,confirmReplace,expectedRevision})`. Frozen T10 `SessionDraft` has exactly `catalogRevision`, `selections`, `inventorySnapshot`; neither `asOfDate`, `snapshotId`, allocation, acknowledgment nor `remaining` can enter it. Use the accepted T05/T06/T10 modules without modifying them.
 
-A. **One page, sectioned workflow (proposed):** inventory editor → selection list → allocation detail → totals/backup; one visible primary operation at a time. Easier to reconcile stock provenance, keyboard and 360 px; components can remain independent, with pure engine outside React.
-
-B. Multi-page wizard: narrower individual screens but back/forward could imply a stale reservation and obscures the shared total. Defer until evidence of usability need. C. Directly edit `remaining` as user stock: fewer input controls but double-deducts on edits/reloads; reject.
-
-**Desktop, ≥768 px:** page heading/status (`fixture demo`), explicit date and storage banner; left column pantry/recipe editor, right column per-dish summary and total shopping. Sticky elements only if they do not obscure content. **Mobile, 360 px:** one column in same order, full-width controls, collapsible per-dish details with text summaries, horizontally non-scrolling quantity rows, dialogs fitted to viewport. No data table requiring horizontal swipe for essential numbers. On 360 px, labels and quantities wrap instead of cropping; consistent visible focus and high-contrast status *text* beyond color.
-
-### Interaction order and controls
-
-1. `asOfDate`: labeled real calendar-date input `YYYY-MM-DD`; valid explicit user choice required before allocation or confirmation. Explain it affects expiry eligibility. T10 does not persist the date, so after reload/import require date selection **again** and recomputation; never claim old results are still current. No invented food expiry guarantees.
-2. Pantry: add/edit/remove `InventoryLot` with unique canonical `id`, selected canonical `ingredientId`, immutable catalog `form` displayed (not editable free text to bypass validation), known quantity including **0**, or `unknown` as separate radio choice. For known stock choose unit only from ingredient's compatible `allowedUnits`; block negative/NaN/Infinity/incompatible dimensional input. An `unknown` lot has no numeric value and zero has `kind:'known',value:0`. Optional ISO expiry date; mandatory user-reported `safetyStatus` safe/unknown/unsafe with description **not QA certification**. Unsafe or expired known lots remain in snapshot but are not allocated. Show T06 warning for expired safe unknown and preserve unresolved final purchase; never turn it to known zero.
-3. Menu occurrences: selector displays only explicitly allowed synthetic recipes in dev/test and only QA-approved published catalog later. Each Add action allocates a fresh unique schema-valid `selectionId` even if recipeId repeats; initial integer servings use recipe bounds. User edits servings or removes one occurrence individually; a suggested drink is a separate unselected suggestion. Only a deliberate Add of a drink adds an occurrence; Cancel makes no state change. No recipe marked verified from a test fixture.
-4. Quantity review: invoke `scaleRecipe` for each selected occurrence. Show requested `linear`/`fixed` amounts and any `review` row as **'Chưa xác nhận'** (`null`, never 0). Require a positive finite manually entered override with compatible dimensions for each such row; warn that user input is not verified food safety or evidence. Reject a conflicting override on linear/fixed line (T06 expects selected servings to be updated instead). No forced scaling of spice, temperature, preparation/cooking time or nutrition.
-5. Compute one `allocateMenu` after validated changes with the ORIGINAL `inventorySnapshot` and all current selections. The editable snapshot remains separate from the derived `result.inventorySnapshot`/`remaining` copies. Whenever pantry, selections, overrides or date change, invalidate previous result, recompute and replace as one unit; a validation failure clears prior totals and blocks confirmation/save-as-confirmed. No `allocateMenu(..., previousResult.remaining, ...)` ever. Do not recompute or aggregate perDish totals independently for UI: render `perDish` and `shopping.lines` **from the same successful result**.
-6. Per occurrence display `selectionId`, title marked fixture, servings, each ingredient's required, assigned by stock (with lot IDs optional details), known shortage, and explicit `unknownStock`. Global summary shows `requiredTotal`, `assignedFromStock`, **known shortage**, `purchaseQuantity` (exact known shortage or `null`) and `consumers` mapped back to occurrence names/IDs, with warnings. Unknown means 'Cần kiểm tra lượng tồn; chưa thể chốt lượng mua' even if numeric gap shows. Pack-rounded `buy`/surplus remains absent until T08 reviewed integration, never relabel exact shortage as a pack quantity. If no selections, empty summary, not fake success.
-7. 'Xác nhận bản nháp' means only user acknowledgment of a currently valid preview; it is **not** a physical stock deduction or persisted completed-order state. Disable while review/stock/catalog/date/storage state unresolved. Any edit invalidates acknowledgment; after reload repeat verification. A durable confirmed-menu state would require a separate approved data/UX contract, not a new undocumented `SessionDraft` field.
-
-## Snapshot identity and lifecycle: existing v1 gaps handled explicitly
-
-`allocateMenu` requires `snapshotId` matching the lowercase hyphenated schema ID, but T10 does not persist it; T10 also does not persist `asOfDate`. At each fresh session load/create, generate a **new schema-valid runtime snapshot ID** for the immutable current pantry revision, retain it across selection/servings edits, and rotate/invalidate it when pantry lots change. A reload/import creates a fresh runtime ID and requires reallocation; do **not** claim cross-reload identity. Preserve actual stored `SessionEnvelope.revision` for optimistic concurrency. Persisting stable IDs across devices/dates is outside frozen session v1; escalate via Maintainer ADR if truly required, rather than sneaking extra JSON into backup. Generate IDs via a collision-resistant browser primitive or explicit injected deterministic test factory, never `recipeId` or array index reused as selection ID. Validation should reject duplicates rather than silently deduplicate.
-
-Keep application data as `{ catalogRevision, originalInventorySnapshot, selections, selectedAsOfDate, runtimeSnapshotId, allocationResult?, storedRevision?, status }`. Only the three frozen `SessionDraft` fields pass to T10 save; date/runtime ID/result/status remain local ephemeral state. Dirty checks operate on inputs, not `remaining`. Rapid edits: cancel/invalidate stale async save/load or associate them with an input generation; a completed save of an older draft must be labeled 'older version saved; current changes unsaved', not falsely 'all saved'. No DOM-derived arithmetic.
-
-## Storage state machine (one personal session)
+## Literal wireframes, placement and accessibility
 
 ```text
-startup -> loading catalog/current revision -> load(expectedCatalogRevision)
-  -> no session: empty/editor; current session: draft/editor
-  -> needsReevaluation: STALE_CATALOG; block confirmation and saving until current catalog fetched, explicit user reevaluation, compatible reallocation and acknowledgment; unknown/deleted IDs remain blocked, never silently removed
-  -> load error UNAVAILABLE/OPEN_FAILED/BLOCKED/STORAGE_CORRUPT/VERSION_UNSUPPORTED: readable error, no saved badge
-edit -> dirty -> validated allocation (or invalid with error list)
-save(draft,{expectedRevision: loadedRevision | null}) -> saving -> success only after T10 resolves ok (transaction complete): update revision and savedAt; failure: retain dirty state, accessible error, no saved badge
-REVISION_CONFLICT -> stop writes, reload current state and offer non-destructive compare/retry; never overwrite without a new explicit decision
-export button -> T10 exportJson() -> if ok let user explicitly save local backup; if failure, say export failed (unsaved edits are NOT included in repository export)
-import button -> file picker and bounded read -> importJson(...,{catalogRevision:current,confirmReplace:false,expectedRevision}) -> if existing, ask explicit replace confirmation and call again with confirmReplace:true AND exact revision; mismatch/version/size/unsafe JSON -> no mutation, show reason
+Desktop >= 768 px (two columns; semantic document order follows reading order)
++--------------------------------------------------------------------------+
+| Solar Master Chef | FIXTURE ONLY in tests / truthful empty public catalog|
+| asOfDate [YYYY-MM-DD, explicitly chosen] | storage: loading/dirty/saved/error|
++--------------------------------------+-----------------------------------+
+| Pantry: original inventory lots       | Allocation preview (one T06 result) |
+| [Ingredient] [canonical form]         | Per occurrence cards:               |
+| [Known 0 / known number / unknown]    | required / allocated / known gap     |
+| [Unit] [Expiry] [reported safety]     | unknown flag / warnings / lot detail|
+| Add / edit / remove; inline errors    |                                   |
++--------------------------------------+-----------------------------------+
+| Menu occurrences                      | Global shopping from SAME result    |
+| recipe / unique selection ID          | required / assigned / known gap      |
+| integer servings / review overrides  | purchaseQuantity exact or NULL      |
+| use-all-main confirmation (Q02)       | consumer IDs, no pack rounding      |
+| optional drink suggestion -> Add      | pending review/date -> NO OLD TOTAL |
++--------------------------------------+-----------------------------------+
+| Acknowledge preview (ephemeral) | Save draft | Export LAST SAVED | Import |
+| Persistent inline status/error; explicit recover/reload/compare actions  |
++--------------------------------------------------------------------------+
+
+Mobile 360 px (one column, same reading/focus order)
+[Fixture-only or truthful empty state]
+[Explicit date] [Storage status and errors]
+[Pantry: one lot/card, known 0 vs unknown, labels wrapping]
+[Menu: one occurrence/card, servings/review/use-all/drink opt-in]
+[Per-dish cards: expandable, text summary remains visible]
+[Global: totals, unknown warning, consumers and exact/null buy]
+[Acknowledge] [Save draft] [Export saved] [Import] [Recovery message]
 ```
 
-The adapter's `exportJson()` exports last **saved** session, not unsaved edits. UI must label this and invite successful save first; if storage is unavailable, don't claim backup is possible through T10. An explicit additional validated download of unsaved inputs would require an approved adapter/interface change or independently reviewed export design. For quota/blocked/private browsing, state 'not saved; browser storage may be temporary', offer export **only if repository export actually succeeds**, and do not promise persistence. Import mismatch returns `CATALOG_MISMATCH` without writing; old loaded catalog revision triggers reevaluation, not automatic remapping. Before saving reevaluated content require actual current catalog and the existing exact revision.
+Controls have visible labels, associated inline errors, text status independent of color and keyboard-operable native buttons/inputs; provide a real heading hierarchy, unique label IDs and `aria-live` for result/storage changes. At 360 px use `min-width:0`, wrapping text, full-width fields/buttons and no horizontally scrolling table for critical quantities. Expanders are native `<details>` or accessible buttons with `aria-expanded`. Any custom modal must trap focus, close via Escape unless a destructive action is mid-commit, and restore focus to its trigger; prefer native confirmation where appropriate. These are design assertions, NOT measured CSS/browser QA.
 
-No browser quota/incognito/eviction/blocked upgrade/tab-close test has been executed by this design; these are T14 physical browser QA. Never claim an IDB test double proves actual device persistence.
+**Placement by state:** loading displays a banner and disables editing/actions that need catalog/revision; no selections shows `Chưa chọn món`, not a success preview; invalid date/unit/form or unresolved review clears earlier totals and displays an inline correction next to the field plus a summary at preview; storage failure shows `Chưa lưu` and accessible error beside Save; `REVISION_CONFLICT` displays Stop/Reload-and-compare (no blind retry). An unsaved-edit badge is distinct from `Đã lưu phiên bản cũ` and from ephemeral acknowledgment. Production empty catalog never offers a fixture selector or misleading verified badge.
 
-## Components, ownership and incremental implementation (separate PR AFTER review)
+## Interaction, quantity and allocation rules
 
-- `src/pages/Menu.tsx`: feature container composing `PantryEditor`, `SelectionEditor`, `AllocationSummary`, `SessionControls` (new `src/components/` files only as necessary). Use controlled accessible form inputs, validation and explicit state. No editing of T02/T05/T06/T10 code, validators, `content/`, researcher/QA docs or Maintainer board.
-- `tests/pages/menu.test.tsx` (and optionally `tests/components/*.test.tsx`): React Testing Library/JSDOM for labels, event input, focus, state flags, accessibility keyboard behavior; integration assertions use real T05/T06 and injected T10 session repository adapter/test double. Existing npm dependencies already include React 19, Vitest, Testing Library, JSDOM; do not install another state manager/router/UI kit by default.
-- Keep synthetic recipes/ingredients/lots under `tests/fixtures/` (Codex-owned), never as verified `content/` or unguarded production demo. App currently shows only 'wiki under construction'; production empty state stays truthful until QA/Owner approval. If exposing a dev route would require routing/deployment behavior, bring that separately for review.
+1. **Date:** `asOfDate` is a required valid explicit `YYYY-MM-DD` input, initially blank, never silently initialized from the current clock. It is the caller's expiry comparison date, NOT a food-safety declaration; a lot with expiry equal to this date remains eligible in T06's calendar comparison only. On startup/reload/import, set date to null, discard preview and acknowledgment, mint a new runtime snapshot ID; do not compute until user selects a valid date. Changing date invalidates prior allocation and acknowledgment. T10 cannot persist date or ID.
+2. **Pantry:** each `InventoryLot` has unique schema-valid `id`, canonical `ingredientId`, catalog-controlled read-only `form` and unit compatible with ingredient `allowedUnits`. Separate input choice `known` (quantity can be exactly 0) from `unknown` (no numeric quantity). Reject negative, NaN/Infinity, malformed date, incompatible dimension, invalid form or duplicate ID without replacing a valid prior result with false zeros. Optional `expiryDate`; required `safetyStatus` is user-declared (`safe`, `unknown`, `unsafe`), not certification. Expired/unsafe known lots remain original inputs but cannot be automatically allocated. A safe UNKNOWN lot still makes final `purchaseQuantity:null` under frozen v1, **even if expired**; surface that caveat and require a user check rather than quietly treating it as zero.
+3. **Menu:** add each occurrence with a fresh unique valid `selectionId`, even for repeated `recipeId`; edit/remove by occurrence ID. Start from recipe's integer serving bounds and reject nonintegers, zero, negatives and out-of-range choices. A drink is an unselected suggestion until the user explicitly adds it; Cancel makes no change. No HOLD real recipes may be offered as verified or enter public fixture JSON-LD.
+4. **Q02 use all of a main ingredient:** on a user request for 1,000 g instead of recipe base 800 g, call `scaleRecipe(recipe,{ingredientOverride:{ingredientId,quantity:{value:1000,unit:'g'}}})`. Example base 4 servings implies 5; show 4→5 and ask for an explicit confirmation. Only after confirmation persist `selection.servings=5`, then call T06 with that selection; **do not** save a conflicting 1,000 g override for a linearly scaled main line. If implied servings are noninteger/out of bounds, or T05 rejects the override, stop with actionable error rather than invent a portion. `review` lines remain unresolved independently after the servings change.
+5. **Other quantity review:** display T05's `scaling:'review'` as `Chưa xác nhận`, quantity `null`, never 0. Require explicit finite positive, dimension-compatible `selection.overrides[ingredientId]`; caller confirmation is not QA/safety verification. `linear`/`fixed` can only have an equivalent restatement, not a contradictory override: edit servings or use the Q02 flow instead. Do not scale cooking/prep time, seasoning, temperature or nutrition automatically.
+6. **Allocation:** from the validated current inputs, call `allocateMenu` ONCE with the original `inventorySnapshot`, all selections, runtime ID and selected date. Never feed `previousResult.remaining` back into allocation; never mutate original lots or physically subtract on draft/save/acknowledge. Any pantry/menu/override/date change invalidates old preview before recomputation. On failure show errors and no stale totals/ack. Render `perDish` and `shopping.lines` from the SAME successful result; map `shopping.lines[].consumers` to actual occurrence IDs. Display `requiredTotal`, `assignedFromStock`, known `shortage`, `unknownStock` and v1 `purchaseQuantity` independently. A 1,000 g known lot shared by 800+400 g needs 1,200, assigns at most 1,000, known gap and exact purchase 200; unknown makes final buy null even if the numeric known gap can be shown. T08's pack/buy/surplus projection is not integrated until its code/API separately passes review; never call v1 exact quantity a rounded pack quantity.
+7. **Acknowledgment:** button `Xác nhận bản nháp` records only a volatile user acknowledgment of a valid current preview; it is neither an order, stock deduction nor persisted confirmation. Block it for missing date, unresolved review, invalid catalog/stock, failed allocation or stale revision. Editing or reloading invalidates it. **Save draft remains a separate action** and may preserve valid original inputs even when a `review:null` line blocks allocation, but it must not persist acknowledgment or show obsolete totals. Durable confirmation, persisted date or persistent identity require a separately approved ADR, migration and tests.
 
-## Test-first acceptance matrix for the later code PR
+## Snapshot ID and application state
+
+For each freshly loaded/created draft, mint `snapshot-${crypto.randomUUID()}` and `selection-${crypto.randomUUID()}` / `lot-${crypto.randomUUID()}` for new IDs (or inject a deterministic test factory producing the same lowercase hyphenated format); prefix is essential because an unprefixed UUID can start with a digit while v1 IDs must match `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`, maximum 120 chars. Check ID collision against current instances; never use recipe ID or an array index as occurrence ID. Keep runtime snapshot ID stable through selection/serving edits and rotate it only when original pantry lots change or on fresh load/import. This identity is NEVER claimed durable across reloads or devices.
+
+In-memory UI state is `{catalogRevision, originalInventorySnapshot, selections, selectedAsOfDate, runtimeSnapshotId, allocationResult?, storedRevision?, savedInputGeneration?, inputGeneration, acknowledgment?, status}`; only frozen three-field `SessionDraft` is passed to T10. Increment generation on any input change and discard asynchronous previews/load responses with a stale generation (or operation token). Keep a copy of the generation sent to each save so a late successful save cannot mark newer edits as saved. `SessionEnvelope.revision` from T10, not a guessed number, is the concurrency token.
+
+## Storage state machine, error and recovery
+
+```text
+start -> read current catalog/revision -> T10 load(currentCatalogRevision)
+  -> empty: editor with no saved badge, date=null
+  -> stored same revision: restore ONLY original lots + selections, date=null, new runtime ID, reallocate after explicit date
+  -> needsReevaluation: STALE_CATALOG, clear preview/ack; load real current catalog, ask for explicit re-evaluation;
+     missing/deleted ingredient/recipe IDs BLOCK, never silently remap/drop; only then permit saved draft
+  -> UNAVAILABLE/OPEN_FAILED/BLOCKED/READ_FAILED/STORAGE_CORRUPT/VERSION_UNSUPPORTED:
+     show error and no saved badge; no fictional backup capability
+edit -> inputGeneration++, dirty, clear preview/ack -> validate -> T05/T06 once or error
+save(valid SessionDraft,{expectedRevision:storedRevision ?? null}) -> saving:
+  -> success only after T10 returns ok from IDB transaction oncomplete; ALWAYS adopt returned revision/savedAt
+     if inputGeneration matches submitted generation: saved; otherwise "Phiên bản cũ đã lưu; thay đổi mới chưa lưu"
+  -> failure: retain current dirty inputs, no saved success, typed error (quota/blocked/etc.)
+REVISION_CONFLICT -> stop writes, do not overwrite; reread existing revision and offer explicit compare/retry decision
+export clicked -> T10 exportJson() -> export LAST COMMITTED envelope only; do not claim unsaved edits included
+import clicked -> inspect file.size before reading (adapter default byte limit 1 MiB); then T10 still checks
+  UTF-8 bytes/JSON/schema/version/catalog; confirmReplace:false IS NOT A DRY RUN and can WRITE if DB empty
+  -> existing session: CONFIRMATION_REQUIRED -> explain replacement, request explicit consent,
+     then importJson(...,{catalogRevision:current,confirmReplace:true,expectedRevision:exactStoredRevision})
+  -> success: adopt returned revision, replace original inputs, clear date/preview/ack, mint new runtime ID
+  -> mismatch/oversize/malicious JSON/conflict: preserve prior stored session and show typed error
+```
+
+Before importing, clearly warn that the import action itself can create a session when no stored session exists; if an existing session is detected, require explicit replacement consent. The first call with `confirmReplace:false` is a guarded attempted import, **not** a pure validation preview. After import, reselect date and rerun allocation. If a catalog changed since the last load, re-read the actual catalog and preserve incompatible selections as blocked for explicit user remediation; never silently pretend it matched.
+
+An export is only the **last saved revision** and is available only if T10 can read a session. If there are unsaved edits, label the download accordingly and prompt Save first; failure to save or inaccessible storage must not imply that T10 can export those edits. Quota, incognito, eviction, version-upgrade blocking and tab-close durability are real-browser QA concerns, NOT established by a JSDOM/IDB double. A separate unsaved-input backup feature would need its own reviewed contract/design; do not smuggle it into this PR.
+
+## Component/file ownership and runnable test boundary
+
+After design acceptance, a NEW branch `feat/T12-synthetic-menu-ui` may change only task-assigned new `src/pages/Menu.tsx`, new T12-owned components if needed, `tests/pages/menu.test.tsx` / T12 component tests and `tests/fixtures/` synthetic data. Use controlled accessible React 19 inputs, existing Vitest/Testing Library/JSDOM; no router/state manager/UI kit by default. Existing `src/App.tsx` currently contains only a wiki-under-construction message: **T12 does not own App/router/catalog manifest, shared CSS, schemas, T05/T06/T10, AGY content, CI or maintainer board**. Run the component in a test harness with injected synthetic catalog/repository only; neither import fixtures into a production bundle nor silently create a public route. If a runnable dev browser preview is required by QA #45, request an explicit shared-entrypoint owner/integration issue and have that owner wire an isolated development-only entry/build after review; until then mark physical browser UI scenarios NOT_RUN. No deployment authorized.
+
+## Test-first acceptance matrix (future code PR, not executed by this document)
 
 | Cases | Synthetic interaction | Expected UI/engine outcome |
 |---|---|---|
-| Q01/Q03/Q04/Q33 | 1,000 g stock; choose 800 g then 400 g on two occurrences | one allocation: required 1,200, assigned ≤1,000, known shortage/exact need 200; consumers both occurrences; no second subtraction |
-| Q02/Q05/Q06 | change servings/main equivalent, remove one, rerender/reload | T05 respects serving bounds and review; result always restarts original 1,000 g; no cumulative consumption |
-| Q07/Q08/Q34 | safe unknown vs known zero; negative stock | unknown buy `null`, zero exact shortage; negative blocked, no stale totals |
-| Q18/Q26 | multiple lots with expiry/unsafe; safe unknown expired | only eligible known lots assigned, per-lot conservation; expired safe unknown remains unresolved as frozen v1 dictates |
-| Q19/Q20/Q21/Q29 | reload/export/import; malformed/future/oversized payload; quota, blocked DB; stale catalog/revision | clear typed errors, explicit replacement and revision, no silent overwrite, no saved-success until transaction completion; stale cannot confirm |
-| Q24/Q27 | viewport 360 px, keyboard only, 0/negative/noninteger servings, NaN/Infinity, wrong unit/form | no horizontal overflow, labels/focus work, invalid input blocked, no `NaN` values shown |
-| Q31/Q32 | suggest drink, cancel then explicitly add | cancel changes nothing; confirmed Add triggers fresh allocation across entire menu, never exceeds stock |
-| Review | recipe `scaling:'review'` without override, then positive compatible override | initial quantity/null blocks total and confirmation; after explicit confirmation reallocate; never treats null as 0 |
-| Sync and export | edits while save pending; export with unsaved edits | old completion not labeled current saved; export clearly last saved snapshot; no fictional backup on failure |
+| Q01/Q03/Q04/Q33 | 1,000 g known lot; 800 g + 400 g on two selection IDs | required 1,200, assigned <=1,000, known gap/exact purchase 200; both consumers; one original-snapshot allocation |
+| Q02/Q05/Q06 | use-all-main 800→1,000 on base four servings; edit/remove/reload | T05 implies integer five servings and requires confirmation; review remains blocked; on change return to original 1,000 g |
+| Q07/Q08/Q34 | unknown vs known zero, negative known lot | unknown buy null, zero known full shortage; invalid negative input blocked, no stale preview |
+| Q18/Q26 | many lots, expired/unsafe and expired safe unknown | per-lot conservation; only eligible known assigned; expired safe unknown final purchase remains unresolved |
+| Q19/Q20/Q21/Q29 | reload/date reset, export/import, malformed/future/oversize, quota/blocked, stale catalog/revision | explicit typed errors, no silent replacement or false save; stored envelope only, compare on conflict |
+| Q24/Q27 | 360 px, keyboard, focus, invalid servings/NaN/Infinity/wrong units | accessible labels/keyboard/alerts; no invalid totals; actual overflow/focus requires browser QA |
+| Q31/Q32 | unselected drink → Cancel → deliberate Add | Cancel no mutation; Add reruns whole menu once from original stock |
+| Review | `scaling:'review'` null then positive compatible override | block preview/ack until resolved; save unconfirmed draft allowed with truthful status |
+| Async save | edit while write is pending, then successful oncomplete | commit revision adopted; newer edit remains dirty; next save uses returned expectedRevision |
+| Import boundary | import into empty vs occupied store | false can write to empty; occupied requires explicit replace and exact revision |
 
-**Test sequence:** RED failing DOM/integration tests captured; implement minimal GREEN; targeted tests + `npm ci`, `npm audit --audit-level=moderate`, `npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`; official exact-head CI; manually test 360 px/browser keyboard, with untested actual browsers explicitly labeled NOT VERIFIED. Use a fresh `feat/T12-synthetic-menu-ui` branch/PR after design acceptance. No self-merge, deployment or automatic public content.
+RED tests before implementation, then minimal GREEN and targeted tests. Before code PR report actual `npm ci`, `npm audit --audit-level=moderate`, `npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`, precise HEAD CI, and any unavailable commands as NOT_RUN. Real 360 px browser overflow/keyboard, IDB incognito/quota/eviction/upgrade/tab-close remain T14 NOT_VERIFIED unless run physically on a specified build. No self-merge, no public release or real recipe claims.
 
-## Review questions / blockers, not silent assumptions
+## Outstanding decisions and rollback
 
-1. Approve single-page responsive editor and acknowledgment-only confirmation, or require a durable confirmed state (which requires an ADR/session contract).
-2. Approve runtime snapshot ID (stable within pantry revision but renewed on reload) and explicit date reselection. Cross-reload stable ID/date persistence would modify frozen T10 backup contract and needs ADR.
-3. Confirm approved data boundary for a future public page: no real recipes while QA HOLD; T08 pack rounding remains separate Issue #38. Decide whether a dev-only preview is desirable; otherwise test in harness only.
-
-**Rollback:** closing this design PR changes no runtime code. Later synthetic UI PR can be reverted without modifying persisted session schema or affecting AGY recipes.
+1. Maintainer/Owner review single-page/360 px behavior, acknowledgment-only policy, explicit date after each load and runtime non-durable IDs. Persisted confirmed state/date/ID instead would require ADR plus migration; no stealth T10 change.
+2. Maintainer assign an independent owner to any future `src/App.tsx`, router, shared CSS/catalog manifest and QA browser preview integration. T12 code remains a harness-tested feature until integration is authorized; T08 packaging and T13 sidecar have separate gates.
+3. 30/30 real recipes QA HOLD: no public release, verified badges, fixture exposure, food-safety assertions or invented SKU/pack/yield/rights. This design PR can be closed/reverted without runtime or stored-data changes; a later independently reviewed synthetic-code PR is separately reversible.
