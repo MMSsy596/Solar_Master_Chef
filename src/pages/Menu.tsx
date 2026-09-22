@@ -625,9 +625,68 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           ⚖️ Dùng hết nguyên liệu chính
                         </button>
                       </div>
+
+                      {/* Gợi ý thông minh: Tồn nhiều hơn nhu cầu hoặc thiếu so với nhu cầu */}
+                      {(() => {
+                        const mainIng = r?.ingredients.find(i => i.role === 'main');
+                        if (!mainIng) return null;
+                        const ingObj = catalog.ingredients.find(i => i.id === mainIng.ingredientId);
+                        const mainIngName = ingObj?.nameVi ?? mainIng.ingredientId;
+
+                        const totalMainAvailable = lots
+                          .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
+                            (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
+                          .reduce((sum, l) => sum + (l.stock.kind === 'known' ? l.stock.quantity.value : 0), 0);
+
+                        if (totalMainAvailable <= 0) return null;
+                        const neededMain = r ? (mainIng.quantity.value / r.baseServings) * sel.servings : 0;
+
+                        if (totalMainAvailable > neededMain) {
+                          const surplus = totalMainAvailable - neededMain;
+                          return (
+                            <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#ebf8ff', border: '1px solid #bee3f8', borderRadius: '4px', fontSize: '0.75rem', color: '#2b6cb0' }}>
+                              <span>💡 Kho có {totalMainAvailable} {mainIng.quantity.unit} {mainIngName} (dư {surplus} {mainIng.quantity.unit}):</span>
+                              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => promptUseAllMain(sel)}
+                                  style={{ padding: '0.15rem 0.45rem', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                >
+                                  Nấu trọn {totalMainAvailable} {mainIng.quantity.unit}
+                                </button>
+                                <span style={{ color: '#4a5568' }}>(hoặc để dành dư {surplus} {mainIng.quantity.unit} nấu món khác)</span>
+                              </div>
+                            </div>
+                          );
+                        } else if (totalMainAvailable < neededMain) {
+                          const shortage = neededMain - totalMainAvailable;
+                          return (
+                            <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#fffaf0', border: '1px solid #feebc8', borderRadius: '4px', fontSize: '0.75rem', color: '#c05621' }}>
+                              <span>⚠️ Kho chỉ có {totalMainAvailable} {mainIng.quantity.unit} (thiếu {shortage} {mainIng.quantity.unit} {mainIngName}):</span>
+                              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => promptUseAllMain(sel)}
+                                  style={{ padding: '0.15rem 0.45rem', background: '#dd6b20', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                >
+                                  Làm ít lại vừa vặn lượng tồn
+                                </button>
+                                <span style={{ color: '#718096' }}>(hoặc mua thêm {shortage} {mainIng.quantity.unit})</span>
+                              </div>
+                            </div>
+                          );
+                        } else {
+                          return (
+                            <div style={{ marginTop: '0.5rem', padding: '0.3rem 0.5rem', background: '#f0fff4', border: '1px solid #c6f6d5', borderRadius: '4px', fontSize: '0.75rem', color: '#22543d' }}>
+                              ✅ Vừa vặn lượng tồn kho ({totalMainAvailable} {mainIng.quantity.unit})
+                            </div>
+                          );
+                        }
+                      })()}
                     </div>
                   );
                 })}
+
               </div>
             )}
           </section>

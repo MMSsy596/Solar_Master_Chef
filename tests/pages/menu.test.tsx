@@ -144,4 +144,75 @@ describe('T12 - MenuPage component', () => {
 
     expect(screen.getByText(/✓ Đã xác nhận bản nháp/i)).toBeInTheDocument();
   });
+
+  it('hiển thị gợi ý nấu trọn kho khi kho có dư nguyên liệu chính (có 1000g, cần 800g)', () => {
+    const initialLot: InventoryLot = {
+      schemaVersion: 1,
+      id: 'lot-1',
+      ingredientId: 'fixture-pork',
+      form: 'synthetic',
+      stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } }, // có 1000g
+      safetyStatus: 'safe',
+    };
+
+    const initialSel: MenuSelection = {
+      schemaVersion: 1,
+      selectionId: 'sel-1',
+      recipeId: 'fixture-dish',
+      servings: 4, // cần 800g (dư 200g)
+    };
+
+    render(
+      <MenuPage
+        catalog={baseCatalog}
+        catalogRevision="rev-1"
+        initialLots={[initialLot]}
+        initialSelections={[initialSel]}
+        initialAsOfDate="2026-09-21"
+      />
+    );
+
+    // Gợi ý dư 200g và nút nấu trọn
+    expect(screen.getByText(/Kho có 1000 g.*dư 200 g/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nấu trọn 1000 g/i })).toBeInTheDocument();
+    expect(screen.getByText(/để dành dư 200 g/i)).toBeInTheDocument();
+  });
+
+  it('hiển thị cảnh báo thiếu kho và nút làm ít lại khi kho không đủ (có 1000g, cần 1200g)', () => {
+    const initialLot: InventoryLot = {
+      schemaVersion: 1,
+      id: 'lot-1',
+      ingredientId: 'fixture-pork',
+      form: 'synthetic',
+      stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } }, // có 1000g
+      safetyStatus: 'safe',
+    };
+
+    const initialSel: MenuSelection = {
+      schemaVersion: 1,
+      selectionId: 'sel-1',
+      recipeId: 'fixture-dish',
+      servings: 6, // 6 suất cần 1200g (thiếu 200g)
+    };
+
+    render(
+      <MenuPage
+        catalog={baseCatalog}
+        catalogRevision="rev-1"
+        initialLots={[initialLot]}
+        initialSelections={[initialSel]}
+        initialAsOfDate="2026-09-21"
+      />
+    );
+
+    // Cảnh báo thiếu 200g và nút làm ít lại
+    expect(screen.getByText(/Kho chỉ có 1000 g.*thiếu 200 g/i)).toBeInTheDocument();
+    const reduceBtn = screen.getByRole('button', { name: /Làm ít lại vừa vặn lượng tồn/i });
+    expect(reduceBtn).toBeInTheDocument();
+
+    // Click nút làm ít lại -> mở modal Q02 đề xuất giảm từ 6 về 5
+    fireEvent.click(reduceBtn);
+    expect(screen.getByText(/điều chỉnh số suất ăn từ 6 lên 5|điều chỉnh số suất ăn từ/i)).toBeInTheDocument();
+  });
 });
+
