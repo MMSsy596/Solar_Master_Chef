@@ -6,6 +6,7 @@ import { MenuPage } from './pages/Menu';
 import { RecommendPage } from './features/recommend/RecommendPage';
 import { ChecklistPage } from './features/checklist/ChecklistPage';
 import { WikiPage } from './features/wiki/WikiPage';
+import { ChefChatAssistant } from './features/chat/ChefChatAssistant';
 import './style.css';
 
 export function App() {
@@ -200,6 +201,12 @@ export function App() {
               </div>
             </section>
 
+            {/* Trợ lý Bếp Trưởng tương tác tự nhiên */}
+            <ChefChatAssistant
+              catalog={catalog}
+              onSelectRecipeForMenu={handleSelectRecipeForMenu}
+            />
+
             {/* MVP Feature Cards */}
             <div className="feature-grid">
               <div className="feature-card">
@@ -307,12 +314,24 @@ export function App() {
         )}
 
         {activeTab === 'recommend' && (
-          <RecommendPage
-            catalog={catalog}
-            inventorySnapshot={inventorySnapshot}
-            asOfDate={asOfDate}
-            onSelectRecipeForMenu={handleSelectRecipeForMenu}
-          />
+          <div className="recommend-tab-container">
+            <ChefChatAssistant
+              catalog={catalog}
+              onSelectRecipeForMenu={handleSelectRecipeForMenu}
+            />
+            <div style={{ margin: '2.5rem 0 1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <span style={{ fontSize: '1.2rem' }}>⚙️</span>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-main)' }}>
+                Hoặc tinh chỉnh theo bộ lọc chi tiết:
+              </h3>
+            </div>
+            <RecommendPage
+              catalog={catalog}
+              inventorySnapshot={inventorySnapshot}
+              asOfDate={asOfDate}
+              onSelectRecipeForMenu={handleSelectRecipeForMenu}
+            />
+          </div>
         )}
 
         {activeTab === 'checklist' && (
