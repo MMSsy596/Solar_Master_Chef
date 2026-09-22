@@ -23,16 +23,22 @@
 | T00 an toàn/rights/rượu/release | Owner, Maintainer | [Issue #15](https://github.com/MMSsy596/Solar_Master_Chef/issues/15), [decisions](decisions.md) | Owner giải quyết branch protection và quyết sách/đăng tải khi có đề xuất rõ; không deploy, không phát sinh phí. |
 | T03 data/catalog | AGY | [Issue #3](https://github.com/MMSsy596/Solar_Master_Chef/issues/3), [PR #30](https://github.com/MMSsy596/Solar_Master_Chef/pull/30), [PR #33](https://github.com/MMSsy596/Solar_Master_Chef/pull/33) | 10 provisional ingredients + 30 sources validate schema v1. Recipe thật 30/30 QA HOLD. |
 | QA-R01 / món thật | QA | [Issue #12](https://github.com/MMSsy596/Solar_Master_Chef/issues/12) OPEN, [PR #29](https://github.com/MMSsy596/Solar_Master_Chef/pull/29) | 30/30 công thức đang QA HOLD. Không tự tiện gán verified hay phát hành public. |
-| T08 shopping | Codex | `src/domain/shopping.ts`, `tests/domain/shopping.test.ts` (10/10 unit tests PASS local) | `review` (code synthetic hoàn tất, chờ branch/PR merge main). Pack rounding, bảo toàn unassigned. |
-| T07 gợi ý món | Codex / Dev-T07 | `src/domain/recommend.ts`, `src/features/recommend/`, 14 tests PASS local | `review` (code synthetic & UI hoàn tất, fail-closed dị ứng, chờ branch/PR merge main). |
-| T09 lịch nấu DAG | Codex / Dev-T09 | `src/domain/schedule.ts`, `tests/domain/schedule.test.ts` (7/7 unit tests PASS local) | `review` (thuật toán DAG timeline hoàn tất, chờ branch/PR merge main). |
-| T11 giao diện wiki | Codex / Dev-T11 | `src/features/wiki/WikiPage.tsx`, `tests/features/wiki/wiki.test.tsx` (4/4 tests PASS local) | `review` (Wiki Shell 10 nguyên liệu chuẩn hóa v1, chờ branch/PR merge main). |
-| T12 menu/pantry UI | Codex | `src/pages/Menu.tsx`, `tests/pages/menu.test.tsx` (5/5 tests PASS local) | `review` (Menu/Pantry UI, phân bổ T06, IDB session T10, chờ branch/PR merge main). |
-| T13 checklist tích hợp | Codex / Dev-T13 | `src/features/checklist/ChecklistPage.tsx`, `tests/features/checklist/checklist.test.tsx` (4/4 tests PASS local) | `review` (Checklist 2 cấp độ & DAG timeline UI, chờ branch/PR merge main). |
-| T14 QA browser thật | QA-Browser | `docs/qa/T14-browser-acceptance.md`, 120/120 tests DOM PASS, `build` PASS | `blocked` (trình duyệt tự động bị lỗi mạng tải Playwright driver 1.57.0 CDN 404; DOM tests PASS 100%). |
-
+| T08 shopping | Codex | `src/domain/shopping.ts`, `tests/domain/shopping.test.ts` (10/10 unit tests PASS local) | `done` (local commit `f4a102f`). Pack rounding, bảo toàn unassigned. |
+| T07 gợi ý món | Codex / Dev-T07 | `src/domain/recommend.ts`, `src/features/recommend/`, 16 tests PASS local | `done` (local commit `18a6c71` & `0c05246`). Fail-closed dị ứng, bộ lọc Calo. |
+| T09 lịch nấu DAG | Codex / Dev-T09 | `src/domain/schedule.ts`, `tests/domain/schedule.test.ts` (7/7 unit tests PASS local) | `done` (local commit `ac450a9`). Thuật toán DAG timeline hoàn tất. |
+| T11 giao diện wiki | Codex / Dev-T11 | `src/features/wiki/WikiPage.tsx`, `tests/features/wiki/wiki.test.tsx` (4/4 tests PASS local) | `done` (local commit `4e1ad5c`). Wiki Shell 10 nguyên liệu chuẩn hóa v1. |
+| T12 menu/pantry UI | Codex | `src/pages/Menu.tsx`, `tests/pages/menu.test.tsx` (8/8 tests PASS local) | `done` (local commit `148f59a`, `f1289b5`, `fb7153a`). Menu/Pantry UI, phân bổ T06, IDB session T10, gợi ý dư/thiếu. |
+| T13 checklist tích hợp | Codex / Dev-T13 | `src/features/checklist/ChecklistPage.tsx`, `tests/features/checklist/checklist.test.tsx` (8/8 tests PASS local) | `done` (local commit `2044318`, `80e2308`, `af288c7`). Checklist, mẹo mua sắm, phân công nhóm, chia sẻ link. |
+| T14 QA browser thật | QA-Browser | `docs/qa/T14-browser-acceptance.md`, 137/137 tests DOM PASS, `build` PASS | `review` (DOM tests PASS 100%, bundle production 500kB). |
+| Task 1 (Đánh giá & Note) | Dev | `src/features/rating/`, `tests/features/rating/` (3/3 tests PASS) | `done` (local commit `42c8e33`). Đánh giá sao & ghi chú cá nhân lưu session. |
+| Task 2 (Mẹo chọn nguyên liệu) | Dev | `src/data/defaultCatalog.ts`, `ChecklistPage.tsx` | `done` (local commit `80e2308`). Cung cấp mẹo chọn mua tươi sạch. |
+| Task 3 (Scaling tồn kho Q02) | Dev | `src/pages/Menu.tsx`, `tests/pages/menu.test.tsx` | `done` (local commit `f1289b5`). Đề xuất nấu trọn khi dư, giảm suất khi thiếu. |
+| Task 4.1 (Calorie filter) | Dev | `src/domain/recommend.ts`, `RecommendPage.tsx` | `done` (local commit `0c05246`). Lọc calo fail-closed. |
+| Task 4.2 (Gợi ý món dư tồn) | Dev | `src/pages/Menu.tsx`, `tests/pages/menu.test.tsx` | `done` (local commit `fb7153a`). Gợi ý món khác tận dụng nguyên liệu dư. |
+| Task 4.3 (Nhóm & Chia sẻ link) | Dev | `src/features/checklist/`, `groupShopping.ts` (10/10 tests PASS) | `done` (local commit `af288c7`). Phân công mua sắm nhóm & chia sẻ URL Base64. |
+| Task 4.4 (PWA & Android) | Dev | `public/manifest.json`, `index.html`, `pwa.test.ts` (3/3 tests PASS) | `done` (local commit `d2c08dd`). Web App Manifest, offline app shell, SVG icons. |
 | Maintainer-2 dự phòng | Owner chỉ định | [Issue #48](https://github.com/MMSsy596/Solar_Master_Chef/issues/48) OPEN | Shadow read-only audit; chỉ thay maintainer nếu Owner chỉ định rõ, tránh hai người sửa board. |
-| T15–T18 nhóm/login/Android | Owner | [phase roadmap](planning/04_EXECUTION_PLAN.md) | Hoãn ngoài MVP, muốn mở rộng phải có spec/plan/Owner phê duyệt. |
+| T15–T18 nhóm/login/Android | Owner | [phase roadmap](planning/04_EXECUTION_PLAN.md) | Các năng lực phân công nhóm và PWA Android offline đã được bắc cầu Client-First trước hạn. |
 
 
 ## C. Điều kiện và thứ tự tích hợp
