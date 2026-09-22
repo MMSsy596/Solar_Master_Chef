@@ -1,0 +1,88 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { ChecklistPage } from '../../../src/features/checklist/ChecklistPage';
+import { allocation, recipe, ingredient } from '../../fixtures/contract';
+import type { AllocationResult, Recipe, Ingredient, MenuSelection } from '../../../src/domain/types';
+
+describe('T13 - ChecklistPage component', () => {
+  const fixtureAlloc = structuredClone(allocation) as AllocationResult;
+  const fixtureRecipe = structuredClone(recipe) as Recipe;
+  const fixtureIng = structuredClone(ingredient) as Ingredient;
+
+  const selections: MenuSelection[] = [
+    { schemaVersion: 1, selectionId: 'selection-a', recipeId: 'fixture-dish', servings: 4 },
+  ];
+
+  it('renders shopping checklist with shortage items from allocation', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: /Danh sách Mua sắm & Nấu nướng/i })).toBeInTheDocument();
+    expect(screen.getByText('Nguyên liệu giả lập')).toBeInTheDocument();
+    expect(screen.getByText(/Lượng thiếu hụt:/i)).toBeInTheDocument();
+  });
+
+  it('allows checking off shopping items', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    const checkbox = screen.getByRole('checkbox');
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(screen.getByText(/Đã mua: 1 \/ 1 món/i)).toBeInTheDocument();
+  });
+
+  it('switches to cooking tab and displays scheduled steps from T09', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    const cookingTabBtn = screen.getByRole('button', { name: /Lịch Nấu Tuần Tự/i });
+    fireEvent.click(cookingTabBtn);
+
+    expect(screen.getByText(/Lịch trình nấu nướng tuần tự/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bước giả lập A/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bước giả lập B/i)).toBeInTheDocument();
+
+    // Check off step A
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]);
+    expect(checkboxes[0]).toBeChecked();
+  });
+
+  it('calls onNavigateToMenu when back button is clicked', () => {
+    const onNavMock = vi.fn();
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+        onNavigateToMenu={onNavMock}
+      />
+    );
+
+    const backBtn = screen.getByRole('button', { name: /Quay lại Thực đơn/i });
+    fireEvent.click(backBtn);
+    expect(onNavMock).toHaveBeenCalled();
+  });
+});
