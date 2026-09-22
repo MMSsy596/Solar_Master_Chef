@@ -1,9 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput } from '../../domain/schedule';
 import { RatingComponent } from '../rating/RatingComponent';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
+import {
+  encodeShoppingSharePayload,
+  decodeShoppingSharePayload,
+  type ShoppingSharePayload,
+} from './groupShopping';
 
 export interface ChecklistPageProps {
   allocation: AllocationResult | null;
@@ -28,6 +33,33 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   const [checkedStepKeys, setCheckedStepKeys] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'shopping' | 'cooking' | 'rating'>('shopping');
   const [expandedTipIds, setExpandedTipIds] = useState<Set<string>>(new Set());
+
+  // Nhóm phân công mua sắm (Group Shopping)
+  const [members, setMembers] = useState<string[]>(['Bản thân']);
+  const [newMemberName, setNewMemberName] = useState<string>('');
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [filterMember, setFilterMember] = useState<string>('all');
+  const [showGroupPanel, setShowGroupPanel] = useState<boolean>(false);
+  const [showShareModal, setShowShareModal] = useState<boolean>(false);
+  const [shareCodeInput, setShareCodeInput] = useState<string>('');
+  const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+
+  // Tự động giải mã nếu người dùng mở liên kết có hash #share=...
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash;
+    if (hash.startsWith('#share=')) {
+      const encoded = hash.slice(7);
+      const decoded = decodeShoppingSharePayload(encoded);
+      if (decoded) {
+        setMembers(decoded.members);
+        setAssignments(decoded.assignments);
+        setCheckedShoppingIds(new Set(decoded.completedIds));
+        setShareNotice('Đã tải danh sách phân công được chia sẻ từ liên kết!');
+      }
+    }
+  }, []);
 
 
 
@@ -195,14 +227,302 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
       {/* Tab Content: Shopping */}
       {activeTab === 'shopping' && (
         <section>
+          {/* Thông báo tải link chia sẻ */}
+          {shareNotice && (
+            <div style={{ marginBottom: '1rem', padding: '0.6rem 0.9rem', background: '#ebf8ff', border: '1px solid #bee3f8', borderRadius: '6px', color: '#2b6cb0', fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>ℹ️ {shareNotice}</span>
+              <button
+                type="button"
+                onClick={() => setShareNotice(null)}
+                style={{ background: 'transparent', border: 'none', color: '#2b6cb0', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#2d3748' }}>
-              Danh sách nguyên liệu cần mua
-            </h2>
-            <span style={{ fontSize: '0.85rem', color: '#718096' }}>
-              Đã mua: {checkedShoppingIds.size} / {shoppingItems.length} món
-            </span>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#2d3748' }}>
+                Danh sách nguyên liệu cần mua
+              </h2>
+              <span style={{ fontSize: '0.85rem', color: '#718096' }}>
+                Đã mua: {checkedShoppingIds.size} / {shoppingItems.length} món
+              </span>
+            </div>
+
+            {/* Các nút thao tác nhóm và chia sẻ */}
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setShowGroupPanel(prev => !prev)}
+                style={{
+                  padding: '0.35rem 0.75rem',
+                  background: showGroupPanel ? '#e2e8f0' : '#f7fafc',
+                  border: '1px solid #cbd5e0',
+                  borderRadius: '6px',
+                  color: '#2d3748',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                👥 {showGroupPanel ? 'Ẩn phân công nhóm' : 'Phân công nhóm'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowShareModal(true);
+                  setCopiedNotice(false);
+                }}
+                style={{
+                  padding: '0.35rem 0.75rem',
+                  background: '#3182ce',
+                  border: '1px solid #2b6cb0',
+                  borderRadius: '6px',
+                  color: '#ffffff',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                🔗 Chia sẻ danh sách
+              </button>
+            </div>
           </div>
+
+          {/* Panel Phân công nhóm */}
+          {showGroupPanel && (
+            <div style={{ marginBottom: '1.25rem', padding: '1rem', background: '#f7fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+              <div style={{ fontWeight: 600, color: '#2d3748', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
+                👥 Thành viên nhóm mua sắm:
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginBottom: '0.75rem' }}>
+                {members.map(m => (
+                  <span
+                    key={m}
+                    style={{
+                      padding: '0.2rem 0.6rem',
+                      background: '#edf2f7',
+                      border: '1px solid #cbd5e0',
+                      borderRadius: '12px',
+                      fontSize: '0.8rem',
+                      color: '#2d3748',
+                      fontWeight: 500,
+                    }}
+                  >
+                    👤 {m}
+                  </span>
+                ))}
+              </div>
+
+              {/* Form thêm thành viên */}
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                <input
+                  type="text"
+                  placeholder="Tên thành viên mới (vd: Nam, Mẹ...)"
+                  value={newMemberName}
+                  onChange={e => setNewMemberName(e.target.value)}
+                  style={{ padding: '0.3rem 0.6rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.85rem', minWidth: '200px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = newMemberName.trim();
+                    if (trimmed && !members.includes(trimmed)) {
+                      setMembers(prev => [...prev, trimmed]);
+                      setNewMemberName('');
+                    }
+                  }}
+                  style={{ padding: '0.3rem 0.65rem', background: '#38a169', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                >
+                  + Thêm
+                </button>
+              </div>
+
+              {/* Bộ lọc theo người phụ trách */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+                <label htmlFor="filter-member-select" style={{ fontWeight: 600, color: '#4a5568' }}>
+                  Lọc theo người:
+                </label>
+                <select
+                  id="filter-member-select"
+                  value={filterMember}
+                  onChange={e => setFilterMember(e.target.value)}
+                  style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.85rem' }}
+                >
+                  <option value="all">Tất cả ({shoppingItems.length})</option>
+                  {members.map(m => {
+                    const count = shoppingItems.filter(item => (assignments[item.ingredientId] || 'Bản thân') === m).length;
+                    return (
+                      <option key={m} value={m}>
+                        {m} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Modal chia sẻ danh sách */}
+          {showShareModal && (
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 1000,
+                padding: '1rem',
+              }}
+            >
+              <div
+                style={{
+                  background: '#ffffff',
+                  borderRadius: '8px',
+                  maxWidth: '520px',
+                  width: '100%',
+                  padding: '1.5rem',
+                  boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                }}
+              >
+                <h3 style={{ margin: '0 0 0.5rem 0', color: '#2d3748', fontSize: '1.15rem' }}>
+                  🔗 Liên kết chia sẻ danh sách
+                </h3>
+                <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: '#718096' }}>
+                  Dữ liệu mua sắm và phân công được mã hóa trực tiếp trong liên kết. Người nhận chỉ cần mở link là xem được danh sách ngay mà không cần tài khoản hay máy chủ!
+                </p>
+
+                {/* Khối link chia sẻ */}
+                {(() => {
+                  const payload: ShoppingSharePayload = {
+                    version: 1,
+                    title: 'Danh sách đi chợ',
+                    asOfDate,
+                    members,
+                    assignments,
+                    completedIds: Array.from(checkedShoppingIds),
+                  };
+                  const code = encodeShoppingSharePayload(payload);
+                  const shareUrl = typeof window !== 'undefined'
+                    ? `${window.location.origin}${window.location.pathname}#share=${code}`
+                    : `#share=${code}`;
+
+                  return (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <input
+                        type="text"
+                        readOnly
+                        value={shareUrl}
+                        style={{
+                          width: '100%',
+                          padding: '0.4rem 0.6rem',
+                          borderRadius: '4px',
+                          border: '1px solid #cbd5e0',
+                          fontSize: '0.8rem',
+                          background: '#edf2f7',
+                          color: '#4a5568',
+                          boxSizing: 'border-box',
+                          marginBottom: '0.5rem',
+                        }}
+                      />
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (navigator.clipboard?.writeText) {
+                              navigator.clipboard.writeText(shareUrl);
+                              setCopiedNotice(true);
+                              setTimeout(() => setCopiedNotice(false), 3000);
+                            }
+                          }}
+                          style={{
+                            padding: '0.4rem 0.8rem',
+                            background: '#3182ce',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontSize: '0.85rem',
+                            fontWeight: 600,
+                          }}
+                        >
+                          📋 Sao chép liên kết
+                        </button>
+                        {copiedNotice && (
+                          <span style={{ color: '#38a169', fontSize: '0.85rem', fontWeight: 600 }}>
+                            ✓ Đã sao chép vào bộ nhớ tạm!
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Nhập mã từ người khác */}
+                <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem', marginTop: '1rem' }}>
+                  <div style={{ fontWeight: 600, color: '#2d3748', fontSize: '0.9rem', marginBottom: '0.4rem' }}>
+                    📥 Nhập liên kết hoặc mã chia sẻ từ thành viên khác:
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Dán URL hoặc chuỗi mã #share=..."
+                    value={shareCodeInput}
+                    onChange={e => setShareCodeInput(e.target.value)}
+                    style={{ width: '100%', padding: '0.4rem 0.6rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.85rem', boxSizing: 'border-box', marginBottom: '0.5rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      let code = shareCodeInput.trim();
+                      if (code.includes('#share=')) {
+                        code = code.split('#share=')[1];
+                      }
+                      const decoded = decodeShoppingSharePayload(code);
+                      if (decoded) {
+                        setMembers(decoded.members);
+                        setAssignments(decoded.assignments);
+                        setCheckedShoppingIds(new Set(decoded.completedIds));
+                        setShowShareModal(false);
+                        setShareNotice('Đã nhập và đồng bộ danh sách chia sẻ thành công!');
+                      } else {
+                        alert('Mã chia sẻ không hợp lệ hoặc dữ liệu bị hỏng.');
+                      }
+                    }}
+                    style={{ padding: '0.35rem 0.75rem', background: '#38a169', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                  >
+                    Tải danh sách này
+                  </button>
+                </div>
+
+                <div style={{ marginTop: '1.25rem', textAlign: 'right' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowShareModal(false)}
+                    style={{
+                      padding: '0.4rem 0.8rem',
+                      background: '#e2e8f0',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      color: '#4a5568',
+                    }}
+                  >
+                    Đóng
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {!allocation ? (
             <div style={{ padding: '2rem', background: '#f7fafc', borderRadius: '8px', border: '1px dashed #cbd5e0', textAlign: 'center', color: '#718096' }}>
@@ -216,10 +536,17 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {shoppingItems.map(item => {
+              {shoppingItems
+                .filter(item => {
+                  if (filterMember === 'all') return true;
+                  const assignee = assignments[item.ingredientId] || 'Bản thân';
+                  return assignee === filterMember;
+                })
+                .map(item => {
                 const isChecked = checkedShoppingIds.has(item.ingredientId);
                 const ing = ingredientMap.get(item.ingredientId);
                 const planLine = purchasePlan?.lines.find(pl => pl.ingredientId === item.ingredientId);
+                const currentAssignee = assignments[item.ingredientId] || 'Bản thân';
 
                 return (
                   <div
@@ -309,6 +636,39 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                         )}
                       </div>
                     </label>
+
+                    {/* Phân công người phụ trách mua */}
+                    <div style={{ marginLeft: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem' }}>
+                        <label htmlFor={`assign-${item.ingredientId}`} style={{ color: '#718096', fontWeight: 500 }}>
+                          Phụ trách:
+                        </label>
+                        <select
+                          id={`assign-${item.ingredientId}`}
+                          value={currentAssignee}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setAssignments(prev => ({
+                              ...prev,
+                              [item.ingredientId]: val,
+                            }));
+                          }}
+                          style={{
+                            padding: '0.2rem 0.4rem',
+                            borderRadius: '4px',
+                            border: '1px solid #cbd5e0',
+                            fontSize: '0.78rem',
+                            background: '#fff',
+                          }}
+                        >
+                          {members.map(m => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   </div>
                 );
               })}

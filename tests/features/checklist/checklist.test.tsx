@@ -131,6 +131,67 @@ describe('T13 - ChecklistPage component', () => {
     fireEvent.click(hideTipBtn);
     expect(screen.queryByText(/Mẹo chọn:/i)).not.toBeInTheDocument();
   });
+
+  it('hỗ trợ thêm thành viên nhóm, phân công mua sắm và lọc theo người phụ trách', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    // Mở bảng phân công nhóm
+    const groupToggleBtn = screen.getByRole('button', { name: /Phân công nhóm/i });
+    fireEvent.click(groupToggleBtn);
+
+    // Nhập tên thành viên mới
+    const memberInput = screen.getByPlaceholderText(/Tên thành viên mới/i);
+    fireEvent.change(memberInput, { target: { value: 'Nam' } });
+    const addMemberBtn = screen.getByRole('button', { name: /\+ Thêm/i });
+    fireEvent.click(addMemberBtn);
+
+    // Thành viên Nam đã có trong dropdown phân công
+    const assignSelect = screen.getByLabelText(/Phụ trách:/i);
+    expect(assignSelect).toBeInTheDocument();
+    fireEvent.change(assignSelect, { target: { value: 'Nam' } });
+    expect(assignSelect).toHaveValue('Nam');
+
+    // Lọc theo người phụ trách
+    const filterSelect = screen.getByLabelText(/Lọc theo người:/i);
+    fireEvent.change(filterSelect, { target: { value: 'Bản thân' } });
+
+    // Khi lọc theo Bản thân, món được gán cho Nam sẽ bị ẩn
+    expect(screen.queryByText('Nguyên liệu giả lập')).not.toBeInTheDocument();
+
+    // Chuyển lại lọc theo Nam -> món xuất hiện
+    fireEvent.change(filterSelect, { target: { value: 'Nam' } });
+    expect(screen.getByText('Nguyên liệu giả lập')).toBeInTheDocument();
+  });
+
+  it('cho phép mở modal chia sẻ và nhập mã chia sẻ nhóm', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    const shareBtn = screen.getByRole('button', { name: /Chia sẻ danh sách/i });
+    fireEvent.click(shareBtn);
+
+    expect(screen.getByText(/Liên kết chia sẻ danh sách/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sao chép liên kết/i })).toBeInTheDocument();
+
+    // Đóng modal
+    const closeBtn = screen.getByRole('button', { name: /Đóng/i });
+    fireEvent.click(closeBtn);
+    expect(screen.queryByText(/Liên kết chia sẻ danh sách/i)).not.toBeInTheDocument();
+  });
 });
+
 
 
