@@ -53,4 +53,24 @@ describe('T07 - RecommendPage component', () => {
     fireEvent.click(addBtn);
     expect(onSelectMock).toHaveBeenCalledWith('fixture-dish');
   });
+
+  it('cho phép chọn mức độ calo trong bộ lọc tìm kiếm', () => {
+    render(
+      <RecommendPage
+        catalog={catalog}
+        inventorySnapshot={[fixtureLot]}
+        asOfDate="2026-09-21"
+      />
+    );
+
+    expect(screen.getByText(/Nhu cầu Calo:/i)).toBeInTheDocument();
+    const caloSelect = screen.getByRole('combobox', { name: /Nhu cầu Calo:/i }) || screen.getAllByRole('combobox')[1];
+    fireEvent.change(caloSelect, { target: { value: 'low' } });
+
+    const searchBtn = screen.getByRole('button', { name: /Tìm Gợi ý Món Ăn/i });
+    fireEvent.click(searchBtn);
+    // Khi tìm kiếm thành công với bộ lọc calo
+    expect(screen.getByRole('heading', { name: /Kết quả gợi ý/i })).toBeInTheDocument();
+  });
 });
+

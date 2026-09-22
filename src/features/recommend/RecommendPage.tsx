@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { ContractBundle, InventoryLot, Recipe, Ingredient } from '../../domain/types';
-import { recommendRecipes, type Recommendation, type MealType } from '../../domain/recommend';
+import { recommendRecipes, type Recommendation, type MealType, type CalorieLevel } from '../../domain/recommend';
 
 export interface RecommendPageProps {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'>;
@@ -16,6 +16,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
   onSelectRecipeForMenu,
 }) => {
   const [mealType, setMealType] = useState<MealType | 'all'>('all');
+  const [calorieLevel, setCalorieLevel] = useState<CalorieLevel | 'all'>('all');
   const [servings, setServings] = useState<number>(4);
   const [onlyOnHand, setOnlyOnHand] = useState<boolean>(false);
   const [includeDrinks, setIncludeDrinks] = useState<boolean>(true);
@@ -41,6 +42,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
       asOfDate: asOfDate || '2026-09-21',
       servings,
       mealType: mealType === 'all' ? undefined : mealType,
+      calorieLevel: calorieLevel === 'all' ? undefined : calorieLevel,
       onlyOnHand,
       includeDrinkSuggestions: includeDrinks,
       exposure: useSynthetic ? { kind: 'synthetic' } : { kind: 'public' },
@@ -59,10 +61,10 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
     <div className="recommend-page" style={{ maxWidth: '100%', padding: '1rem' }}>
       <header style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ margin: '0 0 0.25rem 0', fontSize: '1.75rem', color: '#1a202c' }}>
-          💡 Gợi ý Món ăn Thông minh (T07)
+          💡 Gợi ý món ăn thông minh
         </h1>
         <p style={{ margin: 0, color: '#4a5568', fontSize: '0.9rem' }}>
-          Gợi ý món ăn tối ưu dựa trên nguyên liệu tồn kho, số suất ăn và bữa ăn mong muốn.
+          Đề xuất món dựa trên nguyên liệu sẵn có trong kho, khẩu phần, nhu cầu calo và tự động loại trừ rủi ro dị ứng.
         </p>
       </header>
 
@@ -77,12 +79,13 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
           marginBottom: '1.5rem',
         }}
       >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>
+            <label htmlFor="recommend-meal-type" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>
               Bữa ăn:
             </label>
             <select
+              id="recommend-meal-type"
               value={mealType}
               onChange={e => setMealType(e.target.value as MealType | 'all')}
               style={{ width: '100%', padding: '0.45rem', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff' }}
@@ -94,6 +97,24 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
               <option value="snack">Ăn nhẹ</option>
             </select>
           </div>
+
+          <div>
+            <label htmlFor="recommend-calorie-level" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>
+              Nhu cầu Calo:
+            </label>
+            <select
+              id="recommend-calorie-level"
+              value={calorieLevel}
+              onChange={e => setCalorieLevel(e.target.value as CalorieLevel | 'all')}
+              style={{ width: '100%', padding: '0.45rem', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff' }}
+            >
+              <option value="all">Mọi mức calo</option>
+              <option value="low">Ít calo / Eat clean (≤ 400 kcal)</option>
+              <option value="medium">Vừa phải (400 - 700 kcal)</option>
+              <option value="high">Nhiều calo / Năng lượng (&gt; 700 kcal)</option>
+            </select>
+          </div>
+
 
           <div>
             <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>

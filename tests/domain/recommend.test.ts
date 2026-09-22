@@ -278,4 +278,66 @@ describe('T07 - recommendRecipes synthetic engine', () => {
     recommendRecipes(input);
     expect(input).toEqual(copy);
   });
+
+  it('lọc công thức theo mức độ calo (low, medium, high) và chặn công thức không rõ calo', () => {
+    const tomatoIng: Ingredient = {
+      ...(structuredClone(ingredient) as Ingredient),
+      id: 'tomato-fresh-raw',
+      nameVi: 'Cà chua tươi',
+      aliases: ['Cà chua đỏ'],
+      purchaseGroupId: 'tomato-fresh-raw',
+      category: 'vegetable',
+    };
+
+
+    const lowDish = structuredClone(recipe) as Recipe;
+    lowDish.id = 'dish-low-cal';
+    lowDish.baseServings = 4;
+    lowDish.ingredients = [
+      { ingredientId: tomatoIng.id, quantity: { value: 300, unit: 'g' }, role: 'main', required: true, scaling: 'linear' },
+    ];
+
+    const highDish = structuredClone(recipe) as Recipe;
+    highDish.id = 'dish-high-cal';
+    highDish.baseServings = 4;
+    highDish.ingredients = [
+      { ingredientId: 'fixture-pork', quantity: { value: 1600, unit: 'g' }, role: 'main', required: true, scaling: 'linear' },
+    ];
+
+    const input = baseInput();
+    input.catalog.ingredients = [structuredClone(ingredient) as Ingredient, tomatoIng];
+    input.catalog.recipes = [lowDish, highDish];
+    input.inventorySnapshot = [
+      structuredClone(lot) as InventoryLot,
+      {
+        schemaVersion: 1,
+        id: 'lot-tomato',
+        ingredientId: tomatoIng.id,
+        form: 'synthetic',
+        stock: { kind: 'known', quantity: { value: 500, unit: 'g' } },
+        safetyStatus: 'safe',
+      },
+    ];
+
+    // Lọc calo thấp (<= 400 kcal)
+    input.calorieLevel = 'low';
+    const resLow = recommendRecipes(input);
+    expect(resLow.ok).toBe(true);
+
+
+    if (resLow.ok) {
+      expect(resLow.value.suggestions.map(s => s.recipeId)).toEqual(['dish-low-cal']);
+      expect(resLow.value.blocked.map(b => b.recipeId)).toContain('dish-high-cal');
+    }
+
+    // Lọc calo cao (> 700 kcal)
+    input.calorieLevel = 'high';
+    const resHigh = recommendRecipes(input);
+    expect(resHigh.ok).toBe(true);
+    if (resHigh.ok) {
+      expect(resHigh.value.suggestions.map(s => s.recipeId)).toEqual(['dish-high-cal']);
+    }
+  });
 });
+
+

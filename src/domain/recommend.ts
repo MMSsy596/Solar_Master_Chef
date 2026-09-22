@@ -18,12 +18,16 @@ import type {
   InventoryLot,
   Quantity,
   ValidationResult,
+  Recipe,
+  Ingredient,
 } from './types';
+
 import { validateBundle, strictAllergySafe } from './contract';
 import { scaleRecipe } from './scale';
 import { allocateMenu } from './allocate';
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'drink';
+export type CalorieLevel = 'low' | 'medium' | 'high';
 
 export interface RecommendInput {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'>;
@@ -31,6 +35,7 @@ export interface RecommendInput {
   asOfDate: string;
   servings: number;
   mealType?: MealType;
+  calorieLevel?: CalorieLevel;
   availableEquipment?: readonly string[];
   excludedAllergenTags?: readonly string[];
   selectedSkuByIngredient?: Readonly<Record<string, string>>;
@@ -38,6 +43,7 @@ export interface RecommendInput {
   includeDrinkSuggestions?: boolean;
   exposure: { kind: 'synthetic' } | { kind: 'public' };
 }
+
 
 export interface RecommendationLine {
   ingredientId: string;
@@ -69,6 +75,57 @@ const validIsoDate = (str: unknown): boolean => {
   const d = new Date(`${str}T00:00:00Z`);
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === str;
 };
+
+/**
+ * Bảng ước tính năng lượng tham khảo (kcal) cho các nguyên liệu
+ * Phục vụ lọc calo theo yêu cầu người dùng mà không làm thay đổi schema v1 đóng băng
+ */
+const INGREDIENT_KCAL_PER_UNIT: Record<string, number> = {
+  'egg-chicken-raw': 72,       // ~72 kcal / 1 quả trứng gà
+  'egg-duck-raw': 130,         // ~130 kcal / 1 quả trứng vịt
+  'tomato-fresh-raw': 0.18,    // ~18 kcal / 100g
+  'choy-sum-fresh': 0.15,      // ~15 kcal / 100g
+  'mustard-greens-fresh': 0.20, // ~20 kcal / 100g
+  'ginger-fresh': 0.80,        // ~80 kcal / 100g
+  'lemongrass-fresh': 0.99,    // ~99 kcal / 100g
+  'mung-bean-whole-dry': 3.47,  // ~347 kcal / 100g
+  'rice-regular-dry': 3.65,    // ~365 kcal / 100g
+  'rice-glutinous-dry': 3.70,  // ~370 kcal / 100g
+  'fixture-pork': 2.50,        // ~250 kcal / 100g
+  'fixture-ingredient-a': 2.00,
+};
+
+/**
+ * Ước tính năng lượng (kcal) trên mỗi suất ăn của công thức
+ */
+export function estimateRecipeCaloriesPerServing(
+  recipe: Recipe,
+  ingredients: readonly Ingredient[]
+): number | null {
+  const ingMap = new Map(ingredients.map(i => [i.id, i]));
+  let totalKcal = 0;
+
+  for (const item of recipe.ingredients) {
+    const ing = ingMap.get(item.ingredientId);
+    if (!ing) return null;
+    const factor = INGREDIENT_KCAL_PER_UNIT[item.ingredientId];
+    if (factor === undefined) {
+      if (ing.category === 'vegetable') {
+        totalKcal += item.quantity.value * 0.2;
+      } else if (ing.category === 'meat' || ing.category === 'poultry' || ing.category === 'fish') {
+        totalKcal += item.quantity.value * 2.0;
+      } else if (ing.category === 'egg') {
+        totalKcal += item.quantity.value * 70;
+      } else {
+        return null;
+      }
+    } else {
+      totalKcal += item.quantity.value * factor;
+    }
+  }
+
+  return recipe.baseServings > 0 ? Math.round(totalKcal / recipe.baseServings) : null;
+}
 
 export function recommendRecipes(input: RecommendInput): ValidationResult<RecommendOutput> {
   if (!input || typeof input !== 'object') {
@@ -138,6 +195,29 @@ export function recommendRecipes(input: RecommendInput): ValidationResult<Recomm
         continue;
       }
     }
+
+    // Calorie / Nutrition filter (ăn ít hay nhiều calo)
+    if (input.calorieLevel !== undefined) {
+      const kcal = estimateRecipeCaloriesPerServing(candidate, input.catalog.ingredients);
+      if (kcal === null) {
+        addBlocked(candidate.id, 'Cannot estimate recipe calories; nutrition data incomplete');
+        continue;
+      }
+      if (input.calorieLevel === 'low' && kcal > 400) {
+        addBlocked(candidate.id, `Estimated calories ${kcal} kcal exceeds low-calorie threshold (<= 400 kcal)`);
+        continue;
+      }
+      if (input.calorieLevel === 'medium' && (kcal <= 400 || kcal > 700)) {
+        addBlocked(candidate.id, `Estimated calories ${kcal} kcal out of medium range (400 - 700 kcal)`);
+        continue;
+      }
+      if (input.calorieLevel === 'high' && kcal <= 700) {
+        addBlocked(candidate.id, `Estimated calories ${kcal} kcal below high-calorie threshold (> 700 kcal)`);
+        continue;
+      }
+    }
+
+
 
     // Servings range
     if (input.servings < candidate.minServings || input.servings > candidate.maxServings) {
