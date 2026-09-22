@@ -1,0 +1,25 @@
+{
+  "name": "Solar Master Chef - Bếp Trưởng Thông Minh",
+  "short_name": "Master Chef",
+  "description": "Wiki công thức nấu ăn tiếng Việt, quản lý kho nguyên liệu, gợi ý món theo calo, phân bổ tồn kho và lập danh sách mua sắm thông minh.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7fafc",
+  "theme_color": "#d97706",
+  "orientation": "portrait-primary",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}

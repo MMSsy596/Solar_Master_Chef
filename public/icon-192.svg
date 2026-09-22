@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="solarChefGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+  </defs>
+  <!-- Background Circle / Squircle -->
+  <rect width="192" height="192" rx="40" fill="url(#solarChefGrad)" />
+  
+  <!-- Sun Rays Accent -->
+  <circle cx="96" cy="96" r="68" fill="none" stroke="#fef3c7" stroke-width="4" stroke-dasharray="10 12" opacity="0.6" />
+
+  <!-- Chef Hat / Cooking Symbol -->
+  <g fill="#ffffff">
+    <!-- Chef Hat Base -->
+    <rect x="68" y="112" width="56" height="14" rx="4" fill="#ffffff" />
+    <!-- Hat Pleats -->
+    <circle cx="72" cy="96" r="18" fill="#ffffff" />
+    <circle cx="96" cy="84" r="22" fill="#ffffff" />
+    <circle cx="120" cy="96" r="18" fill="#ffffff" />
+    <!-- Sparkles -->
+    <path d="M96 50 L99 58 L107 61 L99 64 L96 72 L93 64 L85 61 L93 58 Z" fill="#fef3c7" />
+  </g>
+</svg>
