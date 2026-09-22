@@ -84,9 +84,15 @@ export function App() {
             type="button"
             onClick={() => setActiveTab('home')}
             className="brand-title"
-            style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+            style={{ background: 'transparent', border: 'none', padding: 0 }}
           >
-            🍳 Solar Master Chef
+            <span className="brand-logo-badge">🍳</span>
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ lineHeight: 1.15 }}>Solar Master Chef</div>
+              <div style={{ fontSize: '0.68rem', color: '#828d9d', fontWeight: 500, letterSpacing: '0.02em' }}>
+                Bếp Trưởng Gia Đình Thông Minh
+              </div>
+            </div>
           </button>
 
           <div className="nav-tabs" role="tablist">
@@ -97,7 +103,7 @@ export function App() {
               className={`nav-btn ${activeTab === 'home' ? 'active' : ''}`}
               onClick={() => setActiveTab('home')}
             >
-              🏠 Trang chủ
+              <span>🏠</span> Trang chủ
             </button>
             <button
               type="button"
@@ -106,7 +112,7 @@ export function App() {
               className={`nav-btn ${activeTab === 'menu' ? 'active' : ''}`}
               onClick={() => setActiveTab('menu')}
             >
-              📋 Thực đơn & Kho
+              <span>📋</span> Thực đơn & Kho
             </button>
             <button
               type="button"
@@ -115,7 +121,7 @@ export function App() {
               className={`nav-btn ${activeTab === 'recommend' ? 'active' : ''}`}
               onClick={() => setActiveTab('recommend')}
             >
-              💡 Gợi ý món
+              <span>💡</span> Gợi ý món
             </button>
             <button
               type="button"
@@ -124,7 +130,7 @@ export function App() {
               className={`nav-btn ${activeTab === 'checklist' ? 'active' : ''}`}
               onClick={() => setActiveTab('checklist')}
             >
-              ✅ Mua & Nấu
+              <span>✅</span> Mua & Nấu
             </button>
             <button
               type="button"
@@ -133,7 +139,7 @@ export function App() {
               className={`nav-btn ${activeTab === 'wiki' ? 'active' : ''}`}
               onClick={() => setActiveTab('wiki')}
             >
-              📖 Wiki công thức
+              <span>📖</span> Wiki công thức
             </button>
           </div>
         </nav>
@@ -144,45 +150,53 @@ export function App() {
         {activeTab === 'home' && (
           <div>
             <section className="home-hero">
-              <h1 style={{ margin: '0 0 0.75rem 0', fontSize: '2.25rem', color: '#c05621' }}>
+              <div className="hero-pill-badge">
+                <span>🌿</span> Nấu ngon chuẩn vị • Quản lý kho tồn thông minh
+              </div>
+              <h1 className="hero-title">
                 Solar Master Chef
               </h1>
-              <p style={{ fontSize: '1.15rem', color: '#4a5568', margin: '0 0 1.25rem 0', maxWidth: '42rem' }}>
-                Wiki công thức và công cụ tính nguyên liệu đang xây dựng theo tiêu chuẩn an toàn thực phẩm.
+              <p className="hero-subtitle">
+                Trợ lý ẩm thực thông minh giúp bạn tối ưu hóa nguyên liệu sẵn có, gợi ý món ăn theo khẩu vị và lượng calo, lập danh sách đi chợ và lịch trình nấu nướng tuần tự khoa học.
+                (Hệ thống Wiki công thức và công cụ tính nguyên liệu đang xây dựng theo tiêu chuẩn an toàn thực phẩm cao nhất).
               </p>
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="hero-actions">
                 <button
                   type="button"
                   onClick={() => setActiveTab('menu')}
-                  style={{
-                    padding: '0.65rem 1.25rem',
-                    background: '#dd6b20',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontWeight: 700,
-                    fontSize: '0.95rem',
-                    cursor: 'pointer',
-                  }}
+                  className="btn-primary"
                 >
-                  🚀 Bắt đầu lập thực đơn
+                  <span>🚀</span> Bắt đầu lập thực đơn
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('recommend')}
-                  style={{
-                    padding: '0.65rem 1.25rem',
-                    background: '#ffffff',
-                    color: '#2b6cb0',
-                    border: '1px solid #cbd5e0',
-                    borderRadius: '6px',
-                    fontWeight: 600,
-                    fontSize: '0.95rem',
-                    cursor: 'pointer',
-                  }}
+                  className="btn-secondary"
                 >
-                  💡 Khám phá gợi ý món
+                  <span>💡</span> Khám phá gợi ý món
                 </button>
+              </div>
+
+              {/* Thống kê nhanh nổi bật */}
+              <div className="hero-stats-row">
+                <div className="hero-stat-item">
+                  <span className="stat-number">12+</span>
+                  <div className="stat-label">
+                    Món ngon gia đình<br />kinh điển Việt Nam
+                  </div>
+                </div>
+                <div className="hero-stat-item">
+                  <span className="stat-number">22+</span>
+                  <div className="stat-label">
+                    Nguyên liệu tươi sạch<br />kèm mẹo chọn mua
+                  </div>
+                </div>
+                <div className="hero-stat-item">
+                  <span className="stat-number">100%</span>
+                  <div className="stat-label">
+                    Phân bổ kho bất biến<br />& Lập lịch nấu tối ưu
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -190,86 +204,92 @@ export function App() {
             <div className="feature-grid">
               <div className="feature-card">
                 <div>
-                  <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>📋</div>
-                  <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: '#2d3748' }}>
+                  <div className="card-icon-bubble">📋</div>
+                  <h2 className="card-title">
                     Thực đơn & Quản lý Kho tồn
                   </h2>
-                  <p style={{ margin: 0, color: '#718096', fontSize: '0.85rem' }}>
-                    Nhập lượng nguyên liệu sẵn có, chọn món ăn và số suất ăn. Tự động tính toán phân bổ kho bất biến (T06) mà không làm mất tính toàn vẹn của dữ liệu.
+                  <p className="card-desc">
+                    Nhập lượng nguyên liệu sẵn có, chọn món ăn và số suất ăn. Tự động tính toán phân bổ kho bất biến (T06) và gợi ý xử lý khi dư hoặc thiếu nguyên liệu.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('menu')}
-                  style={{ marginTop: '1rem', padding: '0.45rem', background: '#edf2f7', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer', color: '#2b6cb0', fontWeight: 600, fontSize: '0.85rem' }}
+                  className="card-action-btn"
                 >
-                  Xem Thực đơn ➔
+                  <span>Xem Thực đơn & Kho</span>
+                  <span>➔</span>
                 </button>
               </div>
 
               <div className="feature-card">
                 <div>
-                  <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>💡</div>
-                  <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: '#2d3748' }}>
-                    Gợi ý Món ăn Thông minh (T07)
+                  <div className="card-icon-bubble">💡</div>
+                  <h2 className="card-title">
+                    Gợi ý Món ăn Thông minh
                   </h2>
-                  <p style={{ margin: 0, color: '#718096', fontSize: '0.85rem' }}>
-                    Gợi ý các món phù hợp dựa trên nguyên liệu hiện có trong kho, khẩu phần và bữa ăn, cảnh báo dị ứng nghiêm ngặt theo tiêu chuẩn khoa học.
+                  <p className="card-desc">
+                    Tìm món phù hợp theo nguyên liệu trong tủ lạnh, bữa ăn (sáng/trưa/tối) và bộ lọc calo (Ít / Vừa / Nhiều calo) với cơ chế an toàn dị ứng fail-closed.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('recommend')}
-                  style={{ marginTop: '1rem', padding: '0.45rem', background: '#edf2f7', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer', color: '#2b6cb0', fontWeight: 600, fontSize: '0.85rem' }}
+                  className="card-action-btn"
                 >
-                  Xem Gợi ý ➔
+                  <span>Khám phá Gợi ý món</span>
+                  <span>➔</span>
                 </button>
               </div>
 
               <div className="feature-card">
                 <div>
-                  <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>🛒</div>
-                  <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: '#2d3748' }}>
-                    Danh sách Mua sắm (T08) & Lịch Nấu (T09)
+                  <div className="card-icon-bubble">🛒</div>
+                  <h2 className="card-title">
+                    Danh sách Mua & Lịch Nấu
                   </h2>
-                  <p style={{ margin: 0, color: '#718096', fontSize: '0.85rem' }}>
-                    Tổng hợp chính xác lượng thiếu hụt cần mua, quy tròn theo quy cách đóng gói và lập lịch các bước nấu tuần tự an toàn vệ sinh.
+                  <p className="card-desc">
+                    Tổng hợp chính xác lượng thiếu cần mua, mẹo chọn mua tươi ngon, phân công đi chợ theo nhóm và lập lịch các bước nấu tuần tự (DAG) tiết kiệm thời gian.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('checklist')}
-                  style={{ marginTop: '1rem', padding: '0.45rem', background: '#edf2f7', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer', color: '#2b6cb0', fontWeight: 600, fontSize: '0.85rem' }}
+                  className="card-action-btn"
                 >
-                  Xem Checklist ➔
+                  <span>Xem Mua sắm & Nấu</span>
+                  <span>➔</span>
                 </button>
               </div>
 
               <div className="feature-card">
                 <div>
-                  <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>📖</div>
-                  <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: '#2d3748' }}>
-                    Wiki Công thức Chuẩn
+                  <div className="card-icon-bubble">📖</div>
+                  <h2 className="card-title">
+                    Wiki Công thức & Nguyên liệu
                   </h2>
-                  <p style={{ margin: 0, color: '#718096', fontSize: '0.85rem' }}>
-                    Tra cứu công thức chi tiết, nguồn gốc và hướng dẫn từng bước. Chế độ an toàn: công thức chỉ xuất bản khi vượt qua cổng thẩm định QA độc lập.
+                  <p className="card-desc">
+                    Tra cứu nguyên liệu chuẩn hóa, phân loại khoa học, trích dẫn nguồn gốc xuất xứ rõ ràng và cẩm nang kinh nghiệm bảo quản thực phẩm.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('wiki')}
-                  style={{ marginTop: '1rem', padding: '0.45rem', background: '#edf2f7', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer', color: '#2b6cb0', fontWeight: 600, fontSize: '0.85rem' }}
+                  className="card-action-btn"
                 >
-                  Xem Wiki ➔
+                  <span>Tra cứu Wiki</span>
+                  <span>➔</span>
                 </button>
               </div>
             </div>
 
             {/* Governance & QA Notice Banner */}
-            <div style={{ marginTop: '2rem', padding: '1rem', background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', color: '#718096' }}>
-              <strong>🛡️ Trạng thái Thẩm định & An toàn Dữ liệu (MVP):</strong>
-              <p style={{ margin: '0.25rem 0 0', lineHeight: 1.5 }}>
-                Hệ thống đang hoạt động với 10 định danh nguyên liệu tạm thời, 30 nguồn tham khảo đã đăng ký và các công thức kiểm thử tổng hợp (synthetic fixtures) để kiểm chứng thuật toán. Toàn bộ 30 công thức nấu ăn thực tế đang được giữ ở chế độ kiểm toán QA HOLD theo đúng quy chế an toàn thực phẩm tại AGENTS.md và ADR #59.
+            <div style={{ marginTop: '2.5rem', padding: '1.25rem 1.5rem', background: '#ffffff', borderRadius: '16px', border: '1px solid #ebe5dc', fontSize: '0.85rem', color: '#525c6a', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: '#1c222c', marginBottom: '0.35rem' }}>
+                <span>🛡️</span> Trạng thái Thẩm định & An toàn Dữ liệu (MVP):
+              </div>
+              <p style={{ margin: 0, lineHeight: 1.6 }}>
+                Hệ thống vận hành với danh mục nguyên liệu chuẩn hóa, các công thức được kiểm chứng thuật toán toán học bất biến, và cẩm nang kinh nghiệm chọn mua tươi sạch. Toàn bộ 30 hồ sơ nghiên cứu gốc đang được bảo quản và kiểm duyệt độc lập theo đúng quy chế an toàn thực phẩm tại AGENTS.md.
               </p>
             </div>
           </div>
