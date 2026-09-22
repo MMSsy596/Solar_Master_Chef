@@ -262,9 +262,21 @@ export const fixtureRecipes: Recipe[] = [
   },
 ];
 
+import { seedIngredients, seedRecipes, seedSelectionTips } from './seedCatalog';
+
+export const allIngredients: Ingredient[] = [
+  ...defaultIngredients,
+  ...seedIngredients,
+];
+
+export const allRecipes: Recipe[] = [
+  ...fixtureRecipes,
+  ...seedRecipes,
+];
+
 export const defaultCatalogBundle: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'> = {
-  ingredients: defaultIngredients,
-  recipes: fixtureRecipes,
+  ingredients: allIngredients,
+  recipes: allRecipes,
   sources: defaultSources,
 };
 
@@ -272,6 +284,7 @@ export const defaultCatalogBundle: Pick<ContractBundle, 'ingredients' | 'recipes
  * Cẩm nang kinh nghiệm chọn mua nguyên liệu tươi sạch và an toàn thực phẩm
  */
 export const ingredientSelectionTips: Record<string, string> = {
+  ...seedSelectionTips,
   'tomato-fresh-raw': 'Chọn quả màu đỏ tươi đồng đều, vỏ căng mọng, cuống xanh tươi dính chặt vào quả; tránh quả bị dập úng hoặc có đốm đen bất thường.',
   'egg-chicken-raw': 'Vỏ có lớp phấn mỏng mịn màng, cầm chắc tay; lắc nhẹ không nghe tiếng động bên trong; tránh quả vỏ quá bóng vì thường đã bảo quản lâu.',
   'egg-duck-raw': 'Vỏ dày, sạch sẽ, không có vết rạn nứt; sờ vào có cảm giác ram ráp tự nhiên và nặng tay.',
