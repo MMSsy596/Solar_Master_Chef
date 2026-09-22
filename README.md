@@ -1,17 +1,48 @@
 # Solar Master Chef
 
-Static-first Vietnamese cooking wiki (in development). The T01 foundation contains a React/Vite/TypeScript homepage, one smoke test, and CI; no recipes, recommendation engine, or T02 contract have been implemented.
+Hệ thống wiki ẩm thực và trợ lý nấu ăn tiếng Việt thông minh (Vietnamese Cooking Assistant & Recipe Wiki).
+Dự án được xây dựng với kiến trúc Client-First trên nền React 19, TypeScript và Vite, tuân thủ nguyên tắc an toàn dữ liệu, tính toán xác định (deterministic) và lưu trữ cục bộ (IndexedDB).
 
-## Local development
+## Tính năng MVP đã hoàn thiện
 
-Requires Node.js 22 and npm. Run `npm ci`, then `npm run dev`. Validate with `npm audit --audit-level=moderate`, `npm run typecheck`, `npm run lint`, `npm test -- --run`, and `npm run build`.
+1. **Quản lý kho nguyên liệu & Chọn món (Menu & Pantry - T12, T06, T10):**
+   - Nhập nguyên liệu tồn kho với hạn sử dụng và trạng thái an toàn.
+   - Chọn nhiều món ăn, tùy chỉnh số suất ăn và tự động tính tỷ lệ nguyên liệu (scale recipe).
+   - Phân bổ tồn kho logic xác định: bảo toàn dữ liệu gốc, phân định rõ số lượng thiếu/thừa.
+   - Lưu trữ và phục hồi phiên làm việc tức thì bằng IndexedDB hoặc xuất/nhập tệp JSON sao lưu.
 
-`package-lock.json` is committed with patched Vitest 4.1.11. The audit-enforced PR CI passed all six validation commands at commit `4fa3160243bc95490a9b5d4364ec25456eb98eb6`: https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/35512463732. Always verify the most recent PR HEAD check when reviewing newer commits.
+2. **Gợi ý món ăn thông minh (Smart Recommendation - T07):**
+   - Đề xuất món ăn dựa trên nguyên liệu sẵn có trong kho nhằm tối ưu tồn kho và hạn sử dụng.
+   - Hỗ trợ lọc theo loại bữa ăn (sáng, trưa, tối), số người và fail-closed theo tiêu chí dị ứng an toàn thực phẩm.
 
-## Project documents and historical status
+3. **Danh sách mua sắm & Lịch trình nấu ăn (Checklist & Schedule - T08, T09, T13):**
+   - Hiển thị song song hai danh sách: nguyên liệu cần theo từng món và tổng lượng cần mua gộp theo quy cách đóng gói (pack size).
+   - Checklist tương tác giúp đánh dấu khi đi chợ.
+   - Lịch trình nấu ăn trực quan theo mô hình đồ thị có hướng (DAG): tự động phân bổ thứ tự sơ chế, ướp, nấu và hoàn thiện món ăn.
 
-The original handoff and ten planning documents are preserved in `docs/handoff/` and `docs/planning/`. `docs/decisions.md` retains the original baseline; `docs/task-board.md` was evidence-updated in T01 but is maintainer-owned for future changes. Historical 404 or empty-repository statements in the original handoff refer to drafting time only; refer to `docs/T01_STATUS.md` and PR #6 for the verified state.
+4. **Wiki nguyên liệu chuẩn hóa (Ingredient Wiki - T11, T03):**
+   - Tra cứu nguyên liệu với đầy đủ thông tin phân loại, cảnh báo dị ứng, hướng dẫn bảo quản và liên kết nguồn gốc kiểm chứng (provenance).
 
-## Review gate
+> **Lưu ý an toàn thực phẩm & Bản quyền:** Theo quy chế dự án ([AGENTS.md](AGENTS.md)), toàn bộ 30 công thức nấu ăn nghiên cứu ban đầu đang được giữ ở trạng thái QA HOLD. Ứng dụng hiện sử dụng bộ 10 nguyên liệu chuẩn hóa v1 và các bộ dữ liệu synthetic fixtures để kiểm chứng thuật toán và giao diện.
 
-PR #6 is awaiting independent review and has known documentation/governance overlaps with PRs #8 and #11. Do not self-approve or merge before review. Do not start T02 until T01 is approved and merged; create the T02 branch from refreshed `main`.
+## Phát triển cục bộ (Local Development)
+
+Yêu cầu Node.js >= 22 và npm:
+
+```bash
+# Cài đặt dependencies sạch
+npm ci
+
+# Kiểm tra chất lượng mã nguồn
+npm run typecheck
+npm run lint
+npm test
+
+# Chạy server phát triển
+npm run dev
+
+# Đóng gói và chạy bản thử nghiệm production
+npm run build
+npm run preview
+```
+
