@@ -67,6 +67,10 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     unit: string;
   } | null>(null);
 
+  // Surplus suggestion target
+  const [surplusTargetIngredientId, setSurplusTargetIngredientId] = useState<string | null>(null);
+
+
   // Track edits
   const touch = () => {
     setInputGeneration(g => g + 1);
@@ -643,6 +647,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
                         if (totalMainAvailable > neededMain) {
                           const surplus = totalMainAvailable - neededMain;
+                          const isShowingSurplus = surplusTargetIngredientId === mainIng.ingredientId;
                           return (
                             <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#ebf8ff', border: '1px solid #bee3f8', borderRadius: '4px', fontSize: '0.75rem', color: '#2b6cb0' }}>
                               <span>💡 Kho có {totalMainAvailable} {mainIng.quantity.unit} {mainIngName} (dư {surplus} {mainIng.quantity.unit}):</span>
@@ -654,11 +659,55 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                                 >
                                   Nấu trọn {totalMainAvailable} {mainIng.quantity.unit}
                                 </button>
-                                <span style={{ color: '#4a5568' }}>(hoặc để dành dư {surplus} {mainIng.quantity.unit} nấu món khác)</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSurplusTargetIngredientId(prev => prev === mainIng.ingredientId ? null : mainIng.ingredientId)}
+                                  style={{ padding: '0.15rem 0.45rem', background: '#e2e8f0', color: '#2d3748', border: '1px solid #cbd5e0', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                >
+                                  {isShowingSurplus ? 'Ẩn gợi ý món khác' : `Gợi ý món khác từ ${mainIngName}`}
+                                </button>
                               </div>
+
+                              {/* Danh sách món khác tận dụng phần dư */}
+                              {isShowingSurplus && (
+                                <div style={{ width: '100%', marginTop: '0.4rem', padding: '0.5rem', background: '#fff', border: '1px solid #bee3f8', borderRadius: '4px' }}>
+                                  <div style={{ fontWeight: 600, color: '#2b6cb0', marginBottom: '0.3rem', fontSize: '0.8rem' }}>
+                                    🍲 Món khác có thể nấu thêm từ {mainIngName}:
+                                  </div>
+                                  {(() => {
+                                    const otherRecipes = catalog.recipes.filter(
+                                      other => other.id !== sel.recipeId &&
+                                               other.ingredients.some(ing => ing.ingredientId === mainIng.ingredientId)
+                                    );
+                                    if (otherRecipes.length === 0) {
+                                      return <span style={{ color: '#718096', fontStyle: 'italic', fontSize: '0.75rem' }}>Chưa có món khác trong danh mục dùng nguyên liệu này.</span>;
+                                    }
+                                    return (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                                        {otherRecipes.map(otherR => (
+                                          <div key={otherR.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f7fafc', padding: '0.3rem 0.5rem', borderRadius: '3px' }}>
+                                            <span style={{ fontWeight: 500, fontSize: '0.8rem' }}>{otherR.titleVi}</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                addSelection(otherR.id);
+                                                setSurplusTargetIngredientId(null);
+                                              }}
+                                              style={{ padding: '0.15rem 0.4rem', background: '#38a169', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                            >
+                                              + Thêm vào thực đơn
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    );
+                                  })()}
+                                </div>
+                              )}
                             </div>
                           );
                         } else if (totalMainAvailable < neededMain) {
+
                           const shortage = neededMain - totalMainAvailable;
                           return (
                             <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#fffaf0', border: '1px solid #feebc8', borderRadius: '4px', fontSize: '0.75rem', color: '#c05621' }}>

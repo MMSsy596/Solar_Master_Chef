@@ -175,7 +175,61 @@ describe('T12 - MenuPage component', () => {
     // Gợi ý dư 200g và nút nấu trọn
     expect(screen.getByText(/Kho có 1000 g.*dư 200 g/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nấu trọn 1000 g/i })).toBeInTheDocument();
-    expect(screen.getByText(/để dành dư 200 g/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gợi ý món khác từ/i })).toBeInTheDocument();
+  });
+
+  it('gợi ý món ăn khác tận dụng nguyên liệu dư và cho phép thêm trực tiếp vào thực đơn', () => {
+    const secondRecipe: Recipe = {
+      ...(structuredClone(recipe) as Recipe),
+      id: 'fixture-dish-2',
+      titleVi: 'Món thịt rang giả lập',
+    };
+
+    const multiCatalog = {
+      ...baseCatalog,
+      recipes: [structuredClone(recipe) as Recipe, secondRecipe],
+    };
+
+    const initialLot: InventoryLot = {
+      schemaVersion: 1,
+      id: 'lot-1',
+      ingredientId: 'fixture-pork',
+      form: 'synthetic',
+      stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } }, // 1000g
+      safetyStatus: 'safe',
+    };
+
+    const initialSel: MenuSelection = {
+      schemaVersion: 1,
+      selectionId: 'sel-1',
+      recipeId: 'fixture-dish',
+      servings: 4, // 4 suất cần 800g -> dư 200g
+    };
+
+    render(
+      <MenuPage
+        catalog={multiCatalog}
+        catalogRevision="rev-1"
+        initialLots={[initialLot]}
+        initialSelections={[initialSel]}
+        initialAsOfDate="2026-09-21"
+      />
+    );
+
+    const suggestBtn = screen.getByRole('button', { name: /Gợi ý món khác từ/i });
+    expect(suggestBtn).toBeInTheDocument();
+
+    // Click xem gợi ý món khác
+    fireEvent.click(suggestBtn);
+    expect(screen.getByText(/Món khác có thể nấu thêm từ/i)).toBeInTheDocument();
+    expect(screen.getByText('Món thịt rang giả lập')).toBeInTheDocument();
+
+    // Thêm món thứ hai vào thực đơn
+    const addOtherBtn = screen.getByRole('button', { name: /\+ Thêm vào thực đơn/i });
+    fireEvent.click(addOtherBtn);
+
+    // Món thứ hai đã xuất hiện trong danh sách lựa chọn
+    expect(screen.getAllByText(/Món thịt rang giả lập/i).length).toBeGreaterThan(0);
   });
 
   it('hiển thị cảnh báo thiếu kho và nút làm ít lại khi kho không đủ (có 1000g, cần 1200g)', () => {
