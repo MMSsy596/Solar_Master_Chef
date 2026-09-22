@@ -51,4 +51,18 @@ describe('Seed Catalog Integrity & Coverage', () => {
     const shrimpTip = getIngredientSelectionTip('shrimp-fresh-raw');
     expect(shrimpTip).toContain('trong suốt');
   });
+
+  it('toàn bộ defaultCatalogBundle phải vượt qua validateIngredient và validateRecipe của domain contract', async () => {
+    const { validateIngredient, validateRecipe } = await import('../../src/domain/contract');
+
+    for (const ing of defaultCatalogBundle.ingredients) {
+      const res = validateIngredient(ing);
+      expect(res.ok, `Ingredient ${ing.id} validation failed: ${res.ok ? '' : res.errors.join(', ')}`).toBe(true);
+    }
+
+    for (const recipe of defaultCatalogBundle.recipes) {
+      const res = validateRecipe(recipe);
+      expect(res.ok, `Recipe ${recipe.id} validation failed: ${res.ok ? '' : res.errors.join(', ')}`).toBe(true);
+    }
+  });
 });
