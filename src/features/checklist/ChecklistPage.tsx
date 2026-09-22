@@ -3,6 +3,7 @@ import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../
 import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput } from '../../domain/schedule';
 import { RatingComponent } from '../rating/RatingComponent';
+import { getIngredientSelectionTip } from '../../data/defaultCatalog';
 
 export interface ChecklistPageProps {
   allocation: AllocationResult | null;
@@ -26,6 +27,8 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   const [checkedShoppingIds, setCheckedShoppingIds] = useState<Set<string>>(new Set());
   const [checkedStepKeys, setCheckedStepKeys] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'shopping' | 'cooking' | 'rating'>('shopping');
+  const [expandedTipIds, setExpandedTipIds] = useState<Set<string>>(new Set());
+
 
 
   const ingredientMap = useMemo(
@@ -86,6 +89,16 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
       return next;
     });
   };
+
+  const toggleTip = (id: string) => {
+    setExpandedTipIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
 
   // Filter shopping lines: only lines with shortage > 0 or unknownStock
   const shoppingItems = useMemo(() => {
@@ -255,10 +268,51 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                           </span>
                         )}
                       </div>
+
+                      {/* Mẹo chọn mua nguyên liệu tươi sạch */}
+                      <div style={{ marginTop: '0.4rem' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            toggleTip(item.ingredientId);
+                          }}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#b7791f',
+                            cursor: 'pointer',
+                            fontSize: '0.8rem',
+                            fontWeight: 600,
+                            padding: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                          }}
+                        >
+                          💡 {expandedTipIds.has(item.ingredientId) ? 'Ẩn mẹo chọn mua' : 'Mẹo chọn mua tươi ngon'}
+                        </button>
+                        {expandedTipIds.has(item.ingredientId) && (
+                          <div
+                            style={{
+                              marginTop: '0.35rem',
+                              padding: '0.5rem 0.75rem',
+                              background: '#fefcbf',
+                              border: '1px solid #f6e05e',
+                              borderRadius: '6px',
+                              fontSize: '0.82rem',
+                              color: '#744210',
+                            }}
+                          >
+                            <strong>Mẹo chọn:</strong> {getIngredientSelectionTip(item.ingredientId, ing?.nameVi)}
+                          </div>
+                        )}
+                      </div>
                     </label>
                   </div>
                 );
               })}
+
 
               <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#718096', fontStyle: 'italic' }}>
                 * Lưu ý: Việc đánh dấu đã mua chỉ lưu tạm trong phiên để theo dõi khi đi chợ, không tự động cộng vào kho tồn thực tế.

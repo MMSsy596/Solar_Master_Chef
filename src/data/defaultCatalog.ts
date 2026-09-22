@@ -267,3 +267,42 @@ export const defaultCatalogBundle: Pick<ContractBundle, 'ingredients' | 'recipes
   recipes: fixtureRecipes,
   sources: defaultSources,
 };
+
+/**
+ * Cẩm nang kinh nghiệm chọn mua nguyên liệu tươi sạch và an toàn thực phẩm
+ */
+export const ingredientSelectionTips: Record<string, string> = {
+  'tomato-fresh-raw': 'Chọn quả màu đỏ tươi đồng đều, vỏ căng mọng, cuống xanh tươi dính chặt vào quả; tránh quả bị dập úng hoặc có đốm đen bất thường.',
+  'egg-chicken-raw': 'Vỏ có lớp phấn mỏng mịn màng, cầm chắc tay; lắc nhẹ không nghe tiếng động bên trong; tránh quả vỏ quá bóng vì thường đã bảo quản lâu.',
+  'egg-duck-raw': 'Vỏ dày, sạch sẽ, không có vết rạn nứt; sờ vào có cảm giác ram ráp tự nhiên và nặng tay.',
+  'choy-sum-fresh': 'Chọn bó rau cải ngồng lá xanh mướt, thân mập tròn giòn, cuống non; tránh bó dập nát hoặc hoa đã nở vàng già.',
+  'mustard-greens-fresh': 'Lá xanh tươi nguyên vẹn, cọng cải giòn cứng cáp; không chọn lá úa vàng úng nước hoặc có dấu hiệu dập nhớt.',
+  'ginger-fresh': 'Củ gừng già vỏ vân xước tự nhiên, bẻ ra có nhiều xơ và mùi thơm cay nồng nàn; tránh củ mềm nhũn hoặc mọc mầm lạ.',
+  'lemongrass-fresh': 'Thân củ sả tròn chắc, các bẹ lá ôm khít xanh tươi, phần gốc trắng ngà; tránh cọng sả khô héo hoặc teo tóp.',
+  'mung-bean-whole-dry': 'Hạt đậu xanh tròn đều, mẩy bóng, không bị sâu mọt cắn hoặc có bột vụn bám ở đáy bao bì.',
+  'rice-regular-dry': 'Hạt gạo đều đặn, ít gãy vụn, có hương thơm cám gạo tự nhiên thoang thoảng, tuyệt đối không có mùi ẩm mốc.',
+  'rice-glutinous-dry': 'Hạt nếp cái tròn căng, màu trắng đục đều, hạt chắc không bị lẫn nhiều hạt lép hay sâu mọt.',
+  'fixture-ingredient-a': 'Chọn nguyên liệu tươi mới, nguồn gốc rõ ràng, bảo quản nhiệt độ ngăn mát tiêu chuẩn.',
+};
+
+/**
+ * Lấy hướng dẫn chọn mua tươi ngon cho nguyên liệu
+ */
+export function getIngredientSelectionTip(ingredientId: string, ingredientName?: string): string {
+  if (ingredientSelectionTips[ingredientId]) {
+    return ingredientSelectionTips[ingredientId];
+  }
+  // Gợi ý chung theo nhóm tên
+  const lower = (ingredientName ?? ingredientId).toLowerCase();
+  if (lower.includes('bò') || lower.includes('thịt')) {
+    return 'Chọn thịt màu đỏ hồng tươi, thớ thịt nhỏ mịn, độ đàn hồi cao (ấn ngón tay vào không để lại vết lõm), mỡ vàng nhạt, không có mùi lạ.';
+  }
+  if (lower.includes('cá') || lower.includes('hải sản')) {
+    return 'Mắt cá trong veo lồi nhẹ, mang đỏ tươi khép chặt, vảy bám chắc vào thân, thịt săn chắc có độ đàn hồi tốt.';
+  }
+  if (lower.includes('rau') || lower.includes('cải')) {
+    return 'Lá xanh tươi tự nhiên, cọng giòn cứng, không bị dập nát úng nước hay có vết sâu bệnh nặng.';
+  }
+  return 'Ưu tiên nguyên liệu có nguồn gốc rõ ràng, bao bì nguyên vẹn, còn hạn sử dụng và bảo quản đúng chuẩn an toàn thực phẩm.';
+}
+

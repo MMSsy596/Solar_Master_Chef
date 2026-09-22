@@ -102,7 +102,35 @@ describe('T13 - ChecklistPage component', () => {
     expect(screen.getByText(/Đánh giá cá nhân các món đã nấu/i)).toBeInTheDocument();
     expect(screen.getByText(/Món.*giả lập/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Lưu đánh giá/i })).toBeInTheDocument();
+  });
 
+  it('cho phép mở và đóng mẹo chọn mua nguyên liệu tươi sạch cho từng món cần mua', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    // Ban đầu chưa mở mẹo
+    expect(screen.queryByText(/Mẹo chọn:/i)).not.toBeInTheDocument();
+
+    // Bấm nút xem mẹo
+    const tipBtn = screen.getByRole('button', { name: /Mẹo chọn mua tươi ngon/i });
+    fireEvent.click(tipBtn);
+
+    // Mẹo đã xuất hiện
+    expect(screen.getByText(/Mẹo chọn:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ưu tiên nguyên liệu có nguồn gốc rõ ràng/i)).toBeInTheDocument();
+
+    // Bấm lại để ẩn
+
+    const hideTipBtn = screen.getByRole('button', { name: /Ẩn mẹo chọn mua/i });
+    fireEvent.click(hideTipBtn);
+    expect(screen.queryByText(/Mẹo chọn:/i)).not.toBeInTheDocument();
   });
 });
+
 
