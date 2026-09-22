@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "choy-sum-fresh",
+  "nameVi": "Cải ngọt tươi",
+  "aliases": ["Rau cải ngọt tươi"],
+  "category": "vegetable",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "fresh-raw-leaf-and-stem-trim-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "choy-sum-fresh",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-19"]
+}

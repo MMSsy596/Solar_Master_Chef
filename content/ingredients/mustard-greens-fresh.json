@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mustard-greens-fresh",
+  "nameVi": "Cải bẹ xanh tươi",
+  "aliases": ["Rau cải bẹ xanh tươi"],
+  "category": "vegetable",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "fresh-raw-leaf-and-stem-trim-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "mustard-greens-fresh",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-05"]
+}
