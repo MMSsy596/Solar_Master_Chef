@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput } from '../../domain/schedule';
+import { RatingComponent } from '../rating/RatingComponent';
 
 export interface ChecklistPageProps {
   allocation: AllocationResult | null;
@@ -24,7 +25,8 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
 }) => {
   const [checkedShoppingIds, setCheckedShoppingIds] = useState<Set<string>>(new Set());
   const [checkedStepKeys, setCheckedStepKeys] = useState<Set<string>>(new Set());
-  const [activeTab, setActiveTab] = useState<'shopping' | 'cooking'>('shopping');
+  const [activeTab, setActiveTab] = useState<'shopping' | 'cooking' | 'rating'>('shopping');
+
 
   const ingredientMap = useMemo(
     () => new Map(ingredients.map(i => [i.id, i])),
@@ -99,7 +101,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
             ✅ Danh sách Mua sắm & Nấu nướng
           </h1>
           <p style={{ margin: 0, color: '#4a5568', fontSize: '0.9rem' }}>
-            Theo dõi danh sách nguyên liệu cần mua khi đi chợ và từng bước nấu tuần tự.
+            Theo dõi danh sách nguyên liệu cần mua khi đi chợ, từng bước nấu tuần tự và đánh giá sau bữa ăn.
           </p>
         </div>
 
@@ -124,7 +126,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
       </header>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '2px solid #e2e8f0', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', borderBottom: '2px solid #e2e8f0', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
         <button
           type="button"
           onClick={() => setActiveTab('shopping')}
@@ -157,6 +159,23 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
           }}
         >
           ⏱️ Lịch Nấu Tuần Tự ({scheduleResult?.timeline?.length ?? 0})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('rating')}
+          style={{
+            padding: '0.65rem 1.25rem',
+            background: 'transparent',
+            border: 'none',
+            borderBottom: activeTab === 'rating' ? '3px solid #3182ce' : '3px solid transparent',
+            color: activeTab === 'rating' ? '#2b6cb0' : '#718096',
+            fontWeight: 600,
+            fontSize: '0.95rem',
+            cursor: 'pointer',
+          }}
+        >
+          ⭐ Đánh Giá Món Ăn ({selections.length})
         </button>
       </div>
 
@@ -346,6 +365,42 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
           )}
         </section>
       )}
+
+      {/* Tab Content: Personal Rating */}
+      {activeTab === 'rating' && (
+        <section>
+          <div style={{ marginBottom: '1rem' }}>
+            <h2 style={{ margin: '0 0 0.25rem 0', fontSize: '1.2rem', color: '#2d3748' }}>
+              ⭐ Đánh giá cá nhân các món đã nấu
+            </h2>
+            <p style={{ margin: 0, color: '#718096', fontSize: '0.85rem' }}>
+              Sau khi thưởng thức bữa ăn, bạn có thể lưu lại cảm nhận và kinh nghiệm nấu cho từng món trong thực đơn.
+            </p>
+          </div>
+
+          {selections.length === 0 ? (
+            <div style={{ padding: '2rem', background: '#f7fafc', borderRadius: '8px', border: '1px dashed #cbd5e0', textAlign: 'center', color: '#718096' }}>
+              <p style={{ margin: 0, fontWeight: 600 }}>Thực đơn hiện tại đang rỗng.</p>
+              <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>Vui lòng chọn món trong thực đơn để bắt đầu đánh giá.</p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              {selections.map((sel) => {
+                const r = recipeMap.get(sel.recipeId);
+                const title = r?.titleVi ?? sel.recipeId;
+                return (
+                  <RatingComponent
+                    key={sel.selectionId}
+                    recipeId={sel.recipeId}
+                    recipeTitle={title}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };
+

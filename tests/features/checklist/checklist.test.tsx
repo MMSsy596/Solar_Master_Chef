@@ -85,4 +85,24 @@ describe('T13 - ChecklistPage component', () => {
     fireEvent.click(backBtn);
     expect(onNavMock).toHaveBeenCalled();
   });
+
+  it('chuyển sang tab đánh giá và hiển thị form đánh giá cho các món trong thực đơn', () => {
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={selections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    const ratingTabBtn = screen.getByRole('button', { name: /Đánh Giá Món Ăn/i });
+    fireEvent.click(ratingTabBtn);
+
+    expect(screen.getByText(/Đánh giá cá nhân các món đã nấu/i)).toBeInTheDocument();
+    expect(screen.getByText(/Món.*giả lập/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Lưu đánh giá/i })).toBeInTheDocument();
+
+  });
 });
+
