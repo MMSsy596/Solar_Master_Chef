@@ -81,18 +81,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
 
       {/* Search & Filter Bar */}
       <section
-        style={{
-          background: '#ffffff',
-          padding: '1rem',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
+        className="form-control"
       >
         <form
           role="search"
@@ -109,14 +98,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
               placeholder="Tìm theo tên món hoặc nguyên liệu..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.45rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e0',
-                fontSize: '0.9rem',
-                boxSizing: 'border-box',
-              }}
+              className="form-control"
             />
           </div>
 
@@ -128,13 +110,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
               id={mealSelectId}
               value={selectedMeal}
               onChange={e => setSelectedMeal(e.target.value)}
-              style={{
-                padding: '0.45rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e0',
-                fontSize: '0.9rem',
-                background: '#fff',
-              }}
+              className="form-control"
             >
               <option value="all">Tất cả bữa ăn</option>
               <option value="breakfast">Bữa sáng</option>
@@ -147,9 +123,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
         </form>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#4a5568', cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={showFixtures}
+          <input type="checkbox" className="form-checkbox" checked={showFixtures}
             onChange={e => setShowFixtures(e.target.checked)}
           />
           Xem công thức kiểm thử (Fixtures)
@@ -246,13 +220,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
         {/* Recipe Detail Drawer/Card */}
         {activeRecipe && (
           <aside
-            style={{
-              background: '#ffffff',
-              padding: '1.5rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e0',
-              boxShadow: '0 4px 6px rgba(0,0,0,0.05)',
-            }}
+            className="form-control"
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div>
@@ -278,18 +246,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectRecipeForMenu(activeRecipe.id)}
-                style={{
-                  width: '100%',
-                  padding: '0.55rem 1rem',
-                  background: '#3182ce',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                  marginBottom: '1.25rem',
-                }}
+                className="btn btn-primary"
               >
                 + Thêm món này vào thực đơn
               </button>

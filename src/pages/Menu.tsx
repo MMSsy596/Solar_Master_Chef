@@ -395,7 +395,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               type="date"
               value={asOfDate}
               onChange={e => { setAsOfDate(e.target.value); touch(); }}
-              style={{ padding: '0.4rem 0.6rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.9rem' }}
+              className="form-control"
             />
           </div>
 
@@ -440,13 +440,13 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
           {/* Section: Pantry */}
-          <section style={{ background: '#ffffff', padding: '1.25rem', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <section className="form-control">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#2d3748' }}>🥫 Kho nguyên liệu có sẵn</h2>
               <button
                 type="button"
                 onClick={addLot}
-                style={{ padding: '0.4rem 0.8rem', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem' }}
+                className="btn btn-primary btn-sm"
               >
                 + Thêm lô kho
               </button>
@@ -466,7 +466,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                         <select
                           value={l.ingredientId}
                           onChange={e => updateLotIngredient(l.id, e.target.value)}
-                          style={{ fontWeight: 600, padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e0' }}
+                          className="form-control"
                         >
                           {catalog.ingredients.map(i => (
                             <option key={i.id} value={i.id}>{i.nameVi} ({i.form})</option>
@@ -475,7 +475,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                         <button
                           type="button"
                           onClick={() => removeLot(l.id)}
-                          style={{ background: 'transparent', border: 'none', color: '#e53e3e', cursor: 'pointer', fontWeight: 'bold' }}
+                          className="btn btn-ghost"
                           title="Xóa lô này"
                         >
                           ✕
@@ -484,9 +484,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
                       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <input
-                            type="radio"
-                            name={`stock-${l.id}`}
+                          <input type="radio" className="form-checkbox" name={`stock-${l.id}`}
                             checked={l.stock.kind === 'known'}
                             onChange={() => updateLotStockKind(l.id, 'known')}
                           />
@@ -499,12 +497,12 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                               min="0"
                               value={l.stock.quantity.value}
                               onChange={e => updateLotQuantity(l.id, parseFloat(e.target.value) || 0)}
-                              style={{ width: '70px', padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e0' }}
+                              className="form-control"
                             />
                             <select
                               value={l.stock.quantity.unit}
                               onChange={e => updateLotUnit(l.id, e.target.value as Unit)}
-                              style={{ padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e0' }}
+                              className="form-control"
                             >
                               {(ing?.allowedUnits ?? ['g']).map(u => (
                                 <option key={u} value={u}>{u}</option>
@@ -514,9 +512,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                         )}
 
                         <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <input
-                            type="radio"
-                            name={`stock-${l.id}`}
+                          <input type="radio" className="form-checkbox" name={`stock-${l.id}`}
                             checked={l.stock.kind === 'unknown'}
                             onChange={() => updateLotStockKind(l.id, 'unknown')}
                           />
@@ -531,7 +527,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                             type="date"
                             value={l.expiryDate ?? ''}
                             onChange={e => updateLotExpiry(l.id, e.target.value)}
-                            style={{ padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.8rem' }}
+                            className="form-control"
                           />
                         </div>
 
@@ -540,7 +536,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           <select
                             value={l.safetyStatus}
                             onChange={e => updateLotSafety(l.id, e.target.value as 'safe' | 'unknown' | 'unsafe')}
-                            style={{ padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.8rem' }}
+                            className="form-control"
                           >
                             <option value="safe">An toàn</option>
                             <option value="unknown">Chưa rõ</option>
@@ -556,7 +552,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           </section>
 
           {/* Section: Menu Selections */}
-          <section style={{ background: '#ffffff', padding: '1.25rem', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <section className="form-control">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#2d3748' }}>🍽️ Món ăn trong thực đơn</h2>
               {catalog.recipes.length > 0 && (
@@ -568,7 +564,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                     }
                   }}
                   defaultValue=""
-                  style={{ padding: '0.4rem', borderRadius: '4px', border: '1px solid #3182ce', color: '#3182ce', fontWeight: 600, fontSize: '0.85rem' }}
+                  className="form-control"
                 >
                   <option value="" disabled>+ Chọn món thêm...</option>
                   {catalog.recipes.map(r => (
@@ -593,7 +589,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                         <button
                           type="button"
                           onClick={() => removeSelection(sel.selectionId)}
-                          style={{ background: 'transparent', border: 'none', color: '#e53e3e', cursor: 'pointer', fontWeight: 'bold' }}
+                          className="btn btn-ghost"
                           title="Bỏ món này"
                         >
                           ✕
@@ -609,7 +605,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                             max={r?.maxServings ?? 20}
                             value={sel.servings}
                             onChange={e => updateServings(sel.selectionId, parseInt(e.target.value, 10) || 1)}
-                            style={{ width: '60px', padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e0' }}
+                            className="form-control"
                           />
                         </label>
 
@@ -617,14 +613,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                         <button
                           type="button"
                           onClick={() => promptUseAllMain(sel)}
-                          style={{
-                            padding: '0.2rem 0.5rem',
-                            fontSize: '0.75rem',
-                            background: '#edf2f7',
-                            border: '1px solid #cbd5e0',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                          }}
+                          className="btn btn-outline btn-sm"
                         >
                           ⚖️ Dùng hết nguyên liệu chính
                         </button>
@@ -649,20 +638,20 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           const surplus = totalMainAvailable - neededMain;
                           const isShowingSurplus = surplusTargetIngredientId === mainIng.ingredientId;
                           return (
-                            <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#ebf8ff', border: '1px solid #bee3f8', borderRadius: '4px', fontSize: '0.75rem', color: '#2b6cb0' }}>
+                            <div className="form-control">
                               <span>💡 Kho có {totalMainAvailable} {mainIng.quantity.unit} {mainIngName} (dư {surplus} {mainIng.quantity.unit}):</span>
                               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
                                 <button
                                   type="button"
                                   onClick={() => promptUseAllMain(sel)}
-                                  style={{ padding: '0.15rem 0.45rem', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                  className="btn btn-primary btn-sm"
                                 >
                                   Nấu trọn {totalMainAvailable} {mainIng.quantity.unit}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setSurplusTargetIngredientId(prev => prev === mainIng.ingredientId ? null : mainIng.ingredientId)}
-                                  style={{ padding: '0.15rem 0.45rem', background: '#e2e8f0', color: '#2d3748', border: '1px solid #cbd5e0', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                  className="btn btn-outline btn-sm"
                                 >
                                   {isShowingSurplus ? 'Ẩn gợi ý món khác' : `Gợi ý món khác từ ${mainIngName}`}
                                 </button>
@@ -693,7 +682,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                                                 addSelection(otherR.id);
                                                 setSurplusTargetIngredientId(null);
                                               }}
-                                              style={{ padding: '0.15rem 0.4rem', background: '#38a169', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                              className="btn btn-secondary btn-sm"
                                             >
                                               + Thêm vào thực đơn
                                             </button>
@@ -710,13 +699,13 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
                           const shortage = neededMain - totalMainAvailable;
                           return (
-                            <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: '#fffaf0', border: '1px solid #feebc8', borderRadius: '4px', fontSize: '0.75rem', color: '#c05621' }}>
+                            <div className="form-control">
                               <span>⚠️ Kho chỉ có {totalMainAvailable} {mainIng.quantity.unit} (thiếu {shortage} {mainIng.quantity.unit} {mainIngName}):</span>
                               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
                                 <button
                                   type="button"
                                   onClick={() => promptUseAllMain(sel)}
-                                  style={{ padding: '0.15rem 0.45rem', background: '#dd6b20', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                  className="btn btn-primary btn-sm"
                                 >
                                   Làm ít lại vừa vặn lượng tồn
                                 </button>
@@ -745,7 +734,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
           {/* Section: Allocation Preview */}
-          <section style={{ background: '#ffffff', padding: '1.25rem', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <section className="form-control">
             <h2 style={{ margin: '0 0 1rem 0', fontSize: '1.2rem', color: '#2d3748' }}>
               📊 Phân bổ kho (T06 Allocation)
             </h2>
@@ -820,7 +809,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           </section>
 
           {/* Section: Global Shopping List */}
-          <section style={{ background: '#ffffff', padding: '1.25rem', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <section className="form-control">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#2d3748' }}>
                 🛒 Tổng hợp mua sắm (T08 Shopping)
@@ -829,16 +818,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateToChecklist(allocation, purchasePlan ?? undefined)}
-                  style={{
-                    padding: '0.35rem 0.75rem',
-                    background: '#38a169',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                  }}
+                  className="btn btn-secondary btn-sm"
                 >
                   Xem Checklist Mua & Nấu ➔
                 </button>
@@ -902,7 +882,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       </div>
 
       {/* Footer Controls / Storage Actions */}
-      <footer style={{ background: '#edf2f7', padding: '1rem', borderRadius: '8px', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+      <footer className="btn btn-outline btn-sm">
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -925,16 +905,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           <button
             type="button"
             onClick={handleSaveSession}
-            style={{
-              padding: '0.5rem 1rem',
-              background: '#3182ce',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-            }}
+            className="btn btn-primary btn-sm"
           >
             💾 Lưu phiên (IndexedDB)
           </button>
@@ -942,15 +913,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           <button
             type="button"
             onClick={handleLoadSession}
-            style={{
-              padding: '0.5rem 1rem',
-              background: '#ffffff',
-              color: '#2b6cb0',
-              border: '1px solid #cbd5e0',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-            }}
+            className="form-control"
           >
             📂 Nạp phiên đã lưu
           </button>
@@ -960,29 +923,13 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           <button
             type="button"
             onClick={handleExportJson}
-            style={{
-              padding: '0.5rem 0.8rem',
-              background: '#ffffff',
-              color: '#4a5568',
-              border: '1px solid #cbd5e0',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-            }}
+            className="form-control"
           >
             ⬇️ Xuất JSON
           </button>
 
           <label
-            style={{
-              padding: '0.5rem 0.8rem',
-              background: '#ffffff',
-              color: '#4a5568',
-              border: '1px solid #cbd5e0',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-            }}
+            className="form-control"
           >
             ⬆️ Nhập JSON
             <input type="file" accept=".json" onChange={handleImportJson} style={{ display: 'none' }} />
@@ -1005,14 +952,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               <button
                 type="button"
                 onClick={() => setQ02Prompt(null)}
-                style={{ padding: '0.4rem 0.8rem', background: '#edf2f7', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer' }}
+                className="btn btn-outline btn-sm"
               >
                 Hủy bỏ
               </button>
               <button
                 type="button"
                 onClick={confirmQ02}
-                style={{ padding: '0.4rem 0.8rem', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 600 }}
+                className="btn btn-primary btn-sm"
               >
                 Đồng ý điều chỉnh
               </button>

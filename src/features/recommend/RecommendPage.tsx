@@ -70,25 +70,18 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
 
       {/* Filter Controls Card */}
       <section
-        style={{
-          background: '#ffffff',
-          padding: '1.25rem',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-          marginBottom: '1.5rem',
-        }}
+        className="form-control"
       >
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
-            <label htmlFor="recommend-meal-type" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>
+            <label htmlFor="recommend-meal-type" className="form-label">
               Bữa ăn:
             </label>
             <select
               id="recommend-meal-type"
               value={mealType}
               onChange={e => setMealType(e.target.value as MealType | 'all')}
-              style={{ width: '100%', padding: '0.45rem', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff' }}
+              className="form-control"
             >
               <option value="all">Tất cả bữa ăn</option>
               <option value="breakfast">Bữa sáng</option>
@@ -99,14 +92,14 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
           </div>
 
           <div>
-            <label htmlFor="recommend-calorie-level" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>
+            <label htmlFor="recommend-calorie-level" className="form-label">
               Nhu cầu Calo:
             </label>
             <select
               id="recommend-calorie-level"
               value={calorieLevel}
               onChange={e => setCalorieLevel(e.target.value as CalorieLevel | 'all')}
-              style={{ width: '100%', padding: '0.45rem', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff' }}
+              className="form-control"
             >
               <option value="all">Mọi mức calo</option>
               <option value="low">Ít calo / Eat clean (≤ 400 kcal)</option>
@@ -117,7 +110,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
 
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#4a5568', marginBottom: '0.25rem' }}>
+            <label className="form-label">
               Số suất ăn:
             </label>
             <input
@@ -126,34 +119,28 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
               max="20"
               value={servings}
               onChange={e => setServings(parseInt(e.target.value, 10) || 1)}
-              style={{ width: '100%', padding: '0.45rem', borderRadius: '4px', border: '1px solid #cbd5e0', boxSizing: 'border-box' }}
+              className="form-control"
             />
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.25rem' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#4a5568', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={onlyOnHand}
+            <input type="checkbox" className="form-checkbox" checked={onlyOnHand}
               onChange={e => setOnlyOnHand(e.target.checked)}
             />
             Chỉ gợi ý món kho đã đủ (100% on-hand)
           </label>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#4a5568', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={includeDrinks}
+            <input type="checkbox" className="form-checkbox" checked={includeDrinks}
               onChange={e => setIncludeDrinks(e.target.checked)}
             />
             Kèm gợi ý đồ uống
           </label>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#4a5568', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={useSynthetic}
+            <input type="checkbox" className="form-checkbox" checked={useSynthetic}
               onChange={e => setUseSynthetic(e.target.checked)}
             />
             Chế độ kiểm thử (Synthetic Fixtures)
@@ -163,16 +150,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
         <button
           type="button"
           onClick={handleRecommend}
-          style={{
-            padding: '0.6rem 1.5rem',
-            background: '#3182ce',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-            fontSize: '0.95rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
+          className="btn btn-primary"
         >
           🔍 Tìm Gợi ý Món Ăn
         </button>
@@ -216,16 +194,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
                 return (
                   <div
                     key={s.recipeId}
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      padding: '1.25rem',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                    }}
+                    className="form-control"
                   >
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
@@ -269,17 +238,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectRecipeForMenu(s.recipeId)}
-                        style={{
-                          width: '100%',
-                          padding: '0.5rem',
-                          background: '#edf2f7',
-                          border: '1px solid #cbd5e0',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          color: '#2b6cb0',
-                          fontWeight: 600,
-                          fontSize: '0.85rem',
-                        }}
+                        className="btn btn-outline btn-sm"
                       >
                         + Thêm vào thực đơn
                       </button>

@@ -65,7 +65,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
         <span className="chef-input-icon">💬</span>
         <input
           type="text"
-          className="chef-input-field"
+          className="form-control chef-input-field"
           value={inputQuery}
           onChange={e => setInputQuery(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -74,7 +74,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
         />
         <button
           type="button"
-          className="btn-primary chef-send-btn"
+          className="btn btn-primary chef-send-btn"
           onClick={() => handleAsk(inputQuery)}
         >
           <span>Gợi ý ngay</span>
@@ -89,7 +89,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
           <button
             key={prompt}
             type="button"
-            className="chef-chip-btn"
+            className="btn btn-outline btn-sm chef-chip-btn"
             onClick={() => {
               setInputQuery(prompt);
               handleAsk(prompt);
@@ -145,7 +145,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
                         <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 4} nguyên liệu</span>
                         <button
                           type="button"
-                          className={`btn-action-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
+                          className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
                           onClick={() => handleAddDish(recipe)}
                         >
                           {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
@@ -179,7 +179,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
                         <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 3} nguyên liệu</span>
                         <button
                           type="button"
-                          className={`btn-action-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
+                          className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
                           onClick={() => handleAddDish(recipe)}
                         >
                           {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
@@ -213,7 +213,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
                         <span className="recipe-card-meta">🥤 Đồ uống kèm</span>
                         <button
                           type="button"
-                          className={`btn-action-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
+                          className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
                           onClick={() => handleAddDish(recipe)}
                         >
                           {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}

@@ -154,16 +154,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
           <button
             type="button"
             onClick={onNavigateToMenu}
-            style={{
-              padding: '0.45rem 0.9rem',
-              background: '#edf2f7',
-              border: '1px solid #cbd5e0',
-              borderRadius: '6px',
-              color: '#2d3748',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-            }}
+            className="btn btn-outline btn-sm"
           >
             ← Quay lại Thực đơn
           </button>
@@ -256,16 +247,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowGroupPanel(prev => !prev)}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  background: showGroupPanel ? '#e2e8f0' : '#f7fafc',
-                  border: '1px solid #cbd5e0',
-                  borderRadius: '6px',
-                  color: '#2d3748',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="form-control"
               >
                 👥 {showGroupPanel ? 'Ẩn phân công nhóm' : 'Phân công nhóm'}
               </button>
@@ -294,7 +276,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
 
           {/* Panel Phân công nhóm */}
           {showGroupPanel && (
-            <div style={{ marginBottom: '1.25rem', padding: '1rem', background: '#f7fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+            <div className="form-control">
               <div style={{ fontWeight: 600, color: '#2d3748', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
                 👥 Thành viên nhóm mua sắm:
               </div>
@@ -302,15 +284,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                 {members.map(m => (
                   <span
                     key={m}
-                    style={{
-                      padding: '0.2rem 0.6rem',
-                      background: '#edf2f7',
-                      border: '1px solid #cbd5e0',
-                      borderRadius: '12px',
-                      fontSize: '0.8rem',
-                      color: '#2d3748',
-                      fontWeight: 500,
-                    }}
+                    className="btn btn-outline btn-sm"
                   >
                     👤 {m}
                   </span>
@@ -324,7 +298,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                   placeholder="Tên thành viên mới (vd: Nam, Mẹ...)"
                   value={newMemberName}
                   onChange={e => setNewMemberName(e.target.value)}
-                  style={{ padding: '0.3rem 0.6rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.85rem', minWidth: '200px' }}
+                  className="form-control"
                 />
                 <button
                   type="button"
@@ -335,7 +309,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                       setNewMemberName('');
                     }
                   }}
-                  style={{ padding: '0.3rem 0.65rem', background: '#38a169', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                  className="btn btn-secondary"
                 >
                   + Thêm
                 </button>
@@ -350,7 +324,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                   id="filter-member-select"
                   value={filterMember}
                   onChange={e => setFilterMember(e.target.value)}
-                  style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.85rem' }}
+                  className="form-control"
                 >
                   <option value="all">Tất cả ({shoppingItems.length})</option>
                   {members.map(m => {
@@ -421,17 +395,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                         type="text"
                         readOnly
                         value={shareUrl}
-                        style={{
-                          width: '100%',
-                          padding: '0.4rem 0.6rem',
-                          borderRadius: '4px',
-                          border: '1px solid #cbd5e0',
-                          fontSize: '0.8rem',
-                          background: '#edf2f7',
-                          color: '#4a5568',
-                          boxSizing: 'border-box',
-                          marginBottom: '0.5rem',
-                        }}
+                        className="btn btn-outline btn-sm"
                       />
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                         <button
@@ -443,16 +407,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                               setTimeout(() => setCopiedNotice(false), 3000);
                             }
                           }}
-                          style={{
-                            padding: '0.4rem 0.8rem',
-                            background: '#3182ce',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                          }}
+                          className="btn btn-primary"
                         >
                           📋 Sao chép liên kết
                         </button>
@@ -476,7 +431,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                     placeholder="Dán URL hoặc chuỗi mã #share=..."
                     value={shareCodeInput}
                     onChange={e => setShareCodeInput(e.target.value)}
-                    style={{ width: '100%', padding: '0.4rem 0.6rem', borderRadius: '4px', border: '1px solid #cbd5e0', fontSize: '0.85rem', boxSizing: 'border-box', marginBottom: '0.5rem' }}
+                    className="form-control"
                   />
                   <button
                     type="button"
@@ -496,7 +451,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                         alert('Mã chia sẻ không hợp lệ hoặc dữ liệu bị hỏng.');
                       }
                     }}
-                    style={{ padding: '0.35rem 0.75rem', background: '#38a169', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                    className="btn btn-secondary"
                   >
                     Tải danh sách này
                   </button>
@@ -506,16 +461,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowShareModal(false)}
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      background: '#e2e8f0',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      color: '#4a5568',
-                    }}
+                    className="btn btn-outline btn-sm"
                   >
                     Đóng
                   </button>
@@ -551,20 +497,9 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                 return (
                   <div
                     key={item.ingredientId}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '0.85rem 1rem',
-                      background: isChecked ? '#f7fafc' : '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      boxShadow: isChecked ? 'none' : '0 1px 3px rgba(0,0,0,0.05)',
-                      transition: 'all 0.15s ease-in-out',
-                    }}
+                    className="form-control"
                   >
-                    <input
-                      type="checkbox"
-                      id={`chk-${item.ingredientId}`}
+                    <input type="checkbox" className="form-checkbox" id={`chk-${item.ingredientId}`}
                       checked={isChecked}
                       onChange={() => toggleShoppingCheck(item.ingredientId)}
                       style={{ width: '1.25rem', height: '1.25rem', marginRight: '1rem', cursor: 'pointer' }}
@@ -653,13 +588,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                               [item.ingredientId]: val,
                             }));
                           }}
-                          style={{
-                            padding: '0.2rem 0.4rem',
-                            borderRadius: '4px',
-                            border: '1px solid #cbd5e0',
-                            fontSize: '0.78rem',
-                            background: '#fff',
-                          }}
+                          className="form-control"
                         >
                           {members.map(m => (
                             <option key={m} value={m}>
@@ -721,20 +650,9 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                 return (
                   <div
                     key={stepKey}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      padding: '0.85rem 1rem',
-                      background: isChecked ? '#f7fafc' : '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      boxShadow: isChecked ? 'none' : '0 1px 3px rgba(0,0,0,0.05)',
-                      transition: 'all 0.15s ease-in-out',
-                    }}
+                    className="form-control"
                   >
-                    <input
-                      type="checkbox"
-                      id={`step-${stepKey}`}
+                    <input type="checkbox" className="form-checkbox" id={`step-${stepKey}`}
                       checked={isChecked}
                       onChange={() => toggleStepCheck(stepKey)}
                       style={{ width: '1.25rem', height: '1.25rem', marginTop: '0.2rem', marginRight: '1rem', cursor: 'pointer' }}
