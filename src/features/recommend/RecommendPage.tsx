@@ -51,7 +51,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
     const res = recommendRecipes({
       catalog,
       inventorySnapshot,
-      asOfDate: asOfDate || '2026-09-21',
+      asOfDate,
       servings,
       mealType: mealType === 'all' ? undefined : mealType,
       calorieLevel: calorieLevel === 'all' ? undefined : calorieLevel,
