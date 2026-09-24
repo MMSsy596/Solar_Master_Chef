@@ -7,7 +7,6 @@ import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput, type StepSidecarAnnotation } from '../../domain/schedule';
 import { RatingComponent } from '../rating/RatingComponent';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
-import { fixtureAnnotations } from '../../data/fixtureAnnotations';
 import { localDateTimeToUtc } from '../../lib/dateUtils';
 import {
   encodeShoppingSharePayload,
@@ -33,8 +32,8 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   selections,
   recipes,
   ingredients,
-  asOfDate = '2026-09-21',
-  annotations = fixtureAnnotations,
+  asOfDate = '',
+  annotations = {},
   onNavigateToMenu,
 }) => {
   const [checkedShoppingIds, setCheckedShoppingIds] = useState<Set<string>>(new Set());
@@ -86,7 +85,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
 
   // Lập lịch nấu tuần tự thông qua công cụ phân tích DAG T09
   const scheduleResult: ScheduleOutput | null = useMemo(() => {
-    if (selections.length === 0) return null;
+    if (selections.length === 0 || !asOfDate) return null;
 
     // Chuẩn bị chú thích sidecar cho từng công thức trong thực đơn
     const sidecarAnnotations: Record<string, StepSidecarAnnotation> = {};
@@ -104,7 +103,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
       }
     }
 
-    const startTimeIso = localDateTimeToUtc(asOfDate || '2026-09-21', '10:00:00', 'Asia/Ho_Chi_Minh');
+    const startTimeIso = localDateTimeToUtc(asOfDate, '10:00:00', 'Asia/Ho_Chi_Minh');
 
     const res = scheduleCooking({
       catalog: { recipes: recipes as Recipe[] },
@@ -408,7 +407,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                                 }}
                                 className="text-amber-600 text-xs font-bold flex items-center gap-1 hover:text-amber-700 transition-colors p-1 -ml-1 rounded hover:bg-amber-50"
                               >
-                                <Lightbulb size={12}/> {expandedTipIds.has(item.ingredientId) ? 'Ẩn mẹo' : 'Mẹo chọn mua tươi ngon'}
+                                <Lightbulb size={12}/> {expandedTipIds.has(item.ingredientId) ? 'Ẩn mẹo' : 'Thông tin chọn mua'}
                               </button>
                               
                               <AnimatePresence>
