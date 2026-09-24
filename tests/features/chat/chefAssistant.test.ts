@@ -7,7 +7,7 @@ const mockBeefIngredient: Ingredient = {
   ...defaultCatalogBundle.ingredients[0],
   id: 'beef-sirloin-raw',
   nameVi: 'Thăn bò tươi',
-  sourceIds: ['src-seed-beef'],
+  sourceIds: ['src-recipe-24'],
 };
 
 const mockBeefRecipe: Recipe = {
@@ -15,7 +15,7 @@ const mockBeefRecipe: Recipe = {
   id: 'fixture-beef-stir-fry',
   titleVi: 'Bò xào hành tây (Kiểm thử)',
   status: 'fixture',
-  sourceIds: ['src-seed-beef'],
+  sourceIds: ['src-recipe-24'],
   mealTypes: ['lunch', 'dinner'],
   ingredients: [
     {

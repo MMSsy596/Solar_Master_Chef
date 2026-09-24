@@ -42,18 +42,33 @@ export function encodeShoppingSharePayload(payload: ShoppingSharePayload): strin
   }
 }
 
+function hasProhibitedKeys(obj: unknown): boolean {
+  if (obj === null || typeof obj !== 'object') return false;
+  if (Array.isArray(obj)) {
+    return obj.some(hasProhibitedKeys);
+  }
+  const proto = Object.getPrototypeOf(obj);
+  if (proto !== Object.prototype && proto !== null) return true;
+  for (const key of Object.keys(obj)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') return true;
+    if (hasProhibitedKeys((obj as Record<string, unknown>)[key])) return true;
+  }
+  return false;
+}
+
 /**
  * Giải nén chuỗi Base64 URL-safe thành ShoppingSharePayload với kiểm tra tính hợp lệ và an toàn nghiêm ngặt:
  * - Giới hạn kích thước payload tối đa 32KB để chống DoS bộ nhớ.
- * - Chống Prototype Pollution (chặn __proto__, constructor, prototype).
+ * - Chống Prototype Pollution qua kiểm tra key đối tượng JSON (chặn __proto__, constructor, prototype).
  * - Kiểm tra định dạng ngày YYYY-MM-DD.
- * - Giới hạn số lượng thành viên (tối đa 20 người, mỗi tên <= 50 ký tự).
- * - Giới hạn assignments và completedIds.
+ * - Giới hạn số lượng thành viên (tối đa 20 người, mỗi tên <= 50 ký tự, không trùng lặp).
+ * - Kiểm tra assignments (người được giao việc phải thuộc danh sách members) và completedIds.
+ * - Kiểm tra items snapshot (số lượng finite non-negative, không trùng lặp ingredientId).
  */
 export function decodeShoppingSharePayload(encoded: string): ShoppingSharePayload | null {
   if (!encoded || typeof encoded !== 'string') return null;
 
-  // Giới hạn độ dài URL tối đa 32KB
+  // Giới hạn độ dài chuỗi mã hóa tối đa 32KB
   if (encoded.length > 32768) return null;
 
   // Chỉ cho phép ký tự base64url hợp lệ
@@ -71,16 +86,24 @@ export function decodeShoppingSharePayload(encoded: string): ShoppingSharePayloa
     for (let i = 0; i < binary.length; i++) {
       bytes[i] = binary.charCodeAt(i);
     }
-    const jsonStr = new TextDecoder().decode(bytes);
 
-    // Kiểm tra chống Prototype Pollution trong chuỗi thô JSON
-    if (jsonStr.includes('__proto__') || jsonStr.includes('constructor') || jsonStr.includes('prototype')) {
+    // Giới hạn kích thước byte tối đa 32KB
+    if (bytes.byteLength > 32768) return null;
+
+    const jsonStr = new TextDecoder().decode(bytes);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
       return null;
     }
 
-    const parsed: unknown = JSON.parse(jsonStr);
-
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+
+    // Chống Prototype Pollution qua duyệt key đối tượng, không gây false positive với văn bản thông thường
+    if (hasProhibitedKeys(parsed)) {
       return null;
     }
 
@@ -99,17 +122,20 @@ export function decodeShoppingSharePayload(encoded: string): ShoppingSharePayloa
       return null;
     }
 
-    // Kiểm tra members
+    // Kiểm tra members (không trùng lặp)
     if (!Array.isArray(record.members) || record.members.length === 0 || record.members.length > 20) {
       return null;
     }
+    const memberSet = new Set<string>();
     for (const m of record.members) {
       if (typeof m !== 'string' || m.trim().length === 0 || m.length > 50) {
         return null;
       }
+      if (memberSet.has(m)) return null;
+      memberSet.add(m);
     }
 
-    // Kiểm tra assignments
+    // Kiểm tra assignments (người được giao phải thuộc danh sách members)
     if (typeof record.assignments !== 'object' || record.assignments === null || Array.isArray(record.assignments)) {
       return null;
     }
@@ -117,6 +143,9 @@ export function decodeShoppingSharePayload(encoded: string): ShoppingSharePayloa
     if (assignEntries.length > 200) return null;
     for (const [key, val] of assignEntries) {
       if (typeof key !== 'string' || key.length > 100 || typeof val !== 'string' || val.length > 50) {
+        return null;
+      }
+      if (!memberSet.has(val)) {
         return null;
       }
     }
@@ -136,12 +165,23 @@ export function decodeShoppingSharePayload(encoded: string): ShoppingSharePayloa
       if (!Array.isArray(record.items) || record.items.length > 200) {
         return null;
       }
+      const itemIdSet = new Set<string>();
       for (const it of record.items) {
         if (typeof it !== 'object' || it === null) return null;
         const itRec = it as Record<string, unknown>;
         if (typeof itRec.ingredientId !== 'string' || itRec.ingredientId.length > 100) return null;
+        if (itemIdSet.has(itRec.ingredientId)) return null;
+        itemIdSet.add(itRec.ingredientId);
         if (typeof itRec.nameVi !== 'string' || itRec.nameVi.length > 100) return null;
-        if (itRec.quantityValue !== undefined && typeof itRec.quantityValue !== 'number') return null;
+        if (itRec.quantityValue !== undefined) {
+          if (
+            typeof itRec.quantityValue !== 'number' ||
+            !Number.isFinite(itRec.quantityValue) ||
+            itRec.quantityValue < 0
+          ) {
+            return null;
+          }
+        }
         if (itRec.quantityUnit !== undefined && typeof itRec.quantityUnit !== 'string') return null;
         if (itRec.unknownStock !== undefined && typeof itRec.unknownStock !== 'boolean') return null;
       }

@@ -1,7 +1,10 @@
 /**
  * @file fixtureAnnotations.ts
  * Bảng chú thích bước nấu (Sidecar Annotations) cho các công thức fixture dùng trong lập lịch nấu ăn (T09 schedule).
- * Đảm bảo đồng bộ 100% với danh mục công thức thực tế trong defaultCatalog.ts và có đầy đủ thông tin provenance kiểm duyệt.
+ * Đảm bảo đồng bộ 100% với danh mục công thức thực tế trong defaultCatalog.ts.
+ * LƯU Ý BẢO ĐẢM TRUNG THỰC:
+ * - Đây hoàn toàn là dữ liệu chú thích kỹ thuật tổng hợp cho mục đích kiểm thử (synthetic test fixtures).
+ * - Metadata kiểm duyệt ở đây chỉ ghi nhận quy trình test nội bộ của dev team, không xác nhận an toàn thực phẩm thực tế.
  */
 
 import type { StepSidecarAnnotation } from '../domain/schedule';
@@ -15,7 +18,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'raw',
       passiveMinutes: 0,
       evidenceRef: 'src-recipe-01',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
     'cook-egg': {
@@ -23,7 +26,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'cooked',
       passiveMinutes: 0,
       evidenceRef: 'src-recipe-01',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
     'cook-tomato-combine': {
@@ -31,7 +34,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'cooked',
       passiveMinutes: 0,
       evidenceRef: 'src-recipe-01',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
   },
@@ -43,7 +46,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'raw',
       passiveMinutes: 15,
       evidenceRef: 'src-recipe-02',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
     'simmer-soup': {
@@ -51,7 +54,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'cooked',
       passiveMinutes: 30,
       evidenceRef: 'src-recipe-02',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
   },
@@ -63,7 +66,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'raw',
       passiveMinutes: 0,
       evidenceRef: 'src-recipe-03',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
     'boil-soup': {
@@ -71,7 +74,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'cooked',
       passiveMinutes: 0,
       evidenceRef: 'src-recipe-03',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
   },
@@ -83,7 +86,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'neutral',
       passiveMinutes: 0,
       evidenceRef: 'src-recipe-04',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
     'brew-tea': {
@@ -91,7 +94,7 @@ export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnota
       handlingType: 'neutral',
       passiveMinutes: 5,
       evidenceRef: 'src-recipe-04',
-      reviewedBy: 'solar-chef-qa-team',
+      reviewedBy: 'fixture-test-dev',
       reviewedAt: '2026-09-24',
     },
   },

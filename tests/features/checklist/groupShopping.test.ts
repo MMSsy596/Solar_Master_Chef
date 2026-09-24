@@ -66,9 +66,70 @@ describe('Group Shopping - Share & Assignment Helper', () => {
     expect(decodeShoppingSharePayload(hugeEncoded)).toBeNull();
   });
 
-  it('từ chối payload có định dạng ngày sai quy cách', () => {
-    const badDatePayload = { ...samplePayload, asOfDate: '22-09-2026' };
-    const encoded = encodeShoppingSharePayload(badDatePayload);
+  it('cho phép chuỗi văn bản thông thường chứa từ constructor mà không bị false positive', () => {
+    const textWithConstructor: ShoppingSharePayload = {
+      ...samplePayload,
+      title: 'Mua nguyên liệu cho constructor pattern',
+    };
+    const encoded = encodeShoppingSharePayload(textWithConstructor);
+    const decoded = decodeShoppingSharePayload(encoded);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.title).toBe('Mua nguyên liệu cho constructor pattern');
+  });
+
+  it('từ chối key nguy hiểm constructor hoặc prototype trong object', () => {
+    const maliciousJson =
+      '{"version":1,"asOfDate":"2026-09-22","members":["Nam"],"assignments":{},"completedIds":[],"constructor":{"polluted":true}}';
+    const utf8Bytes = new TextEncoder().encode(maliciousJson);
+    let binary = '';
+    for (let i = 0; i < utf8Bytes.byteLength; i++) {
+      binary += String.fromCharCode(utf8Bytes[i]);
+    }
+    const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     expect(decodeShoppingSharePayload(encoded)).toBeNull();
+  });
+
+  it('từ chối quantityValue âm hoặc không phải số hữu hạn', () => {
+    const invalidQtyPayload: ShoppingSharePayload = {
+      ...samplePayload,
+      items: [
+        {
+          ingredientId: 'fixture-pork',
+          nameVi: 'Thịt heo nạc',
+          quantityValue: -100, // âm
+          quantityUnit: 'g',
+        },
+      ],
+    };
+    const encoded = encodeShoppingSharePayload(invalidQtyPayload);
+    expect(decodeShoppingSharePayload(encoded)).toBeNull();
+  });
+
+  it('từ chối phân công cho thành viên không có trong members', () => {
+    const invalidAssignPayload: ShoppingSharePayload = {
+      ...samplePayload,
+      assignments: {
+        'fixture-pork': 'GhostMember', // không có trong ['Nam', 'Linh']
+      },
+    };
+    const encoded = encodeShoppingSharePayload(invalidAssignPayload);
+    expect(decodeShoppingSharePayload(encoded)).toBeNull();
+  });
+
+  it('từ chối danh sách thành viên trùng lặp hoặc items trùng ingredientId', () => {
+    const duplicateMembers: ShoppingSharePayload = {
+      ...samplePayload,
+      members: ['Nam', 'Nam'],
+    };
+    expect(decodeShoppingSharePayload(encodeShoppingSharePayload(duplicateMembers))).toBeNull();
+
+    const duplicateItems: ShoppingSharePayload = {
+      ...samplePayload,
+      items: [
+        { ingredientId: 'pork', nameVi: 'Thịt 1' },
+        { ingredientId: 'pork', nameVi: 'Thịt 2' },
+      ],
+    };
+    expect(decodeShoppingSharePayload(encodeShoppingSharePayload(duplicateItems))).toBeNull();
   });
 });

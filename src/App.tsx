@@ -173,10 +173,26 @@ export function App() {
 
   const handleImportSession = async (text: string): Promise<{ ok: boolean; message?: string }> => {
     setSaveError(null);
+
+    const validateBeforeWrite = (envelope: { selections: MenuSelection[] }) => {
+      const eligible = getEligibleRecipes(catalog.recipes, currentExposure);
+      const eligibleSet = new Set(eligible.map(r => r.id));
+      const ineligible = envelope.selections.filter(s => !eligibleSet.has(s.recipeId));
+      if (ineligible.length > 0) {
+        return {
+          ok: false,
+          code: 'IMPORT_INVALID' as const,
+          message: `Bản sao lưu chứa món (${ineligible.map(s => s.recipeId).join(', ')}) không đủ điều kiện cho môi trường ${currentExposure}.`,
+        };
+      }
+      return { ok: true };
+    };
+
     let res = await repo.importJson(text, {
       catalogRevision,
       confirmReplace: false,
-      expectedRevision: sessionRevisionRef.current
+      expectedRevision: sessionRevisionRef.current,
+      validateBeforeWrite,
     });
     if (!res.ok && res.code === 'CONFIRMATION_REQUIRED') {
       const confirmed = window.confirm('Dữ liệu phiên hiện tại sẽ bị thay thế bởi bản sao lưu. Bạn có muốn tiếp tục?');
@@ -184,21 +200,12 @@ export function App() {
       res = await repo.importJson(text, {
         catalogRevision,
         confirmReplace: true,
-        expectedRevision: sessionRevisionRef.current
+        expectedRevision: sessionRevisionRef.current,
+        validateBeforeWrite,
       });
     }
     if (!res.ok) {
       const errMsg = `Không thể nhập tệp: ${res.message} (${res.code})`;
-      setSaveError(errMsg);
-      return { ok: false, message: errMsg };
-    }
-
-    // Gate: Check imported selections against current eligible recipes
-    const eligible = getEligibleRecipes(catalog.recipes, currentExposure);
-    const eligibleSet = new Set(eligible.map(r => r.id));
-    const ineligible = res.value.selections.filter(s => !eligibleSet.has(s.recipeId));
-    if (ineligible.length > 0) {
-      const errMsg = `Bản sao lưu chứa món (${ineligible.map(s => s.recipeId).join(', ')}) không đủ điều kiện cho môi trường ${currentExposure}.`;
       setSaveError(errMsg);
       return { ok: false, message: errMsg };
     }

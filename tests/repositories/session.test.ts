@@ -5,7 +5,7 @@ import {
 
 // Minimal transactional IDB double: staged writes become visible on tx completion, never on abort.
 // Real browser quota, private mode and eviction still require independent browser QA.
-class MemoryIndexedDb {
+export class MemoryIndexedDb {
   stored: unknown = undefined;
   writes = 0;
   failOpen = false;

@@ -31,6 +31,18 @@ export interface SessionRepositoryOptions {
   maxImportBytes?: number;
 }
 
+export type PreWriteValidationResult =
+  | SessionResult<void>
+  | { ok: boolean; code?: SessionErrorCode; message?: string }
+  | boolean;
+
+export interface ImportSessionSettings {
+  catalogRevision: string;
+  confirmReplace?: boolean;
+  expectedRevision?: number | null;
+  validateBeforeWrite?: (envelope: SessionEnvelope) => PreWriteValidationResult;
+}
+
 const FORMAT = 'solar-master-chef-session';
 const DB_NAME = 'solar-master-chef-session';
 const STORE_NAME = 'sessions';
@@ -127,6 +139,20 @@ function parseEnvelope(input: unknown): SessionResult<SessionEnvelope> {
   if (!draft.ok) return draft;
   return pass({ format: FORMAT, schemaVersion: 1, revision: input.revision,
     savedAt: input.savedAt, ...draft.value });
+}
+
+export function parseSessionEnvelopeJson(
+  json: string,
+  maxImportBytes: number = DEFAULT_MAX_BYTES
+): SessionResult<SessionEnvelope> {
+  if (typeof json !== 'string' || !Number.isSafeInteger(maxImportBytes) || maxImportBytes <= 0)
+    return fail('IMPORT_INVALID', 'Invalid JSON backup or import size limit');
+  if (new TextEncoder().encode(json).byteLength > maxImportBytes)
+    return fail('IMPORT_TOO_LARGE', `Backup exceeds ${maxImportBytes} bytes; nothing was written`);
+  let input: unknown;
+  try { input = JSON.parse(json); }
+  catch { return fail('IMPORT_INVALID', 'Backup is not valid JSON'); }
+  return parseEnvelope(input);
 }
 
 function storageError(input: unknown): SessionResult<SessionEnvelope | null> {
@@ -290,22 +316,22 @@ export function createSessionRepository(options: SessionRepositoryOptions = {}) 
       if (current.value === null) return fail('NOT_FOUND', 'No saved session is available for export');
       return pass(JSON.stringify(current.value, null, 2));
     },
-    async importJson(json: string, settings: {
-      catalogRevision: string; confirmReplace?: boolean; expectedRevision?: number | null;
-    }): Promise<SessionResult<SessionEnvelope>> {
-      if (typeof json !== 'string' || !Number.isSafeInteger(maxImportBytes) || maxImportBytes <= 0)
-        return fail('IMPORT_INVALID', 'Invalid JSON backup or import size limit');
-      if (new TextEncoder().encode(json).byteLength > maxImportBytes)
-        return fail('IMPORT_TOO_LARGE', `Backup exceeds ${maxImportBytes} bytes; nothing was written`);
-      let input: unknown;
-      try { input = JSON.parse(json); }
-      catch { return fail('IMPORT_INVALID', 'Backup is not valid JSON'); }
-      const parsed = parseEnvelope(input);
+    async importJson(json: string, settings: ImportSessionSettings): Promise<SessionResult<SessionEnvelope>> {
+      const parsed = parseSessionEnvelopeJson(json, maxImportBytes);
       if (!parsed.ok) return parsed;
       if (!settings || !catalogValid(settings.catalogRevision))
         return fail('IMPORT_INVALID', 'A current catalog revision is required before import');
       if (parsed.value.catalogRevision !== settings.catalogRevision)
         return fail('CATALOG_MISMATCH', 'Backup catalog revision differs; reevaluate before confirming a menu');
+      if (settings.validateBeforeWrite) {
+        const check = settings.validateBeforeWrite(parsed.value);
+        if (typeof check === 'boolean') {
+          if (!check) return fail('IMPORT_INVALID', 'Session pre-write validation failed');
+        } else if (!check.ok) {
+          const code = ('code' in check && check.code) ? check.code : 'IMPORT_INVALID';
+          return fail(code, check.message || 'Session pre-write validation failed');
+        }
+      }
       return write({
         catalogRevision: parsed.value.catalogRevision,
         selections: parsed.value.selections,
