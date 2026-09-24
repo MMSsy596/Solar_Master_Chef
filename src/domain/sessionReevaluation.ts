@@ -100,13 +100,26 @@ export function reevaluateSessionAgainstCatalog(options: {
     };
   }
 
+  if (!asOfDate) {
+    const message = 'Thiếu ngày tham chiếu để rà soát phiên làm việc.';
+    return {
+      ok: false,
+      canMigrate: false,
+      ineligibleSelections: [],
+      adjustedSelections,
+      allocation: null,
+      allocationErrors: [message],
+      warnings: [...warnings, message],
+    };
+  }
+
   // Thử tính toán phân bổ kho từ snapshot kho gốc
   const allocRes = allocateMenu({
     catalog,
     selections: adjustedSelections,
     inventorySnapshot,
     snapshotId: 'reeval-snapshot',
-    asOfDate: asOfDate || '2026-09-24',
+    asOfDate,
   });
 
   if (!allocRes.ok) {
