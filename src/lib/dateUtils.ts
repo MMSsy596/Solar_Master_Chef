@@ -74,24 +74,63 @@ export function localDateTimeToUtc(
   timeStr: string,
   timeZone = 'Asia/Ho_Chi_Minh'
 ): string {
-  const [yearStr, monthStr, dayStr] = dateStr.split('-');
-  const [hoursStr = '0', minutesStr = '0', secondsStr = '0'] = timeStr.split(':');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    throw new RangeError('dateStr must use YYYY-MM-DD');
+  }
+  if (!/^\d{2}:\d{2}(?::\d{2})?$/.test(timeStr)) {
+    throw new RangeError('timeStr must use HH:mm or HH:mm:ss');
+  }
 
-  const year = parseInt(yearStr || '2026', 10);
-  const month = parseInt(monthStr || '1', 10);
-  const day = parseInt(dayStr || '1', 10);
-  const hours = parseInt(hoursStr, 10);
-  const minutes = parseInt(minutesStr, 10);
-  const seconds = parseInt(secondsStr, 10);
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const [hours, minutes, seconds = 0] = timeStr.split(':').map(Number);
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    throw new RangeError('dateStr is not a valid calendar date');
+  }
+
+  const calendarCheck = new Date(Date.UTC(year, month - 1, day));
+  if (
+    calendarCheck.getUTCFullYear() !== year ||
+    calendarCheck.getUTCMonth() !== month - 1 ||
+    calendarCheck.getUTCDate() !== day
+  ) {
+    throw new RangeError('dateStr is not a valid calendar date');
+  }
+
+  if (
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    !Number.isInteger(seconds) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59 ||
+    seconds < 0 ||
+    seconds > 59
+  ) {
+    throw new RangeError('timeStr is not a valid local time');
+  }
+
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone }).format(calendarCheck);
+  } catch {
+    throw new RangeError(`Invalid IANA time zone: ${timeZone}`);
+  }
 
   // Mốc thời gian nếu coi giờ địa phương là UTC
   const naiveUtcMs = Date.UTC(year, month - 1, day, hours, minutes, seconds);
 
-  // Ước lượng mốc thời gian thực để tính độ lệch múi giờ
+  // Ước lượng và tinh chỉnh offset tại chính thời điểm đang chuyển đổi.
   const initialDate = new Date(naiveUtcMs);
   const initialOffset = getTimezoneOffsetMinutes(initialDate, timeZone);
-
-  // Tinh chỉnh độ lệch tại thời điểm tính toán
   const adjustedUtcMs = naiveUtcMs - (initialOffset * 60000);
   const refinedOffset = getTimezoneOffsetMinutes(new Date(adjustedUtcMs), timeZone);
   const finalUtcMs = naiveUtcMs - (refinedOffset * 60000);
