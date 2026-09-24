@@ -21,4 +21,11 @@ describe('dateUtils - Timezone & Local Date Handling', () => {
     // Cùng thời điểm đó nhưng lấy theo UTC (toISOString) sẽ là 2026-09-23
     expect(lateUtcDate.toISOString().split('T')[0]).toBe('2026-09-23');
   });
+
+  it('từ chối ngày, giờ hoặc múi giờ không hợp lệ thay vì dùng fallback hard-code', () => {
+    expect(() => localDateTimeToUtc('', '10:00:00', 'Asia/Ho_Chi_Minh')).toThrow(RangeError);
+    expect(() => localDateTimeToUtc('2026-02-30', '10:00:00', 'Asia/Ho_Chi_Minh')).toThrow(RangeError);
+    expect(() => localDateTimeToUtc('2026-09-24', '25:00:00', 'Asia/Ho_Chi_Minh')).toThrow(RangeError);
+    expect(() => localDateTimeToUtc('2026-09-24', '10:00:00', 'Invalid/Zone')).toThrow(RangeError);
+  });
 });
