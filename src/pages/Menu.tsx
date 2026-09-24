@@ -14,7 +14,6 @@ import { scaleRecipe } from '../domain/scale';
 import { getEligibleRecipes } from '../domain/recipeEligibility';
 import { convertQuantity } from '../domain/units';
 import { aggregateShopping, type PurchasePlan } from '../domain/shopping';
-import { createSessionRepository, type SessionDraft } from '../repositories/session';
 
 export interface MenuPageProps {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'>;
@@ -25,7 +24,14 @@ export interface MenuPageProps {
   setSelections: React.Dispatch<React.SetStateAction<MenuSelection[]>>;
   asOfDate: string;
   setAsOfDate: React.Dispatch<React.SetStateAction<string>>;
+  needsReevaluation?: boolean;
+  onResolveReevaluation?: () => void;
   onNavigateToChecklist?: (allocation: AllocationResult, plan?: PurchasePlan) => void;
+  onSaveSession?: () => void;
+  onExportSession?: () => void;
+  onImportSession?: (text: string) => void;
+  storageMessage?: string;
+  storageError?: string;
 }
 
 // Mint schema-compliant lowercase hyphenated ID
@@ -43,22 +49,25 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   setSelections,
   asOfDate,
   setAsOfDate,
+  needsReevaluation = false,
+  onResolveReevaluation,
   onNavigateToChecklist,
+  onSaveSession,
+  onExportSession,
+  onImportSession,
+  storageMessage = '',
+  storageError = '',
 }) => {
   const dateInputId = useId();
-  const repo = React.useMemo(() => createSessionRepository(), []);
   
   const eligibleRecipes = React.useMemo(() => getEligibleRecipes(catalog.recipes), [catalog]);
 
   // Form State handled by props
   const [runtimeSnapshotId, setRuntimeSnapshotId] = useState<string>(() => mintId('snapshot'));
 
-  // Concurrency & Storage state
+  // Concurrency state
   const [inputGeneration, setInputGeneration] = useState<number>(0);
   const [savedInputGeneration, setSavedInputGeneration] = useState<number | null>(null);
-  const [storedRevision, setStoredRevision] = useState<number | null>(null);
-  const [storageMessage, setStorageMessage] = useState<string>('');
-  const [storageError, setStorageError] = useState<string>('');
   const [acknowledged, setAcknowledged] = useState<boolean>(false);
 
   // Allocation & Shopping
@@ -131,42 +140,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
 
   // Handle Session Storage Save
-  const handleSaveSession = async () => {
-    setStorageError('');
-    setStorageMessage('Đang lưu...');
-    const draft: SessionDraft = {
-      catalogRevision,
-      selections,
-      inventorySnapshot: lots,
-    };
-    const curGen = inputGeneration;
-    const res = await repo.save(draft, { expectedRevision: storedRevision });
-    if (!res.ok) {
-      setStorageError(`Lỗi khi lưu phiên: ${res.message} (${res.code})`);
-      setStorageMessage('');
-      return;
-    }
-    setStoredRevision(res.value.revision);
-    setSavedInputGeneration(curGen);
-    setStorageMessage(`Đã lưu thành công bản #${res.value.revision} lúc ${new Date(res.value.savedAt).toLocaleTimeString()}`);
+  const handleSaveSession = () => {
+    if (onSaveSession) onSaveSession();
+    setSavedInputGeneration(inputGeneration);
   };
 
   // Handle Session Export
-  const handleExportJson = async () => {
-    setStorageError('');
-    const res = await repo.exportJson();
-    if (!res.ok) {
-      setStorageError(`Không thể xuất file: ${res.message} (${res.code})`);
-      return;
-    }
-    const blob = new Blob([res.value], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `solar-master-chef-session-rev${storedRevision ?? 1}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setStorageMessage('Đã xuất tệp sao lưu JSON.');
+  const handleExportJson = () => {
+    if (onExportSession) onExportSession();
   };
 
   // Handle Session Import
@@ -174,26 +155,13 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    setStorageError('');
-    // First try with confirmReplace: false
-    let res = await repo.importJson(text, { catalogRevision, confirmReplace: false, expectedRevision: storedRevision });
-    if (!res.ok && res.code === 'CONFIRMATION_REQUIRED') {
-      const confirmed = window.confirm('Dữ liệu phiên hiện tại sẽ bị thay thế bởi bản sao lưu. Bạn có muốn tiếp tục?');
-      if (!confirmed) return;
-      res = await repo.importJson(text, { catalogRevision, confirmReplace: true, expectedRevision: storedRevision });
-    }
-    if (!res.ok) {
-      setStorageError(`Không thể nhập tệp: ${res.message} (${res.code})`);
-      return;
-    }
-    setLots(res.value.inventorySnapshot);
-    setSelections(res.value.selections);
-    setStoredRevision(res.value.revision);
+    if (onImportSession) onImportSession(text);
+    
+    // Reset state after import assuming success (parent updates props)
     setRuntimeSnapshotId(mintId('snapshot'));
     setAsOfDate('');
     touch();
     setSavedInputGeneration(inputGeneration + 1);
-    setStorageMessage(`Đã khôi phục thành công phiên bản #${res.value.revision}`);
   };
 
   // Pantry Management
@@ -812,13 +780,23 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 🛒 Tổng hợp mua sắm
               </h2>
               {allocation && onNavigateToChecklist && (
-                <button
-                  type="button"
-                  onClick={() => onNavigateToChecklist(allocation, purchasePlan ?? undefined)}
-                  className="btn btn-secondary text-sm py-1.5 shadow-sm flex items-center gap-1"
-                >
-                  Checklist Mua <CheckCircle2 size={16}/>
-                </button>
+                needsReevaluation ? (
+                  <button
+                    type="button"
+                    onClick={() => onResolveReevaluation?.()}
+                    className="btn bg-orange-600 hover:bg-orange-700 text-white text-sm py-1.5 shadow-sm flex items-center gap-1"
+                  >
+                    Rà soát xong (Dữ liệu thay đổi)
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToChecklist(allocation, purchasePlan ?? undefined)}
+                    className="btn btn-secondary text-sm py-1.5 shadow-sm flex items-center gap-1"
+                  >
+                    Checklist Mua <CheckCircle2 size={16}/>
+                  </button>
+                )
               )}
             </div>
 

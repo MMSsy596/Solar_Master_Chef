@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
 import { cn } from './lib/utils';
-import { defaultCatalogBundle } from './data/defaultCatalog';
+import { defaultCatalogBundle, defaultCatalogRevision } from './data/defaultCatalog';
 import type { AllocationResult, InventoryLot, MenuSelection } from './domain/types';
 import type { PurchasePlan } from './domain/shopping';
 import { MenuPage } from './pages/Menu';
@@ -24,39 +24,108 @@ export function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'recommend' | 'checklist' | 'wiki'>('home');
 
   const catalog = defaultCatalogBundle;
-  const catalogRevision = React.useMemo(() => `rev-${catalog.recipes.length}-${catalog.ingredients.length}`, [catalog]);
+  const catalogRevision = defaultCatalogRevision;
   const repo = React.useMemo(() => createSessionRepository(), []);
 
   const [isInitializing, setIsInitializing] = useState(true);
   const [inventorySnapshot, setInventorySnapshot] = useState<InventoryLot[]>([]);
   const [selections, setSelections] = useState<MenuSelection[]>([]);
   const [asOfDate, setAsOfDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [sessionRevision, setSessionRevision] = useState<number | null>(null);
+  const [needsReevaluation, setNeedsReevaluation] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const [saveMessage, setSaveMessage] = useState<string>('');
+
+  const fetchSession = async () => {
+    const result = await repo.load(catalogRevision);
+    if (result.ok && result.value.session) {
+      setInventorySnapshot(result.value.session.inventorySnapshot);
+      setSelections(result.value.session.selections);
+      setSessionRevision(result.value.session.revision);
+      setNeedsReevaluation(result.value.needsReevaluation);
+    } else {
+      // Phase 3: Do not seed fixture data on production. For now, empty arrays.
+      setInventorySnapshot([]);
+      setSelections([]);
+      setSessionRevision(null);
+    }
+    setIsInitializing(false);
+  };
 
   useEffect(() => {
-    async function loadData() {
-      const result = await repo.load(catalogRevision);
-      if (result.ok && result.value.session) {
-        setInventorySnapshot(result.value.session.inventorySnapshot);
-        setSelections(result.value.session.selections);
-      } else {
-        setInventorySnapshot([
-          { schemaVersion: 1, id: 'lot-default-egg', ingredientId: 'egg-chicken-raw', form: 'raw-whole-in-shell-size-unspecified', stock: { kind: 'known', quantity: { value: 6, unit: 'piece' } }, safetyStatus: 'safe' },
-          { schemaVersion: 1, id: 'lot-default-tomato', ingredientId: 'tomato-fresh-raw', form: 'raw-fresh-whole', stock: { kind: 'known', quantity: { value: 500, unit: 'g' } }, safetyStatus: 'safe' },
-          { schemaVersion: 1, id: 'lot-default-rice', ingredientId: 'rice-regular-dry', form: 'dry-milled-grain', stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } }, safetyStatus: 'safe' },
-        ]);
-        setSelections([
-          { schemaVersion: 1, selectionId: 'sel-default-dish', recipeId: 'fixture-egg-tomato', servings: 4 },
-        ]);
-      }
-      setIsInitializing(false);
-    }
-    loadData();
+    fetchSession();
   }, [repo, catalogRevision]);
+
+  const handleExplicitSave = async () => {
+    setSaveError(null);
+    setSaveMessage('Đang lưu...');
+    const res = await repo.save(
+      { catalogRevision, inventorySnapshot, selections },
+      { expectedRevision: sessionRevision }
+    );
+    if (res.ok) {
+      setSessionRevision(res.value.revision);
+      setSaveMessage(`Đã lưu thành công bản #${res.value.revision} lúc ${new Date(res.value.savedAt).toLocaleTimeString()}`);
+    } else {
+      setSaveError(`Lỗi khi lưu phiên: ${res.message} (${res.code})`);
+      setSaveMessage('');
+    }
+  };
+
+  const handleExportSession = async () => {
+    setSaveError(null);
+    const res = await repo.exportJson();
+    if (!res.ok) {
+      setSaveError(`Không thể xuất file: ${res.message} (${res.code})`);
+      return;
+    }
+    const blob = new Blob([res.value], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `solar-master-chef-session-rev${sessionRevision ?? 1}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setSaveMessage('Đã xuất tệp sao lưu JSON.');
+  };
+
+  const handleImportSession = async (text: string) => {
+    setSaveError(null);
+    let res = await repo.importJson(text, { catalogRevision, confirmReplace: false, expectedRevision: sessionRevision });
+    if (!res.ok && res.code === 'CONFIRMATION_REQUIRED') {
+      const confirmed = window.confirm('Dữ liệu phiên hiện tại sẽ bị thay thế bởi bản sao lưu. Bạn có muốn tiếp tục?');
+      if (!confirmed) return;
+      res = await repo.importJson(text, { catalogRevision, confirmReplace: true, expectedRevision: sessionRevision });
+    }
+    if (!res.ok) {
+      setSaveError(`Không thể nhập tệp: ${res.message} (${res.code})`);
+      return;
+    }
+    setInventorySnapshot(res.value.inventorySnapshot);
+    setSelections(res.value.selections);
+    setSessionRevision(res.value.revision);
+    setNeedsReevaluation(false); // Reset reevaluation on successful import of matching catalog
+    setSaveMessage(`Đã khôi phục thành công phiên bản #${res.value.revision}`);
+  };
 
   useEffect(() => {
     if (isInitializing) return;
-    repo.save({ catalogRevision, inventorySnapshot, selections }).catch(e => console.error('Failed to save session', e));
-  }, [inventorySnapshot, selections, catalogRevision, repo, isInitializing]);
+    if (needsReevaluation) return; // Do not overwrite under a different catalog revision until user reevaluates
+    
+    repo.save(
+      { catalogRevision, inventorySnapshot, selections },
+      { expectedRevision: sessionRevision }
+    ).then(res => {
+      if (res.ok) {
+        setSessionRevision(res.value.revision);
+        setSaveError(null);
+      } else {
+        setSaveError(res.message);
+      }
+    }).catch(e => setSaveError('Lỗi hệ thống khi lưu'));
+  }, [inventorySnapshot, selections, catalogRevision, repo, isInitializing, sessionRevision, needsReevaluation]);
+  
   const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
   const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
 
@@ -151,6 +220,13 @@ export function App() {
                 setSelections={setSelections}
                 asOfDate={asOfDate}
                 setAsOfDate={setAsOfDate}
+                needsReevaluation={needsReevaluation}
+                onResolveReevaluation={() => setNeedsReevaluation(false)}
+                onSaveSession={handleExplicitSave}
+                onExportSession={handleExportSession}
+                onImportSession={handleImportSession}
+                storageError={saveError || ''}
+                storageMessage={saveMessage}
                 onNavigateToChecklist={(alloc, plan) => {
                   setCurrentAllocation(alloc);
                   if (plan) setCurrentPurchasePlan(plan);
