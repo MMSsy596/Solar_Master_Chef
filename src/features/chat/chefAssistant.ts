@@ -91,7 +91,8 @@ const KEYWORD_INGREDIENT_MAP: Array<{ keywords: string[]; ingredientIds: string[
  */
 export function parseChefChat(
   rawQuery: string,
-  catalog: Pick<ContractBundle, 'ingredients' | 'recipes'>
+  catalog: Pick<ContractBundle, 'ingredients' | 'recipes'>,
+  options?: { includeDrafts?: boolean }
 ): ChefChatResponse {
   const query = rawQuery.toLowerCase();
 
@@ -134,7 +135,7 @@ export function parseChefChat(
   }
 
   // 5. Tìm kiếm và nhóm công thức theo cấu trúc mâm cơm
-  const recipes = getEligibleRecipes(catalog.recipes);
+  const recipes = getEligibleRecipes(catalog.recipes, options);
 
   // Lọc các món có chứa nguyên liệu khớp (nếu có nguyên liệu được nhắc)
   let candidateRecipes = recipes;

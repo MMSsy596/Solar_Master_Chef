@@ -76,7 +76,7 @@ export interface Recipe {
   requiredEquipment: string[];
   ingredients: RecipeIngredient[];
   steps: CookingStep[];
-  nutrition: { status: 'unknown' | 'partial' | 'complete'; sourceIds?: string[] };
+  nutrition: { status: 'unknown' | 'partial' | 'complete'; sourceIds?: string[]; kcalPerServing?: number };
   reviewedBy: string | null;
   reviewedAt: string | null;
   safetyReview: SafetyReview | null;

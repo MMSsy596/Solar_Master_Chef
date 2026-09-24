@@ -293,6 +293,7 @@ describe('T07 - recommendRecipes synthetic engine', () => {
     const lowDish = structuredClone(recipe) as Recipe;
     lowDish.id = 'dish-low-cal';
     lowDish.baseServings = 4;
+    lowDish.nutrition = { status: 'complete', kcalPerServing: 300, sourceIds: ['fixture-source'] };
     lowDish.ingredients = [
       { ingredientId: tomatoIng.id, quantity: { value: 300, unit: 'g' }, role: 'main', required: true, scaling: 'linear' },
     ];
@@ -300,6 +301,7 @@ describe('T07 - recommendRecipes synthetic engine', () => {
     const highDish = structuredClone(recipe) as Recipe;
     highDish.id = 'dish-high-cal';
     highDish.baseServings = 4;
+    highDish.nutrition = { status: 'complete', kcalPerServing: 800, sourceIds: ['fixture-source'] };
     highDish.ingredients = [
       { ingredientId: 'fixture-pork', quantity: { value: 1600, unit: 'g' }, role: 'main', required: true, scaling: 'linear' },
     ];
@@ -322,6 +324,7 @@ describe('T07 - recommendRecipes synthetic engine', () => {
     // Lọc calo thấp (<= 400 kcal)
     input.calorieLevel = 'low';
     const resLow = recommendRecipes(input);
+    if (!resLow.ok) console.error('resLow errors:', resLow.errors);
     expect(resLow.ok).toBe(true);
 
 

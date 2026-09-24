@@ -120,7 +120,7 @@
         "ingredients": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RecipeIngredient" } },
         "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Step" } },
         "nutrition": { "type": "object", "additionalProperties": false, "required": ["status"],
-          "properties": { "status": { "enum": ["unknown", "partial", "complete"] }, "sourceIds": { "$ref": "#/$defs/Ids" } } },
+          "properties": { "status": { "enum": ["unknown", "partial", "complete"] }, "sourceIds": { "$ref": "#/$defs/Ids" }, "kcalPerServing": { "type": "number", "minimum": 0 } } },
         "reviewedBy": { "type": ["string", "null"] },
         "reviewedAt": { "anyOf": [{ "$ref": "#/$defs/Date" }, { "type": "null" }] },
         "safetyReview": { "anyOf": [{ "$ref": "#/$defs/SafetyReview" }, { "type": "null" }] },
