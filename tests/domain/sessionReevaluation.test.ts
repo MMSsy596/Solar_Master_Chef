@@ -1,33 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { reevaluateSessionAgainstCatalog } from '../../src/domain/sessionReevaluation';
-import { defaultCatalogBundle } from '../../src/data/defaultCatalog';
-import type { MenuSelection, InventoryLot } from '../../src/domain/types';
+import { ingredient, lot, recipe, source } from '../fixtures/contract';
+import type { Ingredient, InventoryLot, MenuSelection, Recipe, Source } from '../../src/domain/types';
+
+const fixtureIngredient = structuredClone(ingredient) as Ingredient;
+const fixtureRecipe = structuredClone(recipe) as Recipe;
+const fixtureSource = structuredClone(source) as Source;
+
+const catalog = {
+  ingredients: [fixtureIngredient],
+  recipes: [fixtureRecipe],
+  sources: [fixtureSource],
+};
+
+const inventorySnapshot: InventoryLot[] = [structuredClone(lot) as InventoryLot];
 
 describe('T10 - sessionReevaluation domain logic', () => {
-  const catalog = defaultCatalogBundle;
-
-  const inventorySnapshot: InventoryLot[] = [
-    {
-      schemaVersion: 1,
-      id: 'lot-egg',
-      ingredientId: 'egg-chicken-raw',
-      form: 'raw-whole-in-shell-size-unspecified',
-      stock: { kind: 'known', quantity: { value: 10, unit: 'piece' } },
-      safetyStatus: 'safe',
-    },
-    {
-      schemaVersion: 1,
-      id: 'lot-tomato',
-      ingredientId: 'tomato-fresh-raw',
-      form: 'fresh-whole-raw-variety-unspecified',
-      stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } },
-      safetyStatus: 'safe',
-    },
-  ];
-
-  it('từ chối di trú trong môi trường public nếu phiên chứa món fixture hoặc draft', () => {
+  it('từ chối di trú trong môi trường public nếu phiên chứa món fixture', () => {
     const selections: MenuSelection[] = [
-      { schemaVersion: 1, selectionId: 'sel-1', recipeId: 'fixture-egg-tomato', servings: 4 },
+      { schemaVersion: 1, selectionId: 'sel-1', recipeId: fixtureRecipe.id, servings: 4 },
     ];
 
     const result = reevaluateSessionAgainstCatalog({
@@ -40,13 +31,13 @@ describe('T10 - sessionReevaluation domain logic', () => {
 
     expect(result.ok).toBe(false);
     expect(result.canMigrate).toBe(false);
-    expect(result.ineligibleSelections.length).toBe(1);
+    expect(result.ineligibleSelections).toHaveLength(1);
     expect(result.ineligibleSelections[0].reason).toBe('INELIGIBLE_FOR_EXPOSURE');
   });
 
   it('cho phép di trú món fixture trong môi trường QA', () => {
     const selections: MenuSelection[] = [
-      { schemaVersion: 1, selectionId: 'sel-1', recipeId: 'fixture-egg-tomato', servings: 4 },
+      { schemaVersion: 1, selectionId: 'sel-1', recipeId: fixtureRecipe.id, servings: 4 },
     ];
 
     const result = reevaluateSessionAgainstCatalog({
@@ -79,10 +70,9 @@ describe('T10 - sessionReevaluation domain logic', () => {
     expect(result.ineligibleSelections[0].reason).toBe('NOT_FOUND');
   });
 
-  it('điều chỉnh servings nằm ngoài khoảng [minServings, maxServings] và đưa ra cảnh báo', () => {
-    // fixture-egg-tomato có minServings: 2, maxServings: 8
+  it('điều chỉnh servings nằm ngoài khoảng công thức và đưa ra cảnh báo', () => {
     const selections: MenuSelection[] = [
-      { schemaVersion: 1, selectionId: 'sel-1', recipeId: 'fixture-egg-tomato', servings: 10 },
+      { schemaVersion: 1, selectionId: 'sel-1', recipeId: fixtureRecipe.id, servings: 10 },
     ];
 
     const result = reevaluateSessionAgainstCatalog({
@@ -94,7 +84,25 @@ describe('T10 - sessionReevaluation domain logic', () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.adjustedSelections[0].servings).toBe(8); // clamped to maxServings = 8
+    expect(result.adjustedSelections[0].servings).toBe(fixtureRecipe.maxServings);
     expect(result.warnings.some(w => w.includes('Số suất'))).toBe(true);
+  });
+
+  it('fail-closed khi thiếu ngày tham chiếu thay vì dùng ngày hard-code', () => {
+    const selections: MenuSelection[] = [
+      { schemaVersion: 1, selectionId: 'sel-1', recipeId: fixtureRecipe.id, servings: 4 },
+    ];
+
+    const result = reevaluateSessionAgainstCatalog({
+      catalog,
+      selections,
+      inventorySnapshot,
+      asOfDate: '',
+      exposure: 'qa',
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.canMigrate).toBe(false);
+    expect(result.allocationErrors).toContainEqual(expect.stringContaining('Thiếu ngày tham chiếu'));
   });
 });
