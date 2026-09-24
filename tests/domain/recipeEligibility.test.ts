@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { getEligibleRecipes } from '../../src/domain/recipeEligibility';
-import { defaultCatalogBundle } from '../../src/data/defaultCatalog';
+import { recipe } from '../fixtures/contract';
 import type { Recipe } from '../../src/domain/types';
 
 describe('Domain: recipeEligibility', () => {
-  const baseRecipe = defaultCatalogBundle.recipes[0];
+  const baseRecipe = structuredClone(recipe) as Recipe;
   const dummyRecipes: Recipe[] = [
     {
       ...baseRecipe,
