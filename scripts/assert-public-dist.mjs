@@ -1,7 +1,9 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath, URL } from 'node:url';
 
-const DIST_DIR = new URL('../dist/', import.meta.url);
+const DIST_DIR = fileURLToPath(new URL('../dist/', import.meta.url));
 const TEXT_EXTENSIONS = new Set(['.html', '.js', '.css', '.json', '.map', '.txt']);
 
 const forbiddenSentinels = [
@@ -35,7 +37,7 @@ async function walk(directory) {
   return files;
 }
 
-const distPath = DIST_DIR.pathname;
+const distPath = DIST_DIR;
 const files = await walk(distPath);
 const hits = [];
 
@@ -49,11 +51,11 @@ for (const file of files) {
 }
 
 if (hits.length > 0) {
-  console.error('Public dist leakage audit failed. Synthetic/HOLD sentinels found:');
+  process.stderr.write('Public dist leakage audit failed. Synthetic/HOLD sentinels found:\n');
   for (const hit of hits) {
-    console.error(`- ${hit.file}: ${hit.sentinel}`);
+    process.stderr.write(`- ${hit.file}: ${hit.sentinel}\n`);
   }
   process.exit(1);
 }
 
-console.log(`Public dist leakage audit passed: scanned ${files.length} text artifact(s), no forbidden synthetic/HOLD sentinels found.`);
+process.stdout.write(`Public dist leakage audit passed: scanned ${files.length} text artifact(s), no forbidden synthetic/HOLD sentinels found.\n`);
