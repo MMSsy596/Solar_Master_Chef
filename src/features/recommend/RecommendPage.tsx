@@ -67,7 +67,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
           💡 Gợi ý món ăn thông minh
         </h1>
         <p className="mt-1 text-muted-foreground text-sm">
-          Đề xuất món dựa trên nguyên liệu sẵn có trong kho, khẩu phần, nhu cầu calo và tự động loại trừ rủi ro dị ứng.
+          Đề xuất món dựa trên nguyên liệu sẵn có trong kho, khẩu phần và nhu cầu calo.
         </p>
       </header>
 

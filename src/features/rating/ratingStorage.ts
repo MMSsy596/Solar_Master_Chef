@@ -35,5 +35,6 @@ export function saveRecipeRating(rating: PersonalRating): void {
     localStorage.setItem(`${STORAGE_KEY_PREFIX}${rating.recipeId}`, JSON.stringify(updated));
   } catch (error) {
     console.error('Lỗi khi lưu đánh giá vào storage:', error);
+    throw new Error('Không thể lưu đánh giá. Bộ nhớ có thể đã đầy.');
   }
 }

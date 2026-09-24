@@ -5,6 +5,7 @@
  */
 
 import type { ContractBundle, Recipe, Ingredient } from '../../domain/types';
+import { getEligibleRecipes } from '../../domain/recipeEligibility';
 
 export interface ChefChatResponse {
   detectedIngredients: Ingredient[];
@@ -133,7 +134,7 @@ export function parseChefChat(
   }
 
   // 5. Tìm kiếm và nhóm công thức theo cấu trúc mâm cơm
-  const recipes = catalog.recipes;
+  const recipes = getEligibleRecipes(catalog.recipes);
 
   // Lọc các món có chứa nguyên liệu khớp (nếu có nguyên liệu được nhắc)
   let candidateRecipes = recipes;

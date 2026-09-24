@@ -44,11 +44,16 @@ export const RatingComponent: React.FC<RatingComponentProps> = ({ recipeId, reci
       createdAt: new Date().toISOString(),
     };
 
-    saveRecipeRating(newRating);
-    setHistory(getRecipeRatings(recipeId));
-    setMessage('Đã lưu đánh giá thành công vào bộ nhớ cá nhân!');
-    setErrorMessage('');
-    setNotes('');
+    try {
+      saveRecipeRating(newRating);
+      setHistory(getRecipeRatings(recipeId));
+      setMessage('Đã lưu đánh giá thành công vào bộ nhớ cá nhân!');
+      setErrorMessage('');
+      setNotes('');
+    } catch (e) {
+      setErrorMessage(e instanceof Error ? e.message : 'Có lỗi xảy ra khi lưu đánh giá.');
+      setMessage('');
+    }
   };
 
   return (

@@ -4,10 +4,17 @@ import { App } from '../src/App';
 import React from 'react';
 
 vi.mock('framer-motion', async () => {
-  const actual = await vi.importActual('framer-motion') as any;
-  const createMockComponent = (tag: string) => ({ children, layoutId, initial, animate, exit, transition, ...props }: any) => React.createElement(tag, props, children);
+  const actual = await vi.importActual('framer-motion');
+  const createMockComponent = (tag: string) => {
+    return function MockComponent(props: React.PropsWithChildren<Record<string, unknown>>) {
+      // Exclude framer-motion props
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { layoutId, initial, animate, exit, transition, ...rest } = props;
+      return React.createElement(tag, rest, props.children);
+    }
+  };
   return {
-    ...actual,
+    ...(actual as object),
     motion: {
       div: createMockComponent('div'),
       section: createMockComponent('section'),
@@ -18,7 +25,7 @@ vi.mock('framer-motion', async () => {
       h2: createMockComponent('h2'),
       h3: createMockComponent('h3'),
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   };
 });
 

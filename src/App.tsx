@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
 import { cn } from './lib/utils';
@@ -10,6 +10,7 @@ import { RecommendPage } from './features/recommend/RecommendPage';
 import { ChecklistPage } from './features/checklist/ChecklistPage';
 import { WikiPage } from './features/wiki/WikiPage';
 import { ChefChatAssistant } from './features/chat/ChefChatAssistant';
+import { createSessionRepository } from './repositories/session';
 import './style.css';
 
 const pageTransition = {
@@ -23,71 +24,39 @@ export function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'recommend' | 'checklist' | 'wiki'>('home');
 
   const catalog = defaultCatalogBundle;
-  const catalogRevision = 'rev-20260921-mvp';
+  const catalogRevision = React.useMemo(() => `rev-${catalog.recipes.length}-${catalog.ingredients.length}`, [catalog]);
+  const repo = React.useMemo(() => createSessionRepository(), []);
 
-  const [inventorySnapshot, setInventorySnapshot] = useState<InventoryLot[]>(() => {
-    const saved = localStorage.getItem('solar_inventory');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [inventorySnapshot, setInventorySnapshot] = useState<InventoryLot[]>([]);
+  const [selections, setSelections] = useState<MenuSelection[]>([]);
+  const [asOfDate, setAsOfDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+
+  useEffect(() => {
+    async function loadData() {
+      const result = await repo.load(catalogRevision);
+      if (result.ok && result.value.session) {
+        setInventorySnapshot(result.value.session.inventorySnapshot);
+        setSelections(result.value.session.selections);
+      } else {
+        setInventorySnapshot([
+          { schemaVersion: 1, id: 'lot-default-egg', ingredientId: 'egg-chicken-raw', form: 'raw-whole-in-shell-size-unspecified', stock: { kind: 'known', quantity: { value: 6, unit: 'piece' } }, safetyStatus: 'safe' },
+          { schemaVersion: 1, id: 'lot-default-tomato', ingredientId: 'tomato-fresh-raw', form: 'raw-fresh-whole', stock: { kind: 'known', quantity: { value: 500, unit: 'g' } }, safetyStatus: 'safe' },
+          { schemaVersion: 1, id: 'lot-default-rice', ingredientId: 'rice-regular-dry', form: 'dry-milled-grain', stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } }, safetyStatus: 'safe' },
+        ]);
+        setSelections([
+          { schemaVersion: 1, selectionId: 'sel-default-dish', recipeId: 'fixture-egg-tomato', servings: 4 },
+        ]);
+      }
+      setIsInitializing(false);
     }
-    return [
-      {
-        schemaVersion: 1,
-        id: 'lot-default-egg',
-        ingredientId: 'egg-chicken-raw',
-        form: 'raw-whole-in-shell-size-unspecified',
-        stock: { kind: 'known', quantity: { value: 6, unit: 'piece' } },
-        safetyStatus: 'safe',
-      },
-      {
-        schemaVersion: 1,
-        id: 'lot-default-tomato',
-        ingredientId: 'tomato-fresh-raw',
-        form: 'raw-fresh-whole',
-        stock: { kind: 'known', quantity: { value: 500, unit: 'g' } },
-        safetyStatus: 'safe',
-      },
-      {
-        schemaVersion: 1,
-        id: 'lot-default-rice',
-        ingredientId: 'rice-regular-dry',
-        form: 'dry-milled-grain',
-        stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } },
-        safetyStatus: 'safe',
-      },
-    ];
-  });
+    loadData();
+  }, [repo, catalogRevision]);
 
-  const [selections, setSelections] = useState<MenuSelection[]>(() => {
-    const saved = localStorage.getItem('solar_selections');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
-    }
-    return [
-      {
-        schemaVersion: 1,
-        selectionId: 'sel-default-dish',
-        recipeId: 'fixture-egg-tomato',
-        servings: 4,
-      },
-    ];
-  });
-
-  const [asOfDate, setAsOfDate] = useState<string>(() => {
-    const saved = localStorage.getItem('solar_asOfDate');
-    return saved || '2026-09-21';
-  });
-
-  // Sync to localStorage
   useEffect(() => {
-    localStorage.setItem('solar_inventory', JSON.stringify(inventorySnapshot));
-  }, [inventorySnapshot]);
-  useEffect(() => {
-    localStorage.setItem('solar_selections', JSON.stringify(selections));
-  }, [selections]);
-  useEffect(() => {
-    localStorage.setItem('solar_asOfDate', asOfDate);
-  }, [asOfDate]);
+    if (isInitializing) return;
+    repo.save({ catalogRevision, inventorySnapshot, selections }).catch(e => console.error('Failed to save session', e));
+  }, [inventorySnapshot, selections, catalogRevision, repo, isInitializing]);
   const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
   const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
 
@@ -111,6 +80,10 @@ export function App() {
     { id: 'checklist', icon: ListChecks, label: 'Mua Sắm & Nấu', shortLabel: 'Mua & Nấu' },
     { id: 'wiki', icon: BookOpen, label: 'Từ Điển Món Ăn', shortLabel: 'Từ Điển' },
   ] as const;
+
+  if (isInitializing) {
+    return <div className="min-h-screen flex items-center justify-center bg-background text-foreground">Đang tải dữ liệu...</div>;
+  }
 
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-background text-foreground font-sans overflow-hidden">

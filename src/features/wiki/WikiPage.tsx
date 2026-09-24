@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils';
 import React, { useState, useMemo, useId } from 'react';
 import type { Recipe, Ingredient, Source } from '../../domain/types';
 import type { MealType } from '../../domain/recommend';
+import { getEligibleRecipes } from '../../domain/recipeEligibility';
 
 export interface WikiPageProps {
   recipes: readonly Recipe[];
@@ -43,11 +44,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
   // Strictly only show status === 'verified' | 'published' (public)
   // or 'fixture' when showFixtures is true.
   const eligibleRecipes = useMemo(() => {
-    return recipes.filter(r => {
-      if (r.status === 'verified' || r.status === 'published') return true;
-      if (showFixtures && r.status === 'fixture') return true;
-      return false;
-    });
+    return getEligibleRecipes(recipes as Recipe[], { includeDrafts: showFixtures });
   }, [recipes, showFixtures]);
 
   const filteredRecipes = useMemo(() => {

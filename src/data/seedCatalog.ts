@@ -320,7 +320,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-thit-kho-trung',
-    titleVi: 'Thịt ba chỉ kho trứng cút/gà (5.0 ⭐)',
+    titleVi: 'Thịt ba chỉ kho trứng cút/gà',
     status: 'draft',
     sourceIds: ['src-recipe-11'],
     mealTypes: ['lunch', 'dinner'],
@@ -397,7 +397,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-ga-rang-gung',
-    titleVi: 'Gà rang gừng thơm nồng (4.9 ⭐)',
+    titleVi: 'Gà rang gừng thơm nồng',
     status: 'draft',
     sourceIds: ['src-recipe-13'],
     mealTypes: ['lunch', 'dinner'],
@@ -467,7 +467,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-bo-xao-hanh-tay',
-    titleVi: 'Bò xào hành tây cần tỏi (4.9 ⭐)',
+    titleVi: 'Bò xào hành tây cần tỏi',
     status: 'draft',
     sourceIds: ['src-seed-beef'],
     mealTypes: ['lunch', 'dinner'],
@@ -553,7 +553,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-canh-chua-tom',
-    titleVi: 'Canh chua tôm tươi giải nhiệt (5.0 ⭐)',
+    titleVi: 'Canh chua tôm tươi giải nhiệt',
     status: 'draft',
     sourceIds: ['src-recipe-21'],
     mealTypes: ['lunch', 'dinner'],
@@ -623,7 +623,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-dau-phu-sot-ca',
-    titleVi: 'Đậu phụ sốt cà chua thanh đạm (4.8 ⭐)',
+    titleVi: 'Đậu phụ sốt cà chua thanh đạm',
     status: 'draft',
     sourceIds: ['src-recipe-10'],
     mealTypes: ['lunch', 'dinner'],
@@ -693,7 +693,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-canh-bi-do-thit-bam',
-    titleVi: 'Canh bí đỏ nấu thịt bằm bùi ngọt (4.9 ⭐)',
+    titleVi: 'Canh bí đỏ nấu thịt bằm bùi ngọt',
     status: 'draft',
     sourceIds: ['src-recipe-16'],
     mealTypes: ['lunch', 'dinner'],
@@ -763,7 +763,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-rau-muong-xao-toi',
-    titleVi: 'Rau muống xào tỏi xanh giòn (4.9 ⭐)',
+    titleVi: 'Rau muống xào tỏi xanh giòn',
     status: 'draft',
     sourceIds: ['src-recipe-18'],
     mealTypes: ['lunch', 'dinner'],
@@ -817,7 +817,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-canh-rau-ngot-thit-bam',
-    titleVi: 'Canh rau ngót nấu thịt bằm thanh mát (4.8 ⭐)',
+    titleVi: 'Canh rau ngót nấu thịt bằm thanh mát',
     status: 'draft',
     sourceIds: ['src-recipe-15'],
     mealTypes: ['lunch', 'dinner'],
@@ -872,7 +872,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-bo-kho',
-    titleVi: 'Bò kho truyền thống (5.0 ⭐)',
+    titleVi: 'Bò kho truyền thống',
     status: 'draft',
     sourceIds: ['src-seed-beef'],
     mealTypes: ['lunch', 'dinner'],
@@ -949,7 +949,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-bo-luc-lac',
-    titleVi: 'Bò lúc lắc khoai tây chiên (4.9 ⭐)',
+    titleVi: 'Bò lúc lắc khoai tây chiên',
     status: 'draft',
     sourceIds: ['src-seed-beef'],
     mealTypes: ['lunch', 'dinner'],
@@ -1026,7 +1026,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'drink-tra-chanh-sa',
-    titleVi: 'Trà chanh sả tươi mát (4.8 ⭐)',
+    titleVi: 'Trà chanh sả tươi mát',
     status: 'draft',
     sourceIds: [],
     mealTypes: ['drink'],
@@ -1087,7 +1087,7 @@ export const seedRecipes: Recipe[] = [
   {
     schemaVersion: 1,
     id: 'dish-pho-bo',
-    titleVi: 'Phở bò gia truyền (5.0 ⭐)',
+    titleVi: 'Phở bò gia truyền',
     status: 'draft',
     sourceIds: ['src-seed-beef'],
     mealTypes: ['breakfast', 'lunch', 'dinner'],

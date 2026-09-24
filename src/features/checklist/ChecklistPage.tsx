@@ -81,20 +81,6 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
 
     // Generate basic sidecar annotations for selected recipes
     const sidecarAnnotations: Record<string, { stage: 'prep' | 'cook' | 'rest' | 'serve'; handlingType?: 'raw' | 'cooked'; passiveMinutes?: number }> = {};
-    for (const sel of selections) {
-      const r = recipeMap.get(sel.recipeId);
-      if (!r) continue;
-      for (const step of r.steps) {
-        const key = `${sel.selectionId}:${step.id}`;
-        // Map stage based on step id/title or default to cook/prep
-        const isPrep = step.id.includes('prep') || /sơ chế|chuẩn bị/i.test(step.titleVi);
-        sidecarAnnotations[key] = {
-          stage: isPrep ? 'prep' : 'cook',
-          handlingType: isPrep ? 'raw' : 'cooked',
-          passiveMinutes: step.passiveMinutes ?? 0,
-        };
-      }
-    }
 
     const res = scheduleCooking({
       catalog: { recipes: recipes as Recipe[] },
@@ -105,7 +91,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
     });
 
     return res.ok ? res.value : null;
-  }, [selections, recipes, recipeMap, asOfDate]);
+  }, [selections, recipes, asOfDate]);
 
   const toggleShoppingCheck = (ingredientId: string) => {
     setCheckedShoppingIds(prev => {
@@ -363,6 +349,11 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                                   {planLine && planLine.status === 'pack-rounded' && (
                                     <span className={cn("ml-2 font-semibold bg-primary/10 px-2 py-0.5 rounded-md text-xs", isChecked ? "text-muted-foreground" : "text-primary")}>
                                       Mua {planLine.packCount} gói ({planLine.buyQuantity?.value}{planLine.buyQuantity?.unit})
+                                    </span>
+                                  )}
+                                  {planLine && planLine.status === 'unresolved-pack' && (
+                                    <span className={cn("ml-2 font-semibold bg-amber-50 text-amber-600 px-2 py-0.5 rounded-md text-xs", isChecked && "grayscale opacity-70")}>
+                                      Chưa có quy cách đóng gói đã xác minh
                                     </span>
                                   )}
                                 </span>
@@ -646,7 +637,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                         setAssignments(decoded.assignments);
                         setCheckedShoppingIds(new Set(decoded.completedIds));
                         setShowShareModal(false);
-                        setShareNotice('Đã nhập và đồng bộ danh sách chia sẻ thành công!');
+                        setShareNotice('Đã nhập và tải danh sách chia sẻ bản sao thành công!');
                       } else {
                         alert('Mã chia sẻ không hợp lệ hoặc dữ liệu bị hỏng.');
                       }

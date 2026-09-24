@@ -8,6 +8,7 @@ import React from 'react';
 
 describe('T12 - MenuPage component', () => {
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const TestMenuPageWrapper = (props: any) => {
     const [lots, setLots] = React.useState(props.initialLots || []);
     const [selections, setSelections] = React.useState(props.initialSelections || []);

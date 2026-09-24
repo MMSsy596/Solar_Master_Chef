@@ -1,0 +1,588 @@
+import re
+
+with open('d:/project/Solar_Master_Chef/src/pages/Menu.tsx', 'r', encoding='utf-8') as f:
+    lines = f.readlines()
+
+header_lines = lines[:376] # Up to "const isDirty = ..."
+# Let's add imports if not exist
+import_motion = "import { motion, AnimatePresence } from 'framer-motion';\n"
+import_lucide = "import { Trash2, AlertCircle, PlusCircle, CheckCircle2, Save, Upload, Download, Search, Settings } from 'lucide-react';\n"
+import_cn = "import { cn } from '../lib/utils';\n"
+
+header = "".join(header_lines)
+if "framer-motion" not in header:
+    header = header.replace("import React,", import_motion + import_lucide + import_cn + "import React,")
+
+new_render = """  return (
+    <div className="flex flex-col gap-6 w-full p-4 md:p-6 pb-24 mx-auto max-w-[1600px] animate-in fade-in duration-500">
+      {/* Header bar */}
+      <header className="flex flex-wrap items-start md:items-center justify-between gap-4 bg-card rounded-2xl p-5 shadow-sm border border-border">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground font-serif tracking-tight flex items-center gap-2">
+            📋 Thực đơn & Kho nguyên liệu
+          </h1>
+          <p className="mt-1 text-muted-foreground text-sm">
+            Quản lý nguyên liệu có sẵn, chọn món, phân bổ kho bất biến và lập danh sách cần mua.
+          </p>
+        </div>
+
+        {/* Date Selector & Status Badge */}
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2 bg-muted/50 p-2 rounded-xl border border-border/50">
+            <label htmlFor={dateInputId} className="text-sm font-semibold text-foreground whitespace-nowrap">
+              Ngày nấu:
+            </label>
+            <input
+              id={dateInputId}
+              type="date"
+              value={asOfDate}
+              onChange={e => { setAsOfDate(e.target.value); touch(); }}
+              className="form-control text-sm py-1.5"
+            />
+          </div>
+
+          <div className="flex flex-col items-end">
+            <span
+              className={cn(
+                "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider",
+                isDirty ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+              )}
+            >
+              {isDirty ? 'Chưa lưu phiên' : (storedRevision ? `Đã lưu (bản #${storedRevision})` : 'Chưa lưu')}
+            </span>
+            {acknowledged && (
+              <span className="text-xs text-primary mt-1 font-medium flex items-center gap-1">
+                <CheckCircle2 size={12} /> Đã xác nhận
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Storage feedback banners */}
+      <AnimatePresence>
+        {storageMessage && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="p-3 bg-blue-50 text-blue-700 rounded-xl text-sm border border-blue-100 flex items-center gap-2">
+            <CheckCircle2 size={16} /> {storageMessage}
+          </motion.div>
+        )}
+        {storageError && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="p-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100 flex items-center gap-2">
+            <AlertCircle size={16} /> {storageError}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+
+        {/* Column 1: Pantry & Menu Inputs */}
+        <div className="flex flex-col gap-6">
+
+          {/* Section: Pantry */}
+          <section className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+            <div className="flex justify-between items-center mb-5">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                🥫 Kho nguyên liệu có sẵn
+              </h2>
+              <button
+                type="button"
+                onClick={addLot}
+                className="btn btn-primary text-sm py-1.5 px-3 flex items-center gap-1"
+              >
+                <PlusCircle size={16} /> Thêm lô
+              </button>
+            </div>
+
+            {lots.length === 0 ? (
+              <div className="py-8 text-center text-muted-foreground bg-muted/30 rounded-xl border border-dashed border-border">
+                <p className="text-sm">Kho đang trống. Nhấn "Thêm lô kho" để bắt đầu.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <AnimatePresence>
+                  {lots.map(l => {
+                    const ing = catalog.ingredients.find(i => i.id === l.ingredientId);
+                    return (
+                      <motion.div layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} key={l.id} className="p-4 bg-background rounded-xl border border-border shadow-sm group hover:border-primary/30 transition-colors">
+                        <div className="flex justify-between items-start mb-3 gap-2">
+                          <select
+                            value={l.ingredientId}
+                            onChange={e => updateLotIngredient(l.id, e.target.value)}
+                            className="form-control text-sm font-medium flex-1"
+                          >
+                            {catalog.ingredients.map(i => (
+                              <option key={i.id} value={i.id}>{i.nameVi} ({i.form})</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => removeLot(l.id)}
+                            className="text-muted-foreground hover:text-red-500 transition-colors p-1"
+                            title="Xóa lô này"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4 mb-3 bg-muted/40 p-2.5 rounded-lg border border-border/50">
+                          <label className="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="radio" className="w-4 h-4 text-primary focus:ring-primary border-gray-300" name={`stock-${l.id}`}
+                              checked={l.stock.kind === 'known'}
+                              onChange={() => updateLotStockKind(l.id, 'known')}
+                            />
+                            Biết lượng
+                          </label>
+                          {l.stock.kind === 'known' && (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                min="0"
+                                value={l.stock.quantity.value}
+                                onChange={e => updateLotQuantity(l.id, parseFloat(e.target.value) || 0)}
+                                className="form-control w-24 text-sm py-1"
+                              />
+                              <select
+                                value={l.stock.quantity.unit}
+                                onChange={e => updateLotUnit(l.id, e.target.value as Unit)}
+                                className="form-control text-sm py-1"
+                              >
+                                {(ing?.allowedUnits ?? ['g']).map(u => (
+                                  <option key={u} value={u}>{u}</option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+
+                          <label className="flex items-center gap-2 text-sm cursor-pointer ml-2">
+                            <input type="radio" className="w-4 h-4 text-primary focus:ring-primary border-gray-300" name={`stock-${l.id}`}
+                              checked={l.stock.kind === 'unknown'}
+                              onChange={() => updateLotStockKind(l.id, 'unknown')}
+                            />
+                            Chưa rõ lượng
+                          </label>
+                        </div>
+
+                        <div className="flex gap-4 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground font-medium">Hạn dùng:</span>
+                            <input
+                              type="date"
+                              value={l.expiryDate ?? ''}
+                              onChange={e => updateLotExpiry(l.id, e.target.value)}
+                              className="form-control text-sm py-1"
+                            />
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground font-medium">An toàn:</span>
+                            <select
+                              value={l.safetyStatus}
+                              onChange={e => updateLotSafety(l.id, e.target.value as 'safe' | 'unknown' | 'unsafe')}
+                              className={cn("form-control text-sm py-1 font-medium", 
+                                l.safetyStatus === 'safe' ? "text-emerald-600" : 
+                                l.safetyStatus === 'unsafe' ? "text-red-600" : "text-amber-600"
+                              )}
+                            >
+                              <option value="safe">An toàn</option>
+                              <option value="unknown">Chưa rõ</option>
+                              <option value="unsafe">Không an toàn</option>
+                            </select>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            )}
+          </section>
+
+          {/* Section: Menu Selections */}
+          <section className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+            <div className="flex justify-between items-center mb-5 flex-wrap gap-3">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                🍽️ Món ăn trong thực đơn
+              </h2>
+              {catalog.recipes.length > 0 && (
+                <select
+                  onChange={e => {
+                    if (e.target.value) {
+                      addSelection(e.target.value);
+                      e.target.value = '';
+                    }
+                  }}
+                  defaultValue=""
+                  className="form-control text-sm py-1.5 w-auto"
+                >
+                  <option value="" disabled>+ Chọn món thêm...</option>
+                  {catalog.recipes.map(r => (
+                    <option key={r.id} value={r.id}>{r.titleVi} ({r.baseServings} suất)</option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {selections.length === 0 ? (
+              <div className="py-8 text-center text-muted-foreground bg-muted/30 rounded-xl border border-dashed border-border">
+                <p className="text-sm">Chưa chọn món nào. Vui lòng chọn món để phân bổ kho.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <AnimatePresence>
+                  {selections.map(sel => {
+                    const r = catalog.recipes.find(rc => rc.id === sel.recipeId);
+                    return (
+                      <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} key={sel.selectionId} className="p-4 bg-background rounded-xl border border-border shadow-sm">
+                        <div className="flex justify-between items-center mb-3">
+                          <span className="font-bold text-primary">{r?.titleVi ?? sel.recipeId}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeSelection(sel.selectionId)}
+                            className="text-muted-foreground hover:text-red-500 transition-colors p-1"
+                            title="Bỏ món này"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <div className="flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-lg border border-border">
+                            <span className="text-sm font-medium text-foreground">Số suất:</span>
+                            <input
+                              type="number"
+                              min={r?.minServings ?? 1}
+                              max={r?.maxServings ?? 20}
+                              value={sel.servings}
+                              onChange={e => updateServings(sel.selectionId, parseInt(e.target.value, 10) || 1)}
+                              className="form-control w-16 text-sm py-0.5 text-center"
+                            />
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => promptUseAllMain(sel)}
+                            className="btn btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+                          >
+                            <Settings size={14}/> Dùng hết nguyên liệu
+                          </button>
+                        </div>
+
+                        {/* Smart Suggestion UI */}
+                        {(() => {
+                          const mainIng = r?.ingredients.find(i => i.role === 'main');
+                          if (!mainIng) return null;
+                          const ingObj = catalog.ingredients.find(i => i.id === mainIng.ingredientId);
+                          const mainIngName = ingObj?.nameVi ?? mainIng.ingredientId;
+
+                          const totalMainAvailable = lots
+                            .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
+                              (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
+                            .reduce((sum, l) => sum + (l.stock.kind === 'known' ? l.stock.quantity.value : 0), 0);
+
+                          if (totalMainAvailable <= 0) return null;
+                          const neededMain = r ? (mainIng.quantity.value / r.baseServings) * sel.servings : 0;
+
+                          if (totalMainAvailable > neededMain) {
+                            const surplus = totalMainAvailable - neededMain;
+                            const isShowingSurplus = surplusTargetIngredientId === mainIng.ingredientId;
+                            return (
+                              <div className="mt-3 p-3 bg-blue-50/50 border border-blue-100 rounded-lg">
+                                <span className="text-xs font-medium text-blue-800">💡 Kho có {totalMainAvailable} {mainIng.quantity.unit} {mainIngName} (dư {surplus} {mainIng.quantity.unit}):</span>
+                                <div className="flex gap-2 mt-2 flex-wrap">
+                                  <button type="button" onClick={() => promptUseAllMain(sel)} className="btn btn-primary text-xs py-1 px-2">
+                                    Nấu trọn {totalMainAvailable} {mainIng.quantity.unit}
+                                  </button>
+                                  <button type="button" onClick={() => setSurplusTargetIngredientId(prev => prev === mainIng.ingredientId ? null : mainIng.ingredientId)} className="btn btn-outline text-xs py-1 px-2 bg-white">
+                                    {isShowingSurplus ? 'Ẩn gợi ý' : `Gợi ý món khác từ ${mainIngName}`}
+                                  </button>
+                                </div>
+
+                                <AnimatePresence>
+                                  {isShowingSurplus && (
+                                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-3 overflow-hidden">
+                                      <div className="p-3 bg-white border border-blue-200 rounded-md">
+                                        <div className="font-semibold text-blue-700 text-xs mb-2">
+                                          🍲 Món khác có thể nấu thêm:
+                                        </div>
+                                        {(() => {
+                                          const otherRecipes = catalog.recipes.filter(
+                                            other => other.id !== sel.recipeId &&
+                                                     other.ingredients.some(ing => ing.ingredientId === mainIng.ingredientId)
+                                          );
+                                          if (otherRecipes.length === 0) return <span className="text-xs text-muted-foreground italic">Chưa có món khác.</span>;
+                                          return (
+                                            <div className="flex flex-col gap-1.5">
+                                              {otherRecipes.map(otherR => (
+                                                <div key={otherR.id} className="flex justify-between items-center bg-blue-50/50 p-1.5 rounded">
+                                                  <span className="font-medium text-xs text-foreground">{otherR.titleVi}</span>
+                                                  <button type="button" onClick={() => { addSelection(otherR.id); setSurplusTargetIngredientId(null); }} className="text-[10px] bg-primary text-white px-2 py-0.5 rounded shadow-sm hover:bg-primary-hover">
+                                                    + Thêm
+                                                  </button>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          );
+                                        })()}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            );
+                          } else if (totalMainAvailable < neededMain) {
+                            const shortage = neededMain - totalMainAvailable;
+                            return (
+                              <div className="mt-3 p-3 bg-red-50/50 border border-red-100 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-red-800">⚠️ Thiếu {shortage} {mainIng.quantity.unit} {mainIngName} so với kho.</span>
+                                <button type="button" onClick={() => promptUseAllMain(sel)} className="btn btn-outline text-xs py-1 px-2 bg-white text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300">
+                                  Giảm suất vừa kho
+                                </button>
+                              </div>
+                            );
+                          } else {
+                            return (
+                              <div className="mt-3 p-2 bg-emerald-50 border border-emerald-100 rounded-lg text-xs font-medium text-emerald-700 flex items-center gap-1.5">
+                                <CheckCircle2 size={14} /> Vừa vặn lượng tồn ({totalMainAvailable} {mainIng.quantity.unit})
+                              </div>
+                            );
+                          }
+                        })()}
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Column 2: Outputs */}
+        <div className="flex flex-col gap-6">
+
+          {/* Section: Allocation */}
+          <section className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+            <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+              📊 Phân bổ kho (T06)
+            </h2>
+
+            {!asOfDate ? (
+              <div className="p-4 bg-amber-50 text-amber-800 rounded-xl border border-amber-200 text-sm font-medium flex gap-2">
+                <AlertCircle size={18} className="shrink-0" />
+                Vui lòng chọn Ngày nấu ở trên cùng để kích hoạt phân bổ kho.
+              </div>
+            ) : allocationErrors.length > 0 ? (
+              <div className="p-4 bg-red-50 text-red-800 rounded-xl border border-red-200 text-sm">
+                <p className="font-bold mb-2 flex items-center gap-2"><AlertCircle size={18}/> Không thể phân bổ kho:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  {allocationErrors.map((err, idx) => <li key={idx}>{err}</li>)}
+                </ul>
+              </div>
+            ) : !allocation ? (
+              <div className="py-8 text-center text-muted-foreground bg-muted/30 rounded-xl border border-dashed border-border text-sm">
+                Chưa có dữ liệu phân bổ.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {allocation.warnings.length > 0 && (
+                  <div className="p-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-sm font-medium space-y-1">
+                    {allocation.warnings.map((w, idx) => <div key={idx} className="flex gap-2 items-start"><AlertCircle size={16} className="shrink-0 mt-0.5"/> {w}</div>)}
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-3">
+                  {allocation.perDish.map(dish => {
+                    const r = catalog.recipes.find(rc => rc.id === selections.find(s => s.selectionId === dish.selectionId)?.recipeId);
+                    return (
+                      <details key={dish.selectionId} open className="bg-background border border-border rounded-xl overflow-hidden group">
+                        <summary className="p-3 bg-muted/30 font-semibold text-foreground cursor-pointer hover:bg-muted/50 transition-colors list-none flex justify-between items-center">
+                          <span className="flex items-center gap-2">
+                            <span className="text-primary group-open:rotate-90 transition-transform">▸</span> {r?.titleVi ?? dish.selectionId}
+                          </span>
+                          <span className="text-xs font-normal text-muted-foreground px-2 py-1 bg-white rounded-md border border-border shadow-sm">
+                            {dish.lines.length} nguyên liệu
+                          </span>
+                        </summary>
+                        <div className="p-3 border-t border-border">
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-sm text-left">
+                              <thead className="text-xs text-muted-foreground bg-muted/20">
+                                <tr>
+                                  <th className="px-3 py-2 rounded-l-md">Nguyên liệu</th>
+                                  <th className="px-3 py-2">Cần</th>
+                                  <th className="px-3 py-2">Kho xuất</th>
+                                  <th className="px-3 py-2 rounded-r-md">Thiếu</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-border/50">
+                                {dish.lines.map(line => {
+                                  const ing = catalog.ingredients.find(i => i.id === line.ingredientId);
+                                  return (
+                                    <tr key={line.ingredientId} className="hover:bg-muted/10 transition-colors">
+                                      <td className="px-3 py-2 font-medium">{ing?.nameVi ?? line.ingredientId}</td>
+                                      <td className="px-3 py-2 text-muted-foreground">{line.requiredTotal.value} {line.requiredTotal.unit}</td>
+                                      <td className="px-3 py-2 text-emerald-600 font-medium">{line.assignedFromStock.value} {line.assignedFromStock.unit}</td>
+                                      <td className={cn("px-3 py-2", line.shortage.value > 0 ? "text-red-500 font-bold" : "text-muted-foreground")}>
+                                        {line.shortage.value} {line.shortage.unit}
+                                        {line.unknownStock && <span className="text-[10px] ml-1 text-amber-500">(chưa rõ)</span>}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Section: Global Shopping List */}
+          <section className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+            <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                🛒 Tổng hợp mua sắm
+              </h2>
+              {allocation && onNavigateToChecklist && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateToChecklist(allocation, purchasePlan ?? undefined)}
+                  className="btn btn-secondary text-sm py-1.5 shadow-sm flex items-center gap-1"
+                >
+                  Checklist Mua <CheckCircle2 size={16}/>
+                </button>
+              )}
+            </div>
+
+            {!allocation ? (
+              <div className="text-sm text-muted-foreground italic">
+                Chờ phân bổ kho...
+              </div>
+            ) : allocation.shopping.lines.length === 0 ? (
+              <div className="p-3 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-100 text-sm font-medium flex items-center gap-2">
+                <CheckCircle2 size={18} /> Đủ nguyên liệu cho thực đơn!
+              </div>
+            ) : (
+              <div className="overflow-x-auto bg-background rounded-xl border border-border">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-muted text-foreground text-xs uppercase tracking-wider">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold rounded-tl-xl">Nguyên liệu</th>
+                      <th className="px-4 py-3 font-semibold">Cần mua</th>
+                      <th className="px-4 py-3 font-semibold rounded-tr-xl">Đóng gói</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {allocation.shopping.lines.map(line => {
+                      const ing = catalog.ingredients.find(i => i.id === line.ingredientId);
+                      const planLine = purchasePlan?.lines.find(pl => pl.ingredientId === line.ingredientId);
+                      return (
+                        <tr key={line.ingredientId} className="hover:bg-muted/30 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-foreground">{ing?.nameVi ?? line.ingredientId}</td>
+                          <td className="px-4 py-3">
+                            {line.unknownStock ? (
+                              <span className="text-amber-600 text-xs font-medium bg-amber-100 px-2 py-1 rounded-md">Kiểm tra kho</span>
+                            ) : (
+                              <span className="text-red-500 font-bold">{line.purchaseQuantity?.value ?? 0} {line.purchaseQuantity?.unit ?? line.requiredTotal.unit}</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {planLine && planLine.status === 'pack-rounded' ? (
+                              <span className="text-primary font-bold bg-primary/10 px-2 py-1 rounded-md text-xs">
+                                {planLine.packCount} gói ({planLine.buyQuantity?.value}{planLine.buyQuantity?.unit})
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs italic">Cân tự do</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Footer Controls */}
+      <footer className="fixed bottom-16 md:bottom-0 left-0 md:left-[260px] right-0 p-3 bg-card/80 backdrop-blur-md border-t border-border z-20 flex flex-wrap justify-between items-center gap-3 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
+        <div className="flex gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setAcknowledged(true)}
+            disabled={!allocation}
+            className={cn(
+              "btn text-sm py-1.5 flex items-center gap-1 shadow-sm",
+              allocation ? "bg-emerald-600 hover:bg-emerald-700 text-white border-transparent" : "btn-outline opacity-50"
+            )}
+          >
+            <CheckCircle2 size={16} /> Xác nhận nháp
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveSession}
+            className="btn btn-primary text-sm py-1.5 flex items-center gap-1 shadow-sm"
+          >
+            <Save size={16} /> Lưu (IndexedDB)
+          </button>
+        </div>
+
+        <div className="flex gap-2 flex-wrap items-center">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="btn btn-outline text-sm py-1.5 flex items-center gap-1 bg-white hover:bg-muted"
+          >
+            <Download size={16} /> Xuất JSON
+          </button>
+          <label className="btn btn-outline text-sm py-1.5 flex items-center gap-1 bg-white cursor-pointer m-0 hover:bg-muted">
+            <Upload size={16} /> Nhập JSON
+            <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
+          </label>
+        </div>
+      </footer>
+
+      {/* Q02 Modal */}
+      <AnimatePresence>
+        {q02Prompt && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4 z-[9999]">
+            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} className="bg-card p-6 rounded-2xl max-w-md w-full shadow-2xl border border-border">
+              <h3 className="text-xl font-bold text-primary mb-3 flex items-center gap-2">
+                <Settings size={24} /> Điều chỉnh thông minh
+              </h3>
+              <div className="text-foreground text-sm space-y-3 leading-relaxed">
+                <p>
+                  Món <strong className="text-primary">{q02Prompt.recipeTitle}</strong> cần dùng <strong className="text-primary">{q02Prompt.mainIngredientName}</strong> (Kho hiện có <strong>{q02Prompt.totalAvailable} {q02Prompt.unit}</strong>).
+                </p>
+                <div className="bg-muted p-3 rounded-xl border border-border">
+                  Hệ thống đề xuất nâng số suất ăn từ <strong className="text-red-500 line-through mr-1">{q02Prompt.currentServings}</strong> lên <strong className="text-emerald-600 text-lg">{q02Prompt.proposedServings}</strong> để tận dụng triệt để lượng tồn kho này.
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button type="button" onClick={() => setQ02Prompt(null)} className="btn btn-outline">
+                  Hủy bỏ
+                </button>
+                <button type="button" onClick={confirmQ02} className="btn btn-primary">
+                  Đồng ý điều chỉnh
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+"""
+
+new_content = header + new_render
+with open('d:/project/Solar_Master_Chef/src/pages/Menu.tsx', 'w', encoding='utf-8') as f:
+    f.write(new_content)
+
+print("Successfully replaced Menu.tsx!")

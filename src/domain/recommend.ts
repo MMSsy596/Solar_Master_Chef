@@ -19,7 +19,6 @@ import type {
   Quantity,
   ValidationResult,
   Recipe,
-  Ingredient,
 } from './types';
 
 import { validateBundle, strictAllergySafe } from './contract';
@@ -77,54 +76,16 @@ const validIsoDate = (str: unknown): boolean => {
 };
 
 /**
- * Bảng ước tính năng lượng tham khảo (kcal) cho các nguyên liệu
- * Phục vụ lọc calo theo yêu cầu người dùng mà không làm thay đổi schema v1 đóng băng
- */
-const INGREDIENT_KCAL_PER_UNIT: Record<string, number> = {
-  'egg-chicken-raw': 72,       // ~72 kcal / 1 quả trứng gà
-  'egg-duck-raw': 130,         // ~130 kcal / 1 quả trứng vịt
-  'tomato-fresh-raw': 0.18,    // ~18 kcal / 100g
-  'choy-sum-fresh': 0.15,      // ~15 kcal / 100g
-  'mustard-greens-fresh': 0.20, // ~20 kcal / 100g
-  'ginger-fresh': 0.80,        // ~80 kcal / 100g
-  'lemongrass-fresh': 0.99,    // ~99 kcal / 100g
-  'mung-bean-whole-dry': 3.47,  // ~347 kcal / 100g
-  'rice-regular-dry': 3.65,    // ~365 kcal / 100g
-  'rice-glutinous-dry': 3.70,  // ~370 kcal / 100g
-  'fixture-pork': 2.50,        // ~250 kcal / 100g
-  'fixture-ingredient-a': 2.00,
-};
-
-/**
- * Ước tính năng lượng (kcal) trên mỗi suất ăn của công thức
+ * Ước tính năng lượng (kcal) trên mỗi suất ăn của công thức.
+ * Chỉ trả về giá trị nếu có nutrition status là 'known' và có kcal.
  */
 export function estimateRecipeCaloriesPerServing(
-  recipe: Recipe,
-  ingredients: readonly Ingredient[]
+  recipe: Recipe
 ): number | null {
-  const ingMap = new Map(ingredients.map(i => [i.id, i]));
-  let totalKcal = 0;
-
-  for (const item of recipe.ingredients) {
-    const ing = ingMap.get(item.ingredientId);
-    if (!ing) return null;
-    const factor = INGREDIENT_KCAL_PER_UNIT[item.ingredientId];
-    if (factor === undefined) {
-      if (ing.category === 'vegetable') {
-        totalKcal += item.quantity.value * 0.2;
-      } else if (ing.category === 'meat' || ing.category === 'poultry' || ing.category === 'fish') {
-        totalKcal += item.quantity.value * 2.0;
-      } else if (ing.category === 'egg') {
-        totalKcal += item.quantity.value * 70;
-      } else {
-        return null;
-      }
-    } else {
-      totalKcal += item.quantity.value * factor;
-    }
+  if (recipe.nutrition.status === 'complete' && 'kcalPerServing' in recipe.nutrition) {
+    return recipe.nutrition.kcalPerServing as number;
   }
-
-  return recipe.baseServings > 0 ? Math.round(totalKcal / recipe.baseServings) : null;
+  return null;
 }
 
 export function recommendRecipes(input: RecommendInput): ValidationResult<RecommendOutput> {
@@ -198,7 +159,7 @@ export function recommendRecipes(input: RecommendInput): ValidationResult<Recomm
 
     // Calorie / Nutrition filter (ăn ít hay nhiều calo)
     if (input.calorieLevel !== undefined) {
-      const kcal = estimateRecipeCaloriesPerServing(candidate, input.catalog.ingredients);
+      const kcal = estimateRecipeCaloriesPerServing(candidate);
       if (kcal === null) {
         addBlocked(candidate.id, 'Cannot estimate recipe calories; nutrition data incomplete');
         continue;

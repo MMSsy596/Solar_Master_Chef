@@ -11,6 +11,8 @@ import type {
 } from '../domain/types';
 import { allocateMenu } from '../domain/allocate';
 import { scaleRecipe } from '../domain/scale';
+import { getEligibleRecipes } from '../domain/recipeEligibility';
+import { convertQuantity } from '../domain/units';
 import { aggregateShopping, type PurchasePlan } from '../domain/shopping';
 import { createSessionRepository, type SessionDraft } from '../repositories/session';
 
@@ -45,6 +47,8 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 }) => {
   const dateInputId = useId();
   const repo = React.useMemo(() => createSessionRepository(), []);
+  
+  const eligibleRecipes = React.useMemo(() => getEligibleRecipes(catalog.recipes), [catalog]);
 
   // Form State handled by props
   const [runtimeSnapshotId, setRuntimeSnapshotId] = useState<string>(() => mintId('snapshot'));
@@ -282,7 +286,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
   // Menu Selection Management
   const addSelection = (recipeId: string) => {
-    const r = catalog.recipes.find(rc => rc.id === recipeId);
+    const r = eligibleRecipes.find(rc => rc.id === recipeId);
     if (!r) return;
     const newSel: MenuSelection = {
       schemaVersion: 1,
@@ -299,17 +303,18 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     touch();
   };
 
-  const updateServings = (selectionId: string, servings: number) => {
+  const updateServings = (selectionId: string, rawServings: number) => {
+    const safeServings = Math.max(1, Math.min(20, Number.isFinite(rawServings) ? rawServings : 1));
     setSelections(selections.map(s => {
       if (s.selectionId !== selectionId) return s;
-      return { ...s, servings };
+      return { ...s, servings: safeServings };
     }));
     touch();
   };
 
   // Q02: Use all main ingredient feature
   const promptUseAllMain = (selection: MenuSelection) => {
-    const r = catalog.recipes.find(rc => rc.id === selection.recipeId);
+    const r = eligibleRecipes.find(rc => rc.id === selection.recipeId);
     if (!r) return;
     const mainIng = r.ingredients.find(i => i.role === 'main');
     if (!mainIng) return;
@@ -318,7 +323,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     const totalAvailable = lots
       .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
         (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
-      .reduce((sum, l) => sum + (l.stock.kind === 'known' ? l.stock.quantity.value : 0), 0);
+      .reduce((sum, l) => {
+        if (l.stock.kind !== 'known') return sum;
+        try {
+          return sum + convertQuantity(l.stock.quantity, mainIng.quantity.unit).value;
+        } catch {
+          return sum; // Ignore incompatible units for UI estimation purposes
+        }
+      }, 0);
 
     if (totalAvailable <= 0) {
       alert('Kho không có sẵn lượng tồn đã biết của nguyên liệu chính để dùng hết!');
@@ -549,7 +561,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 🍽️ Món ăn trong thực đơn
               </h2>
-              {catalog.recipes.length > 0 && (
+              {eligibleRecipes.length > 0 && (
                 <select
                   onChange={e => {
                     if (e.target.value) {
@@ -561,7 +573,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                   className="form-control text-sm py-1.5 w-auto"
                 >
                   <option value="" disabled>+ Chọn món thêm...</option>
-                  {catalog.recipes.map(r => (
+                  {eligibleRecipes.map(r => (
                     <option key={r.id} value={r.id}>{r.titleVi} ({r.baseServings} suất)</option>
                   ))}
                 </select>
@@ -576,7 +588,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               <div className="flex flex-col gap-3">
                 <AnimatePresence>
                   {selections.map(sel => {
-                    const r = catalog.recipes.find(rc => rc.id === sel.recipeId);
+                    const r = eligibleRecipes.find(rc => rc.id === sel.recipeId);
                     return (
                       <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} key={sel.selectionId} className="p-4 bg-background rounded-xl border border-border shadow-sm">
                         <div className="flex justify-between items-center mb-3">
@@ -623,7 +635,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           const totalMainAvailable = lots
                             .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
                               (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
-                            .reduce((sum, l) => sum + (l.stock.kind === 'known' ? l.stock.quantity.value : 0), 0);
+                            .reduce((sum, l) => {
+                              if (l.stock.kind !== 'known') return sum;
+                              try {
+                                return sum + convertQuantity(l.stock.quantity, mainIng.quantity.unit).value;
+                              } catch {
+                                return sum;
+                              }
+                            }, 0);
 
                           if (totalMainAvailable <= 0) return null;
                           const neededMain = r ? (mainIng.quantity.value / r.baseServings) * sel.servings : 0;
@@ -651,7 +670,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                                           🍲 Món khác có thể nấu thêm:
                                         </div>
                                         {(() => {
-                                          const otherRecipes = catalog.recipes.filter(
+                                          const otherRecipes = eligibleRecipes.filter(
                                             other => other.id !== sel.recipeId &&
                                                      other.ingredients.some(ing => ing.ingredientId === mainIng.ingredientId)
                                           );
@@ -737,7 +756,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
                 <div className="flex flex-col gap-3">
                   {allocation.perDish.map(dish => {
-                    const r = catalog.recipes.find(rc => rc.id === selections.find(s => s.selectionId === dish.selectionId)?.recipeId);
+                    const r = eligibleRecipes.find(rc => rc.id === selections.find(s => s.selectionId === dish.selectionId)?.recipeId);
                     return (
                       <details key={dish.selectionId} open className="bg-background border border-border rounded-xl overflow-hidden group">
                         <summary className="p-3 bg-muted/30 font-semibold text-foreground cursor-pointer hover:bg-muted/50 transition-colors list-none flex justify-between items-center">
