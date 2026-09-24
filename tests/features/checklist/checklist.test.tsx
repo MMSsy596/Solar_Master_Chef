@@ -64,6 +64,7 @@ describe('T13 - ChecklistPage component', () => {
         recipes={[fixtureRecipe]}
         ingredients={[fixtureIng]}
         annotations={testAnnotations}
+        asOfDate="2026-09-24"
       />
     );
 
@@ -115,7 +116,7 @@ describe('T13 - ChecklistPage component', () => {
     expect(screen.getByRole('button', { name: /Lưu đánh giá/i })).toBeInTheDocument();
   });
 
-  it('cho phép mở và đóng mẹo chọn mua nguyên liệu tươi sạch cho từng món cần mua', () => {
+  it('hiển thị thông tin chọn mua trung thực khi chưa có hướng dẫn được kiểm duyệt', () => {
     render(
       <ChecklistPage
         allocation={fixtureAlloc}
@@ -129,12 +130,12 @@ describe('T13 - ChecklistPage component', () => {
     expect(screen.queryByText(/Mẹo chọn:/i)).not.toBeInTheDocument();
 
     // Bấm nút xem mẹo
-    const tipBtn = screen.getByRole('button', { name: /Mẹo chọn mua tươi ngon/i });
+    const tipBtn = screen.getByRole('button', { name: /Thông tin chọn mua/i });
     fireEvent.click(tipBtn);
 
     // Mẹo đã xuất hiện
     expect(screen.getByText(/💡 Mẹo:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ưu tiên nguyên liệu có nguồn gốc rõ ràng/i)).toBeInTheDocument();
+    expect(screen.getByText(/Chưa có hướng dẫn chọn mua đã được kiểm duyệt/i)).toBeInTheDocument();
 
     // Bấm lại để ẩn
 
