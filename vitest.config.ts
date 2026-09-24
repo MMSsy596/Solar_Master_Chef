@@ -3,5 +3,12 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  test: { environment: 'jsdom', setupFiles: ['./tests/setup.ts'] },
+  define: {
+    'import.meta.env.VITE_ENABLE_QA_FIXTURES': JSON.stringify('true'),
+  },
+  test: { 
+    environment: 'jsdom', 
+    setupFiles: ['./tests/setup.ts'],
+    env: { VITE_ENABLE_QA_FIXTURES: 'true' }
+  },
 });
