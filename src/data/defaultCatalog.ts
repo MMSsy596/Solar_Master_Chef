@@ -65,6 +65,8 @@ export const defaultCatalogRevision = `rev-${cyrb53(JSON.stringify(defaultCatalo
  */
 export const ingredientSelectionTips: Record<string, string> = {};
 
-export function getIngredientSelectionTip(_ingredientId: string, _ingredientName?: string): string {
+export function getIngredientSelectionTip(ingredientId: string, ingredientName?: string): string {
+  void ingredientId;
+  void ingredientName;
   return 'Chưa có hướng dẫn chọn mua đã được kiểm duyệt cho nguyên liệu này.';
 }
