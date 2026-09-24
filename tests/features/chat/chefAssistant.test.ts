@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseChefChat, type ChefChatResponse } from '../../../src/features/chat/chefAssistant';
 import { defaultCatalogBundle } from '../../../src/data/defaultCatalog';
-import type { ContractBundle } from '../../../src/domain/types';
+import type { ContractBundle, Ingredient, Recipe } from '../../../src/domain/types';
 
 const mockCatalog: Pick<ContractBundle, 'ingredients' | 'recipes'> = {
   ingredients: [
@@ -10,11 +10,9 @@ const mockCatalog: Pick<ContractBundle, 'ingredients' | 'recipes'> = {
       id: 'beef-sirloin-raw',
       nameVi: 'Thăn bò tươi',
       defaultUnit: 'g',
-      kcalPerServing: 200,
-      macros: { protein: 20, fat: 10, carbs: 0 },
       form: 'solid',
-      allergen: false
-    }
+      allergenTags: []
+    } as any as Ingredient
   ],
   recipes: [
     ...defaultCatalogBundle.recipes,
@@ -26,15 +24,15 @@ const mockCatalog: Pick<ContractBundle, 'ingredients' | 'recipes'> = {
       sourceIds: [],
       mealTypes: ['lunch', 'dinner'],
       steps: [],
-      ingredients: [{ ingredientId: 'beef-sirloin-raw', quantity: { value: 200, unit: 'g' } }],
+      ingredients: [{ ingredientId: 'beef-sirloin-raw', quantity: { value: 200, unit: 'g' }, role: 'main', required: true, scaling: 'linear' }],
       baseServings: 2,
-      equipment: [],
-      kcalPerServing: 300,
-      macrosPerServing: { protein: 30, fat: 15, carbs: 10 },
-      author: 'system',
-      createdAt: '2026-09-24T00:00:00Z',
-      updatedAt: '2026-09-24T00:00:00Z'
-    }
+      minServings: 1,
+      maxServings: 10,
+      prepMinutes: 10,
+      cookMinutes: 20,
+      requiredEquipment: [],
+      nutrition: { status: 'complete', kcalPerServing: 300 }
+    } as any as Recipe
   ]
 };
 

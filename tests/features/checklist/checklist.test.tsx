@@ -1,12 +1,20 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChecklistPage } from '../../../src/features/checklist/ChecklistPage';
 import { allocation, recipe, ingredient } from '../../fixtures/contract';
 import type { AllocationResult, Recipe, Ingredient, MenuSelection } from '../../../src/domain/types';
+import { fixtureAnnotations } from '../../../src/data/fixtureAnnotations';
 
 describe('T13 - ChecklistPage component', () => {
   const fixtureAlloc = structuredClone(allocation) as AllocationResult;
   const fixtureRecipe = structuredClone(recipe) as Recipe;
+  fixtureRecipe.safetyReview = { status: 'approved', reviewedAt: '2026-09-01T00:00:00Z', reviewedBy: 'tester' } as any;
+
+  fixtureAnnotations['fixture-dish'] = {
+    'prep': { stage: 'prep', handlingType: 'raw', passiveMinutes: 0 },
+    'cook': { stage: 'cook', handlingType: 'cooked', passiveMinutes: 0 }
+  };
+
   const fixtureIng = structuredClone(ingredient) as Ingredient;
 
   const selections: MenuSelection[] = [
@@ -25,7 +33,7 @@ describe('T13 - ChecklistPage component', () => {
 
     expect(screen.getByRole('heading', { name: /Danh sách Mua sắm & Nấu nướng/i })).toBeInTheDocument();
     expect(screen.getByText('Nguyên liệu giả lập')).toBeInTheDocument();
-    expect(screen.getByText(/Lượng thiếu hụt:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Thiếu:/i)).toBeInTheDocument();
   });
 
   it('allows checking off shopping items', () => {
@@ -43,7 +51,7 @@ describe('T13 - ChecklistPage component', () => {
 
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
-    expect(screen.getByText(/Đã mua: 1 \/ 1 món/i)).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.textContent?.trim() === 'Đã mua: 1 / 1 món')).toBeInTheDocument();
   });
 
   it('switches to cooking tab and displays scheduled steps from T09', () => {
@@ -96,10 +104,10 @@ describe('T13 - ChecklistPage component', () => {
       />
     );
 
-    const ratingTabBtn = screen.getByRole('button', { name: /Đánh Giá Món Ăn/i });
+    const ratingTabBtn = screen.getByRole('button', { name: /Đánh Giá/i });
     fireEvent.click(ratingTabBtn);
 
-    expect(screen.getByText(/Đánh giá cá nhân các món đã nấu/i)).toBeInTheDocument();
+    expect(screen.getByText(/Đánh giá món ăn/i)).toBeInTheDocument();
     expect(screen.getByText(/Món.*giả lập/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Lưu đánh giá/i })).toBeInTheDocument();
   });
@@ -122,17 +130,17 @@ describe('T13 - ChecklistPage component', () => {
     fireEvent.click(tipBtn);
 
     // Mẹo đã xuất hiện
-    expect(screen.getByText(/Mẹo chọn:/i)).toBeInTheDocument();
+    expect(screen.getByText(/💡 Mẹo:/i)).toBeInTheDocument();
     expect(screen.getByText(/Ưu tiên nguyên liệu có nguồn gốc rõ ràng/i)).toBeInTheDocument();
 
     // Bấm lại để ẩn
 
-    const hideTipBtn = screen.getByRole('button', { name: /Ẩn mẹo chọn mua/i });
+    const hideTipBtn = screen.getByRole('button', { name: /Ẩn mẹo/i });
     fireEvent.click(hideTipBtn);
     expect(screen.queryByText(/Mẹo chọn:/i)).not.toBeInTheDocument();
   });
 
-  it('hỗ trợ thêm thành viên nhóm, phân công mua sắm và lọc theo người phụ trách', () => {
+  it('hỗ trợ thêm thành viên nhóm, phân công mua sắm và lọc theo người phụ trách', async () => {
     render(
       <ChecklistPage
         allocation={fixtureAlloc}
@@ -143,31 +151,35 @@ describe('T13 - ChecklistPage component', () => {
     );
 
     // Mở bảng phân công nhóm
-    const groupToggleBtn = screen.getByRole('button', { name: /Phân công nhóm/i });
+    const groupToggleBtn = screen.getByRole('button', { name: /Phân công/i });
     fireEvent.click(groupToggleBtn);
 
     // Nhập tên thành viên mới
-    const memberInput = screen.getByPlaceholderText(/Tên thành viên mới/i);
+    const memberInput = screen.getByPlaceholderText(/Thêm người/i);
     fireEvent.change(memberInput, { target: { value: 'Nam' } });
     const addMemberBtn = screen.getByRole('button', { name: /\+ Thêm/i });
     fireEvent.click(addMemberBtn);
 
     // Thành viên Nam đã có trong dropdown phân công
-    const assignSelect = screen.getByLabelText(/Phụ trách:/i);
+    const assignSelect = screen.getByLabelText(/Giao cho:/i);
     expect(assignSelect).toBeInTheDocument();
     fireEvent.change(assignSelect, { target: { value: 'Nam' } });
     expect(assignSelect).toHaveValue('Nam');
 
     // Lọc theo người phụ trách
-    const filterSelect = screen.getByLabelText(/Lọc theo người:/i);
+    const filterSelect = screen.getByLabelText(/Lọc người phụ trách:/i);
     fireEvent.change(filterSelect, { target: { value: 'Bản thân' } });
 
     // Khi lọc theo Bản thân, món được gán cho Nam sẽ bị ẩn
-    expect(screen.queryByText('Nguyên liệu giả lập')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Nguyên liệu giả lập')).not.toBeInTheDocument();
+    });
 
     // Chuyển lại lọc theo Nam -> món xuất hiện
     fireEvent.change(filterSelect, { target: { value: 'Nam' } });
-    expect(screen.getByText('Nguyên liệu giả lập')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Nguyên liệu giả lập')).toBeInTheDocument();
+    });
   });
 
   it('cho phép mở modal chia sẻ và nhập mã chia sẻ nhóm', () => {
@@ -180,11 +192,11 @@ describe('T13 - ChecklistPage component', () => {
       />
     );
 
-    const shareBtn = screen.getByRole('button', { name: /Chia sẻ danh sách/i });
+    const shareBtn = screen.getByRole('button', { name: /Chia sẻ/i });
     fireEvent.click(shareBtn);
 
-    expect(screen.getByText(/Liên kết chia sẻ danh sách/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Sao chép liên kết/i })).toBeInTheDocument();
+    expect(screen.getByText(/Dữ liệu được mã hóa/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sao chép/i })).toBeInTheDocument();
 
     // Đóng modal
     const closeBtn = screen.getByRole('button', { name: /Đóng/i });

@@ -3,7 +3,7 @@ import type { Recipe } from './types';
 export type RecipeExposure = 'public' | 'qa';
 
 export const currentExposure: RecipeExposure =
-  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_ENABLE_QA_FIXTURES === 'true')
+  (typeof import.meta !== 'undefined' && (import.meta as any).env && (import.meta as any).env.VITE_ENABLE_QA_FIXTURES === 'true')
     ? 'qa'
     : 'public';
 

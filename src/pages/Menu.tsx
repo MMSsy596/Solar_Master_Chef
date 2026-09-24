@@ -8,11 +8,12 @@ import type {
   MenuSelection,
   AllocationResult,
   Unit,
+  Quantity,
 } from '../domain/types';
 import { allocateMenu } from '../domain/allocate';
 import { scaleRecipe } from '../domain/scale';
 import { getEligibleRecipes } from '../domain/recipeEligibility';
-import { convertQuantity } from '../domain/units';
+import { convertQuantity, addQuantities } from '../domain/units';
 import { aggregateShopping, type PurchasePlan } from '../domain/shopping';
 
 export interface MenuPageProps {
@@ -42,7 +43,6 @@ const mintId = (prefix: string): string => {
 
 export const MenuPage: React.FC<MenuPageProps> = ({
   catalog,
-  catalogRevision,
   lots,
   setLots,
   selections,
@@ -282,23 +282,27 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
   // Q02: Use all main ingredient feature
   const promptUseAllMain = (selection: MenuSelection) => {
+    console.log('promptUseAllMain called for', selection.recipeId);
     const r = eligibleRecipes.find(rc => rc.id === selection.recipeId);
-    if (!r) return;
+    if (!r) { console.log('recipe not found'); return; }
     const mainIng = r.ingredients.find(i => i.role === 'main');
-    if (!mainIng) return;
+    if (!mainIng) { console.log('no main ing'); return; }
 
-    // Calculate total available safe known stock of this ingredient
-    const totalAvailable = lots
+    const totalQuantityObj = lots
       .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
         (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
-      .reduce((sum, l) => {
-        if (l.stock.kind !== 'known') return sum;
+      .reduce<Quantity | null>((acc, l) => {
+        if (l.stock.kind !== 'known') return acc;
         try {
-          return sum + convertQuantity(l.stock.quantity, mainIng.quantity.unit).value;
+          const converted = convertQuantity(l.stock.quantity, mainIng.quantity.unit);
+          return acc ? addQuantities(acc, converted) : converted;
         } catch {
-          return sum; // Ignore incompatible units for UI estimation purposes
+          return acc;
         }
-      }, 0);
+      }, null);
+      
+    const totalAvailable = totalQuantityObj ? totalQuantityObj.value : 0;
+    console.log('totalAvailable:', totalAvailable);
 
     if (totalAvailable <= 0) {
       alert('Kho không có sẵn lượng tồn đã biết của nguyên liệu chính để dùng hết!');
@@ -312,6 +316,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         quantity: { value: totalAvailable, unit: mainIng.quantity.unit },
       },
     });
+    console.log('scaled result:', scaled);
 
     if (!scaled.ok) {
       alert(`Không thể tự động tính toán suất ăn: ${scaled.errors.join('; ')}`);
@@ -373,7 +378,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 isDirty ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
               )}
             >
-              {isDirty ? 'Chưa lưu phiên' : (storedRevision ? `Đã lưu (bản #${storedRevision})` : 'Chưa lưu')}
+              {isDirty ? 'Chưa lưu phiên' : 'Đã lưu'}
             </span>
             {acknowledged && (
               <span className="text-xs text-primary mt-1 font-medium flex items-center gap-1">
@@ -600,17 +605,20 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           const ingObj = catalog.ingredients.find(i => i.id === mainIng.ingredientId);
                           const mainIngName = ingObj?.nameVi ?? mainIng.ingredientId;
 
-                          const totalMainAvailable = lots
+                          const totalMainQuantityObj = lots
                             .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
                               (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
-                            .reduce((sum, l) => {
-                              if (l.stock.kind !== 'known') return sum;
+                            .reduce<Quantity | null>((acc, l) => {
+                              if (l.stock.kind !== 'known') return acc;
                               try {
-                                return sum + convertQuantity(l.stock.quantity, mainIng.quantity.unit).value;
+                                const converted = convertQuantity(l.stock.quantity, mainIng.quantity.unit);
+                                return acc ? addQuantities(acc, converted) : converted;
                               } catch {
-                                return sum;
+                                return acc;
                               }
-                            }, 0);
+                            }, null);
+
+                          const totalMainAvailable = totalMainQuantityObj ? totalMainQuantityObj.value : 0;
 
                           if (totalMainAvailable <= 0) return null;
                           const neededMain = r ? (mainIng.quantity.value / r.baseServings) * sel.servings : 0;

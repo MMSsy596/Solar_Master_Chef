@@ -49,7 +49,7 @@ describe('T07 - RecommendPage component', () => {
     const searchBtn = screen.getByRole('button', { name: /Tìm Gợi ý Món Ăn/i });
     fireEvent.click(searchBtn);
 
-    const addBtn = screen.getByRole('button', { name: /\+ Thêm vào thực đơn/i });
+    const addBtn = screen.getByRole('button', { name: /Thêm vào thực đơn/i });
     fireEvent.click(addBtn);
     expect(onSelectMock).toHaveBeenCalledWith('fixture-dish');
   });

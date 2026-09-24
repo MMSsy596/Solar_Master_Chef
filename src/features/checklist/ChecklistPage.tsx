@@ -4,9 +4,10 @@ import { cn } from '../../lib/utils';
 import React, { useState, useMemo, useEffect } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
-import { scheduleCooking, type ScheduleOutput } from '../../domain/schedule';
+import { scheduleCooking, type ScheduleOutput, type StepSidecarAnnotation } from '../../domain/schedule';
 import { RatingComponent } from '../rating/RatingComponent';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
+import { fixtureAnnotations } from '../../data/fixtureAnnotations';
 import {
   encodeShoppingSharePayload,
   decodeShoppingSharePayload,
@@ -80,7 +81,20 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
     if (selections.length === 0) return null;
 
     // Generate basic sidecar annotations for selected recipes
-    const sidecarAnnotations: Record<string, { stage: 'prep' | 'cook' | 'rest' | 'serve'; handlingType?: 'raw' | 'cooked'; passiveMinutes?: number }> = {};
+    const sidecarAnnotations: Record<string, StepSidecarAnnotation> = {};
+    for (const sel of selections) {
+      const r = recipeMap.get(sel.recipeId);
+      if (!r) continue;
+      const baseAnnotations = fixtureAnnotations[r.id];
+      if (!baseAnnotations) continue;
+      
+      for (const step of r.steps) {
+        const key = `${sel.selectionId}:${step.id}`;
+        if (baseAnnotations[step.id]) {
+          sidecarAnnotations[key] = baseAnnotations[step.id];
+        }
+      }
+    }
 
     const res = scheduleCooking({
       catalog: { recipes: recipes as Recipe[] },

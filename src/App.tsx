@@ -124,7 +124,7 @@ export function App() {
       } else {
         setSaveError(res.message);
       }
-    }).catch(e => setSaveError('Lỗi hệ thống khi lưu'));
+    }).catch(() => setSaveError('Lỗi hệ thống khi lưu'));
   }, [inventorySnapshot, selections, catalogRevision, repo, isInitializing, sessionRevision, needsReevaluation]);
   
   const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
@@ -154,10 +154,6 @@ export function App() {
     { id: 'checklist', icon: ListChecks, label: 'Mua Sắm & Nấu', shortLabel: 'Mua & Nấu' },
     { id: 'wiki', icon: BookOpen, label: 'Từ Điển Món Ăn', shortLabel: 'Từ Điển' },
   ] as const;
-
-  if (isInitializing) {
-    return <div className="min-h-screen flex items-center justify-center bg-background text-foreground">Đang tải dữ liệu...</div>;
-  }
 
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-background text-foreground font-sans overflow-hidden">
@@ -205,8 +201,11 @@ export function App() {
       
       {/* MAIN CONTENT */}
       <main className="flex-1 relative overflow-y-auto bg-background">
-        <AnimatePresence mode="wait">
-          {activeTab === 'home' && (
+        {isInitializing ? (
+          <div className="h-full flex items-center justify-center">Đang tải dữ liệu...</div>
+        ) : (
+          <AnimatePresence mode="wait">
+            {activeTab === 'home' && (
             <motion.div key="home" {...pageTransition} className="h-full">
               <ChefChatAssistant
                 catalog={catalog}
@@ -273,7 +272,8 @@ export function App() {
               />
             </motion.div>
           )}
-        </AnimatePresence>
+          </AnimatePresence>
+        )}
       </main>
 
       {/* BOTTOM NAV (Mobile) */}
