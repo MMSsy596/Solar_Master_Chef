@@ -72,5 +72,37 @@ describe('T07 - RecommendPage component', () => {
     // Khi tìm kiếm thành công với bộ lọc calo
     expect(screen.getByRole('heading', { name: /Kết quả gợi ý/i })).toBeInTheDocument();
   });
+
+  it('ở chế độ public: ẩn hoàn toàn checkbox synthetic và không hiển thị fixture gợi ý', () => {
+    render(
+      <RecommendPage
+        catalog={catalog}
+        inventorySnapshot={[fixtureLot]}
+        asOfDate="2026-09-21"
+        exposure="public"
+      />
+    );
+
+    expect(screen.queryByText(/Synthetic Fixtures \(QA\)/i)).not.toBeInTheDocument();
+
+    const searchBtn = screen.getByRole('button', { name: /Tìm Gợi ý Món Ăn/i });
+    fireEvent.click(searchBtn);
+
+    expect(screen.getByText(/Hiện chưa có công thức kiểm duyệt công khai/i)).toBeInTheDocument();
+    expect(screen.queryByText('Món số liệu giả lập')).not.toBeInTheDocument();
+  });
+
+  it('ở chế độ qa: hiển thị checkbox synthetic fixtures', () => {
+    render(
+      <RecommendPage
+        catalog={catalog}
+        inventorySnapshot={[fixtureLot]}
+        asOfDate="2026-09-21"
+        exposure="qa"
+      />
+    );
+
+    expect(screen.getByText(/Synthetic Fixtures \(QA\)/i)).toBeInTheDocument();
+  });
 });
 

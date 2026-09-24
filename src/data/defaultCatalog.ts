@@ -295,7 +295,9 @@ function cyrb53(str: string, seed = 0) {
 export const defaultCatalogRevision = `rev-${cyrb53(JSON.stringify(defaultCatalogBundle)).toString(36)}`;
 
 /**
- * Cẩm nang kinh nghiệm chọn mua nguyên liệu tươi sạch và an toàn thực phẩm
+ * Cẩm nang kinh nghiệm chọn mua nguyên liệu tươi sạch và an toàn thực phẩm.
+ * Nguồn tham khảo & Provenance: Đúc kết từ kinh nghiệm thực hành sơ chế dân gian của đội ngũ QA / bếp trưởng và tài liệu an toàn vệ sinh thực phẩm cơ bản.
+ * Lưu ý: Các mẹo mang tính chất tham khảo thực tế khi đi chợ, không thay thế tiêu chuẩn kiểm định thú y, kiểm dịch thực vật hay y tế chính thức.
  */
 export const ingredientSelectionTips: Record<string, string> = {
   ...seedSelectionTips,

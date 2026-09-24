@@ -3,16 +3,17 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChecklistPage } from '../../../src/features/checklist/ChecklistPage';
 import { allocation, recipe, ingredient } from '../../fixtures/contract';
 import type { AllocationResult, Recipe, Ingredient, MenuSelection } from '../../../src/domain/types';
-import { fixtureAnnotations } from '../../../src/data/fixtureAnnotations';
 
 describe('T13 - ChecklistPage component', () => {
   const fixtureAlloc = structuredClone(allocation) as AllocationResult;
   const fixtureRecipe = structuredClone(recipe) as Recipe;
-  fixtureRecipe.safetyReview = { status: 'approved', reviewedAt: '2026-09-01T00:00:00Z', reviewedBy: 'tester' } as any;
+  fixtureRecipe.safetyReview = { reviewedAt: '2026-09-01T00:00:00Z', reviewedBy: 'tester' };
 
-  fixtureAnnotations['fixture-dish'] = {
-    'prep': { stage: 'prep', handlingType: 'raw', passiveMinutes: 0 },
-    'cook': { stage: 'cook', handlingType: 'cooked', passiveMinutes: 0 }
+  const testAnnotations = {
+    'fixture-dish': {
+      'prep': { stage: 'prep' as const, handlingType: 'raw' as const, passiveMinutes: 0 },
+      'cook': { stage: 'cook' as const, handlingType: 'cooked' as const, passiveMinutes: 0 },
+    },
   };
 
   const fixtureIng = structuredClone(ingredient) as Ingredient;
@@ -28,6 +29,7 @@ describe('T13 - ChecklistPage component', () => {
         selections={selections}
         recipes={[fixtureRecipe]}
         ingredients={[fixtureIng]}
+        annotations={testAnnotations}
       />
     );
 
@@ -61,6 +63,7 @@ describe('T13 - ChecklistPage component', () => {
         selections={selections}
         recipes={[fixtureRecipe]}
         ingredients={[fixtureIng]}
+        annotations={testAnnotations}
       />
     );
 
@@ -195,7 +198,7 @@ describe('T13 - ChecklistPage component', () => {
     const shareBtn = screen.getByRole('button', { name: /Chia sẻ/i });
     fireEvent.click(shareBtn);
 
-    expect(screen.getByText(/Dữ liệu được mã hóa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Dữ liệu được đóng gói/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sao chép/i })).toBeInTheDocument();
 
     // Đóng modal

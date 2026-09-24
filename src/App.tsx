@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
 import { cn } from './lib/utils';
 import { defaultCatalogBundle, defaultCatalogRevision } from './data/defaultCatalog';
-import { getEligibleRecipes } from './domain/recipeEligibility';
+import { getEligibleRecipes, currentExposure } from './domain/recipeEligibility';
+import { reevaluateSessionAgainstCatalog } from './domain/sessionReevaluation';
+import { getLocalDateString } from './lib/dateUtils';
 import type { AllocationResult, InventoryLot, MenuSelection } from './domain/types';
 import type { PurchasePlan } from './domain/shopping';
 import { MenuPage } from './pages/Menu';
@@ -29,48 +31,126 @@ export function App() {
   const repo = React.useMemo(() => createSessionRepository(), []);
 
   const [isInitializing, setIsInitializing] = useState(true);
+  const isInitializingRef = useRef(true);
+  const isDirtyRef = useRef(false);
+  const saveInFlightRef = useRef(false);
+  const sessionRevisionRef = useRef<number | null>(null);
+
   const [inventorySnapshot, setInventorySnapshot] = useState<InventoryLot[]>([]);
   const [selections, setSelections] = useState<MenuSelection[]>([]);
-  const [asOfDate, setAsOfDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [asOfDate, setAsOfDate] = useState<string>(() => getLocalDateString());
   const [sessionRevision, setSessionRevision] = useState<number | null>(null);
   const [needsReevaluation, setNeedsReevaluation] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
   const [saveMessage, setSaveMessage] = useState<string>('');
 
-  const fetchSession = async () => {
+  const handleSetInventorySnapshot = useCallback((action: React.SetStateAction<InventoryLot[]>) => {
+    isDirtyRef.current = true;
+    setInventorySnapshot(action);
+  }, []);
+
+  const handleSetSelections = useCallback((action: React.SetStateAction<MenuSelection[]>) => {
+    isDirtyRef.current = true;
+    setSelections(action);
+  }, []);
+
+  const handleSetAsOfDate = useCallback((action: React.SetStateAction<string>) => {
+    isDirtyRef.current = true;
+    setAsOfDate(action);
+  }, []);
+
+  const fetchSession = useCallback(async () => {
     const result = await repo.load(catalogRevision);
     if (result.ok && result.value.session) {
+      const eligible = getEligibleRecipes(catalog.recipes, currentExposure);
+      const eligibleSet = new Set(eligible.map(r => r.id));
+      const hasIneligible = result.value.session.selections.some(s => !eligibleSet.has(s.recipeId));
+
       setInventorySnapshot(result.value.session.inventorySnapshot);
       setSelections(result.value.session.selections);
+      if (result.value.session.asOfDate) {
+        setAsOfDate(result.value.session.asOfDate);
+      }
       setSessionRevision(result.value.session.revision);
-      setNeedsReevaluation(result.value.needsReevaluation);
+      sessionRevisionRef.current = result.value.session.revision;
+      setNeedsReevaluation(result.value.needsReevaluation || hasIneligible);
+      if (hasIneligible) {
+        setSaveError(`Phiên làm việc chứa món không đủ điều kiện cho môi trường ${currentExposure}. Vui lòng rà soát lại.`);
+      }
     } else {
-      // Phase 3: Do not seed fixture data on production. For now, empty arrays.
       setInventorySnapshot([]);
       setSelections([]);
       setSessionRevision(null);
+      sessionRevisionRef.current = null;
     }
+    isInitializingRef.current = false;
     setIsInitializing(false);
-  };
+    isDirtyRef.current = false;
+  }, [repo, catalogRevision, catalog.recipes]);
 
   useEffect(() => {
     fetchSession();
-  }, [repo, catalogRevision]);
+  }, [fetchSession]);
 
-  const handleExplicitSave = async () => {
+  const handleExplicitSave = async (): Promise<{ ok: boolean; code?: string; message?: string }> => {
     setSaveError(null);
+    if (needsReevaluation) {
+      const msg = 'Phiên làm việc cần rà soát lại theo danh mục mới trước khi lưu (REEVALUATION_REQUIRED).';
+      setSaveError(msg);
+      return { ok: false, code: 'REEVALUATION_REQUIRED', message: msg };
+    }
     setSaveMessage('Đang lưu...');
     const res = await repo.save(
-      { catalogRevision, inventorySnapshot, selections },
-      { expectedRevision: sessionRevision }
+      { catalogRevision, inventorySnapshot, selections, asOfDate },
+      { expectedRevision: sessionRevisionRef.current }
     );
     if (res.ok) {
+      sessionRevisionRef.current = res.value.revision;
       setSessionRevision(res.value.revision);
+      isDirtyRef.current = false;
       setSaveMessage(`Đã lưu thành công bản #${res.value.revision} lúc ${new Date(res.value.savedAt).toLocaleTimeString()}`);
+      return { ok: true, message: 'Saved' };
     } else {
-      setSaveError(`Lỗi khi lưu phiên: ${res.message} (${res.code})`);
+      const errMsg = `Lỗi khi lưu phiên: ${res.message} (${res.code})`;
+      setSaveError(errMsg);
       setSaveMessage('');
+      return { ok: false, code: res.code, message: res.message };
+    }
+  };
+
+  const handleResolveReevaluation = async () => {
+    setSaveError(null);
+    const res = reevaluateSessionAgainstCatalog({
+      catalog,
+      selections,
+      inventorySnapshot,
+      asOfDate,
+      exposure: currentExposure,
+    });
+
+    if (!res.canMigrate) {
+      const errDetail = res.ineligibleSelections.map(s => s.message).join('; ') || res.allocationErrors.join('; ');
+      setSaveError(`Không thể rà soát: ${errDetail}`);
+      return;
+    }
+
+    if (res.adjustedSelections.length > 0) {
+      setSelections(res.adjustedSelections);
+    }
+    setNeedsReevaluation(false);
+    setSaveMessage('Đang lưu phiên đã rà soát...');
+
+    const saveRes = await repo.save(
+      { catalogRevision, inventorySnapshot, selections: res.adjustedSelections, asOfDate },
+      { expectedRevision: sessionRevisionRef.current }
+    );
+    if (saveRes.ok) {
+      sessionRevisionRef.current = saveRes.value.revision;
+      setSessionRevision(saveRes.value.revision);
+      isDirtyRef.current = false;
+      setSaveMessage(`Đã rà soát và lưu thành công bản #${saveRes.value.revision}`);
+    } else {
+      setSaveError(`Lỗi khi lưu phiên sau rà soát: ${saveRes.message}`);
     }
   };
 
@@ -91,47 +171,89 @@ export function App() {
     setSaveMessage('Đã xuất tệp sao lưu JSON.');
   };
 
-  const handleImportSession = async (text: string) => {
+  const handleImportSession = async (text: string): Promise<{ ok: boolean; message?: string }> => {
     setSaveError(null);
-    let res = await repo.importJson(text, { catalogRevision, confirmReplace: false, expectedRevision: sessionRevision });
+    let res = await repo.importJson(text, {
+      catalogRevision,
+      confirmReplace: false,
+      expectedRevision: sessionRevisionRef.current
+    });
     if (!res.ok && res.code === 'CONFIRMATION_REQUIRED') {
       const confirmed = window.confirm('Dữ liệu phiên hiện tại sẽ bị thay thế bởi bản sao lưu. Bạn có muốn tiếp tục?');
-      if (!confirmed) return;
-      res = await repo.importJson(text, { catalogRevision, confirmReplace: true, expectedRevision: sessionRevision });
+      if (!confirmed) return { ok: false, message: 'Người dùng hủy thao tác nhập' };
+      res = await repo.importJson(text, {
+        catalogRevision,
+        confirmReplace: true,
+        expectedRevision: sessionRevisionRef.current
+      });
     }
     if (!res.ok) {
-      setSaveError(`Không thể nhập tệp: ${res.message} (${res.code})`);
-      return;
+      const errMsg = `Không thể nhập tệp: ${res.message} (${res.code})`;
+      setSaveError(errMsg);
+      return { ok: false, message: errMsg };
     }
+
+    // Gate: Check imported selections against current eligible recipes
+    const eligible = getEligibleRecipes(catalog.recipes, currentExposure);
+    const eligibleSet = new Set(eligible.map(r => r.id));
+    const ineligible = res.value.selections.filter(s => !eligibleSet.has(s.recipeId));
+    if (ineligible.length > 0) {
+      const errMsg = `Bản sao lưu chứa món (${ineligible.map(s => s.recipeId).join(', ')}) không đủ điều kiện cho môi trường ${currentExposure}.`;
+      setSaveError(errMsg);
+      return { ok: false, message: errMsg };
+    }
+
     setInventorySnapshot(res.value.inventorySnapshot);
     setSelections(res.value.selections);
+    if (res.value.asOfDate) {
+      setAsOfDate(res.value.asOfDate);
+    }
     setSessionRevision(res.value.revision);
-    setNeedsReevaluation(false); // Reset reevaluation on successful import of matching catalog
+    sessionRevisionRef.current = res.value.revision;
+    setNeedsReevaluation(false);
+    isDirtyRef.current = false;
     setSaveMessage(`Đã khôi phục thành công phiên bản #${res.value.revision}`);
+    return { ok: true, message: 'Nhập thành công' };
   };
 
+  // Autosave có debounce 500ms, không dựa vào sessionRevision trong dependencies để chống vòng lặp vô hạn
   useEffect(() => {
-    if (isInitializing) return;
-    if (needsReevaluation) return; // Do not overwrite under a different catalog revision until user reevaluates
-    
-    repo.save(
-      { catalogRevision, inventorySnapshot, selections },
-      { expectedRevision: sessionRevision }
-    ).then(res => {
-      if (res.ok) {
-        setSessionRevision(res.value.revision);
-        setSaveError(null);
-      } else {
-        setSaveError(res.message);
+    if (isInitializingRef.current) return;
+    if (!isDirtyRef.current) return;
+    if (needsReevaluation) return;
+
+    const timer = setTimeout(async () => {
+      if (saveInFlightRef.current) return;
+      saveInFlightRef.current = true;
+      try {
+        const expectedRevision = sessionRevisionRef.current;
+        const res = await repo.save(
+          { catalogRevision, inventorySnapshot, selections, asOfDate },
+          { expectedRevision }
+        );
+        if (res.ok) {
+          sessionRevisionRef.current = res.value.revision;
+          setSessionRevision(res.value.revision);
+          isDirtyRef.current = false;
+          setSaveError(null);
+        } else {
+          setSaveError(res.message);
+        }
+      } catch {
+        setSaveError('Lỗi hệ thống khi lưu');
+      } finally {
+        saveInFlightRef.current = false;
       }
-    }).catch(() => setSaveError('Lỗi hệ thống khi lưu'));
-  }, [inventorySnapshot, selections, catalogRevision, repo, isInitializing, sessionRevision, needsReevaluation]);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [inventorySnapshot, selections, asOfDate, catalogRevision, needsReevaluation, repo]);
   
   const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
   const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
 
   const handleSelectRecipeForMenu = (recipeId: string) => {
-    const eligible = getEligibleRecipes(catalog.recipes);
+    const eligible = getEligibleRecipes(catalog.recipes, currentExposure);
     const r = eligible.find(rc => rc.id === recipeId);
     if (!r) {
       console.warn(`Recipe ${recipeId} is not eligible for current environment`);
@@ -143,7 +265,7 @@ export function App() {
       recipeId: r.id,
       servings: r.baseServings,
     };
-    setSelections(prev => [...prev, newSel]);
+    handleSetSelections(prev => [...prev, newSel]);
     setActiveTab('menu');
   };
 
@@ -219,13 +341,13 @@ export function App() {
                 catalog={catalog}
                 catalogRevision={catalogRevision}
                 lots={inventorySnapshot}
-                setLots={setInventorySnapshot}
+                setLots={handleSetInventorySnapshot}
                 selections={selections}
-                setSelections={setSelections}
+                setSelections={handleSetSelections}
                 asOfDate={asOfDate}
-                setAsOfDate={setAsOfDate}
+                setAsOfDate={handleSetAsOfDate}
                 needsReevaluation={needsReevaluation}
-                onResolveReevaluation={() => setNeedsReevaluation(false)}
+                onResolveReevaluation={handleResolveReevaluation}
                 onSaveSession={handleExplicitSave}
                 onExportSession={handleExportSession}
                 onImportSession={handleImportSession}
@@ -246,6 +368,7 @@ export function App() {
                 inventorySnapshot={inventorySnapshot}
                 asOfDate={asOfDate}
                 onSelectRecipeForMenu={handleSelectRecipeForMenu}
+                exposure={currentExposure}
               />
             </motion.div>
           )}

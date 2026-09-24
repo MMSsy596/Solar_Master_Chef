@@ -2,11 +2,11 @@ import type { Recipe } from './types';
 
 export type RecipeExposure = 'public' | 'qa';
 
-export const currentExposure: RecipeExposure =
-  ((typeof import.meta !== 'undefined' && (import.meta as any).env && (import.meta as any).env.VITE_ENABLE_QA_FIXTURES === 'true') ||
-   (typeof process !== 'undefined' && process.env?.VITE_ENABLE_QA_FIXTURES === 'true'))
-    ? 'qa'
-    : 'public';
+// Xác định chế độ exposure hiện tại từ biến môi trường (Node process hoặc Vite import.meta)
+const isQaFromMeta = typeof import.meta !== 'undefined' && import.meta.env?.VITE_ENABLE_QA_FIXTURES === 'true';
+const isQaFromProcess = typeof process !== 'undefined' && process.env?.VITE_ENABLE_QA_FIXTURES === 'true';
+
+export const currentExposure: RecipeExposure = (isQaFromMeta || isQaFromProcess) ? 'qa' : 'public';
 
 /**
  * Filter recipes based on MVP exposure requirements.

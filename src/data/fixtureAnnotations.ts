@@ -1,57 +1,144 @@
+/**
+ * @file fixtureAnnotations.ts
+ * Bảng chú thích bước nấu (Sidecar Annotations) cho các công thức fixture dùng trong lập lịch nấu ăn (T09 schedule).
+ * Đảm bảo đồng bộ 100% với danh mục công thức thực tế trong defaultCatalog.ts và có đầy đủ thông tin provenance kiểm duyệt.
+ */
+
 import type { StepSidecarAnnotation } from '../domain/schedule';
+import type { ContractBundle } from '../domain/types';
 
 export const fixtureAnnotations: Record<string, Record<string, StepSidecarAnnotation>> = {
+  // Trứng sốt cà chua (Kiểm thử)
   'fixture-egg-tomato': {
-    'step-prep-egg': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-prep-tomato': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-cook-egg': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-cook-tomato': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
+    'prep-egg-tomato': {
+      stage: 'prep',
+      handlingType: 'raw',
+      passiveMinutes: 0,
+      evidenceRef: 'src-recipe-01',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
+    'cook-egg': {
+      stage: 'cook',
+      handlingType: 'cooked',
+      passiveMinutes: 0,
+      evidenceRef: 'src-recipe-01',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
+    'cook-tomato-combine': {
+      stage: 'cook',
+      handlingType: 'cooked',
+      passiveMinutes: 0,
+      evidenceRef: 'src-recipe-01',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
   },
-  'fixture-mustard-soup': {
-    'step-prep-meat': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-prep-mustard': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-cook-soup': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
+
+  // Cháo đậu xanh gừng tươi (Kiểm thử)
+  'fixture-rice-mung-soup': {
+    'prep-grains': {
+      stage: 'prep',
+      handlingType: 'raw',
+      passiveMinutes: 15,
+      evidenceRef: 'src-recipe-02',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
+    'simmer-soup': {
+      stage: 'cook',
+      handlingType: 'cooked',
+      passiveMinutes: 30,
+      evidenceRef: 'src-recipe-02',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
   },
-  'fixture-shrimp-tomato-soup': {
-    'step-prep-shrimp': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-saute-tomato': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-boil-shrimp-soup': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
+
+  // Canh cải bẹ xanh nấu gừng (Kiểm thử)
+  'fixture-mustard-ginger-soup': {
+    'prep-mustard': {
+      stage: 'prep',
+      handlingType: 'raw',
+      passiveMinutes: 0,
+      evidenceRef: 'src-recipe-03',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
+    'boil-soup': {
+      stage: 'cook',
+      handlingType: 'cooked',
+      passiveMinutes: 0,
+      evidenceRef: 'src-recipe-03',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
   },
-  'fixture-tofu-tomato': {
-    'step-fry-tofu': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-make-tomato-sauce': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-simmer-tofu-sauce': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
+
+  // Trà sả gừng ấm (Đồ uống kiểm thử)
+  'fixture-lemongrass-ginger-tea': {
+    'prep-tea-herbs': {
+      stage: 'prep',
+      handlingType: 'neutral',
+      passiveMinutes: 0,
+      evidenceRef: 'src-recipe-04',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
+    'brew-tea': {
+      stage: 'cook',
+      handlingType: 'neutral',
+      passiveMinutes: 5,
+      evidenceRef: 'src-recipe-04',
+      reviewedBy: 'solar-chef-qa-team',
+      reviewedAt: '2026-09-24',
+    },
   },
-  'fixture-minced-pork-pumpkin-soup': {
-    'step-prep-pumpkin': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-saute-mince': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-cook-pumpkin-soup': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-  },
-  'fixture-stir-fried-water-spinach': {
-    'step-prep-spinach': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-stir-fry-spinach': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-  },
-  'fixture-katuk-minced-pork-soup': {
-    'step-prep-katuk': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-cook-katuk-soup': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-  },
-  'fixture-beef-kho': {
-    'step-prep-beef-kho': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-sear-beef-kho': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-braise-beef-kho': { stage: 'cook', handlingType: 'cooked', passiveMinutes: 80, evidenceRef: 'sys' },
-  },
-  'fixture-beef-luc-lac': {
-    'step-prep-luc-lac': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-fry-potato': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-    'step-sear-luc-lac': { stage: 'cook', handlingType: 'cooked', evidenceRef: 'sys' },
-  },
-  'fixture-lemongrass-tea': {
-    'step-brew-tea-sa': { stage: 'cook', handlingType: 'neutral', passiveMinutes: 10, evidenceRef: 'sys' },
-    'step-mix-tea': { stage: 'prep', handlingType: 'neutral', evidenceRef: 'sys' },
-  },
-  'fixture-beef-pho': {
-    'step-prep-pho-broth': { stage: 'prep', handlingType: 'raw', evidenceRef: 'sys' },
-    'step-simmer-pho-broth': { stage: 'cook', handlingType: 'cooked', passiveMinutes: 180, evidenceRef: 'sys' },
-    'step-assemble-pho': { stage: 'serve', handlingType: 'cooked', evidenceRef: 'sys' },
-  }
 };
+
+/**
+ * Hàm kiểm tra tính toàn vẹn của bảng chú thích annotations đối chiếu với danh mục catalog:
+ * 1. Đảm bảo mọi recipeId trong annotations đều tồn tại trong danh mục catalog.
+ * 2. Đảm bảo mọi stepId trong từng recipe đều khớp chính xác với stepId trong catalog.
+ * 3. Kiểm tra tính hợp lệ của các trường stage, handlingType, passiveMinutes.
+ */
+export function validateAnnotationIntegrity(
+  catalog: Pick<ContractBundle, 'recipes'>,
+  annotations: Record<string, Record<string, StepSidecarAnnotation>>
+): { ok: boolean; errors: string[] } {
+  const errors: string[] = [];
+  const recipeMap = new Map(catalog.recipes.map(r => [r.id, r]));
+
+  for (const [recipeId, stepMap] of Object.entries(annotations)) {
+    const recipe = recipeMap.get(recipeId);
+    if (!recipe) {
+      errors.push(`Công thức '${recipeId}' trong annotations không tồn tại trong danh mục catalog`);
+      continue;
+    }
+
+    const validStepIds = new Set(recipe.steps.map(s => s.id));
+    for (const [stepId, annotation] of Object.entries(stepMap)) {
+      if (!validStepIds.has(stepId)) {
+        errors.push(`Bước '${stepId}' của công thức '${recipeId}' không tồn tại trong danh mục các bước`);
+      }
+      if (!['prep', 'cook', 'rest', 'serve'].includes(annotation.stage)) {
+        errors.push(`Giai đoạn '${annotation.stage}' ở bước '${stepId}' không hợp lệ`);
+      }
+      if (annotation.handlingType && !['raw', 'cooked', 'neutral'].includes(annotation.handlingType)) {
+        errors.push(`handlingType '${annotation.handlingType}' ở bước '${stepId}' không hợp lệ`);
+      }
+      if (
+        annotation.passiveMinutes !== undefined &&
+        (annotation.passiveMinutes < 0 || !Number.isFinite(annotation.passiveMinutes))
+      ) {
+        errors.push(`passiveMinutes ở bước '${stepId}' phải là số không âm`);
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+  };
+}

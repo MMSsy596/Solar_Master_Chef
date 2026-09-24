@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import type { ContractBundle, Recipe } from '../../domain/types';
 import { parseChefChat, type ChefChatResponse } from './chefAssistant';
+import { currentExposure, type RecipeExposure } from '../../domain/recipeEligibility';
 
 export interface ChefChatAssistantProps {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes'>;
   onSelectRecipeForMenu?: (recipeId: string) => void;
+  exposure?: RecipeExposure;
 }
 
 const SAMPLE_PROMPTS = [
@@ -18,6 +20,7 @@ const SAMPLE_PROMPTS = [
 export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
   catalog,
   onSelectRecipeForMenu,
+  exposure = currentExposure,
 }) => {
   const [inputQuery, setInputQuery] = useState<string>('');
   const [chatResult, setChatResult] = useState<ChefChatResponse | null>(null);
@@ -26,7 +29,7 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
   const handleAsk = (query: string) => {
     const trimmed = query.trim();
     if (!trimmed) return;
-    const result = parseChefChat(trimmed, catalog);
+    const result = parseChefChat(trimmed, catalog, exposure);
     setChatResult(result);
   };
 
@@ -121,110 +124,117 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
             </div>
           </div>
 
-          {/* Phân loại mâm cơm */}
-          <div className="chef-meal-layout">
-            {/* Nhóm 1: Món chính */}
-            {chatResult.mainDishes.length > 0 && (
-              <div className="chef-dish-section">
-                <div className="dish-section-title">
-                  <span className="section-icon">🍲</span>
-                  <h3>Món Chính Đậm Đà</h3>
-                  <span className="badge badge-amber">{chatResult.mainDishes.length} món</span>
-                </div>
-                <div className="dish-cards-row">
-                  {chatResult.mainDishes.map(recipe => (
-                    <div key={recipe.id} className="chef-recipe-card">
-                      <div className="card-top">
-                        <h4 className="recipe-card-name">{recipe.titleVi}</h4>
-                        <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+          {/* Phân loại mâm cơm hoặc hiển thị thông báo rỗng */}
+          {chatResult.mainDishes.length === 0 && chatResult.sideDishes.length === 0 && chatResult.drinks.length === 0 ? (
+            <div className="p-6 text-center text-muted-foreground bg-muted/20 rounded-xl border border-dashed border-border mt-4">
+              <p className="font-semibold text-foreground">Hiện chưa có công thức kiểm duyệt công khai phù hợp.</p>
+              <p className="text-sm mt-1">Vui lòng thử lại với các nguyên liệu hoặc bộ lọc khác.</p>
+            </div>
+          ) : (
+            <div className="chef-meal-layout">
+              {/* Nhóm 1: Món chính */}
+              {chatResult.mainDishes.length > 0 && (
+                <div className="chef-dish-section">
+                  <div className="dish-section-title">
+                    <span className="section-icon">🍲</span>
+                    <h3>Món Chính Đậm Đà</h3>
+                    <span className="badge badge-amber">{chatResult.mainDishes.length} món</span>
+                  </div>
+                  <div className="dish-cards-row">
+                    {chatResult.mainDishes.map(recipe => (
+                      <div key={recipe.id} className="chef-recipe-card">
+                        <div className="card-top">
+                          <h4 className="recipe-card-name">{recipe.titleVi}</h4>
+                          <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+                        </div>
+                        <p className="recipe-card-desc">
+                          {recipe.steps?.[0]?.instructionVi || 'Món ăn gia đình chuẩn vị truyền thống.'}
+                        </p>
+                        <div className="card-bottom">
+                          <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 4} nguyên liệu</span>
+                          <button
+                            type="button"
+                            className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
+                            onClick={() => handleAddDish(recipe)}
+                          >
+                            {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
+                          </button>
+                        </div>
                       </div>
-                      <p className="recipe-card-desc">
-                        {recipe.steps?.[0]?.instructionVi || 'Món ăn gia đình chuẩn vị thơm ngon, giàu dinh dưỡng.'}
-                      </p>
-                      <div className="card-bottom">
-                        <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 4} nguyên liệu</span>
-                        <button
-                          type="button"
-                          className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
-                          onClick={() => handleAddDish(recipe)}
-                        >
-                          {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Nhóm 2: Món canh / Món phụ */}
-            {chatResult.sideDishes.length > 0 && (
-              <div className="chef-dish-section">
-                <div className="dish-section-title">
-                  <span className="section-icon">🥗</span>
-                  <h3>Món Canh & Rau Tươi Mát</h3>
-                  <span className="badge badge-emerald">{chatResult.sideDishes.length} món</span>
-                </div>
-                <div className="dish-cards-row">
-                  {chatResult.sideDishes.map(recipe => (
-                    <div key={recipe.id} className="chef-recipe-card">
-                      <div className="card-top">
-                        <h4 className="recipe-card-name">{recipe.titleVi}</h4>
-                        <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+              {/* Nhóm 2: Món canh / Món phụ */}
+              {chatResult.sideDishes.length > 0 && (
+                <div className="chef-dish-section">
+                  <div className="dish-section-title">
+                    <span className="section-icon">🥗</span>
+                    <h3>Món Canh & Rau Tươi Mát</h3>
+                    <span className="badge badge-emerald">{chatResult.sideDishes.length} món</span>
+                  </div>
+                  <div className="dish-cards-row">
+                    {chatResult.sideDishes.map(recipe => (
+                      <div key={recipe.id} className="chef-recipe-card">
+                        <div className="card-top">
+                          <h4 className="recipe-card-name">{recipe.titleVi}</h4>
+                          <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+                        </div>
+                        <p className="recipe-card-desc">
+                          {recipe.steps?.[0]?.instructionVi || 'Món ăn gia đình chuẩn vị thanh nhẹ.'}
+                        </p>
+                        <div className="card-bottom">
+                          <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 3} nguyên liệu</span>
+                          <button
+                            type="button"
+                            className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
+                            onClick={() => handleAddDish(recipe)}
+                          >
+                            {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
+                          </button>
+                        </div>
                       </div>
-                      <p className="recipe-card-desc">
-                        {recipe.steps?.[0]?.instructionVi || 'Món ăn gia đình chuẩn vị thơm ngon, giàu dinh dưỡng.'}
-                      </p>
-                      <div className="card-bottom">
-                        <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 3} nguyên liệu</span>
-                        <button
-                          type="button"
-                          className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
-                          onClick={() => handleAddDish(recipe)}
-                        >
-                          {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Nhóm 3: Đồ uống / Tráng miệng */}
-            {chatResult.drinks.length > 0 && (
-              <div className="chef-dish-section">
-                <div className="dish-section-title">
-                  <span className="section-icon">🥤</span>
-                  <h3>Đồ Uống & Tráng Miệng Kèm Theo</h3>
-                  <span className="badge badge-sky">{chatResult.drinks.length} món</span>
-                </div>
-                <div className="dish-cards-row">
-                  {chatResult.drinks.map(recipe => (
-                    <div key={recipe.id} className="chef-recipe-card">
-                      <div className="card-top">
-                        <h4 className="recipe-card-name">{recipe.titleVi}</h4>
-                        <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+              {/* Nhóm 3: Đồ uống / Tráng miệng */}
+              {chatResult.drinks.length > 0 && (
+                <div className="chef-dish-section">
+                  <div className="dish-section-title">
+                    <span className="section-icon">🥤</span>
+                    <h3>Đồ Uống & Tráng Miệng Kèm Theo</h3>
+                    <span className="badge badge-sky">{chatResult.drinks.length} món</span>
+                  </div>
+                  <div className="dish-cards-row">
+                    {chatResult.drinks.map(recipe => (
+                      <div key={recipe.id} className="chef-recipe-card">
+                        <div className="card-top">
+                          <h4 className="recipe-card-name">{recipe.titleVi}</h4>
+                          <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+                        </div>
+                        <p className="recipe-card-desc">
+                          {recipe.steps?.[0]?.instructionVi || 'Thức uống thanh mát tự nhiên.'}
+                        </p>
+                        <div className="card-bottom">
+                          <span className="recipe-card-meta">🥤 Đồ uống kèm</span>
+                          <button
+                            type="button"
+                            className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
+                            onClick={() => handleAddDish(recipe)}
+                          >
+                            {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
+                          </button>
+                        </div>
                       </div>
-                      <p className="recipe-card-desc">
-                        {recipe.steps?.[0]?.instructionVi || 'Thức uống thanh mát, hỗ trợ tiêu hóa tốt.'}
-                      </p>
-                      <div className="card-bottom">
-                        <span className="recipe-card-meta">🥤 Đồ uống kèm</span>
-                        <button
-                          type="button"
-                          className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
-                          onClick={() => handleAddDish(recipe)}
-                        >
-                          {addedIds.has(recipe.id) ? '✓ Đã thêm' : '+ Thêm vào mâm'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -4,12 +4,14 @@ import { cn } from '../../lib/utils';
 import React, { useState } from 'react';
 import type { ContractBundle, InventoryLot, Recipe, Ingredient } from '../../domain/types';
 import { recommendRecipes, type Recommendation, type MealType, type CalorieLevel } from '../../domain/recommend';
+import { currentExposure, type RecipeExposure } from '../../domain/recipeEligibility';
 
 export interface RecommendPageProps {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'>;
   inventorySnapshot: InventoryLot[];
   asOfDate: string;
   onSelectRecipeForMenu?: (recipeId: string) => void;
+  exposure?: RecipeExposure;
 }
 
 export const RecommendPage: React.FC<RecommendPageProps> = ({
@@ -17,13 +19,15 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
   inventorySnapshot,
   asOfDate,
   onSelectRecipeForMenu,
+  exposure = currentExposure,
 }) => {
+  const effectiveExposure = exposure;
   const [mealType, setMealType] = useState<MealType | 'all'>('all');
   const [calorieLevel, setCalorieLevel] = useState<CalorieLevel | 'all'>('all');
   const [servings, setServings] = useState<number>(4);
   const [onlyOnHand, setOnlyOnHand] = useState<boolean>(false);
   const [includeDrinks, setIncludeDrinks] = useState<boolean>(true);
-  const [useSynthetic, setUseSynthetic] = useState<boolean>(true);
+  const [useSynthetic, setUseSynthetic] = useState<boolean>(effectiveExposure === 'qa');
   const [suggestions, setSuggestions] = useState<Recommendation[]>([]);
   const [blocked, setBlocked] = useState<Array<{ recipeId: string; reasons: string[] }>>([]);
   const [hasSearched, setHasSearched] = useState<boolean>(false);
@@ -39,6 +43,11 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
 
   const handleRecommend = () => {
     setHasSearched(true);
+    // Trong môi trường public/production, luôn khóa đóng fail-closed, không bao giờ dùng synthetic fixture
+    const resolvedExposure = effectiveExposure === 'qa' && useSynthetic
+      ? ({ kind: 'synthetic' } as const)
+      : ({ kind: 'public' } as const);
+
     const res = recommendRecipes({
       catalog,
       inventorySnapshot,
@@ -48,7 +57,7 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
       calorieLevel: calorieLevel === 'all' ? undefined : calorieLevel,
       onlyOnHand,
       includeDrinkSuggestions: includeDrinks,
-      exposure: useSynthetic ? { kind: 'synthetic' } : { kind: 'public' },
+      exposure: resolvedExposure,
     });
 
     if (res.ok) {
@@ -139,12 +148,14 @@ export const RecommendPage: React.FC<RecommendPageProps> = ({
             Kèm gợi ý đồ uống
           </label>
 
-          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer font-medium bg-white px-2 py-1 rounded shadow-sm border border-border">
-            <input type="checkbox" className="form-checkbox text-primary rounded" checked={useSynthetic}
-              onChange={e => setUseSynthetic(e.target.checked)}
-            />
-            Synthetic Fixtures (QA)
-          </label>
+          {effectiveExposure === 'qa' && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer font-medium bg-white px-2 py-1 rounded shadow-sm border border-border">
+              <input type="checkbox" className="form-checkbox text-primary rounded" checked={useSynthetic}
+                onChange={e => setUseSynthetic(e.target.checked)}
+              />
+              Synthetic Fixtures (QA)
+            </label>
+          )}
         </div>
 
         <button

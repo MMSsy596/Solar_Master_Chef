@@ -28,7 +28,7 @@ describe('ChefChatAssistant UI Component', () => {
     fireEvent.click(beefChip);
 
     // Hiển thị lời nhắn của Bếp Trưởng và các nhóm món
-    expect(screen.getByText(/Bếp Trưởng đã tìm thấy các món thơm ngon/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bếp Trưởng gợi ý các món sử dụng nguyên liệu/i)).toBeInTheDocument();
     expect(screen.getByText('Món Chính Đậm Đà')).toBeInTheDocument();
     expect(screen.getByText('Món Canh & Rau Tươi Mát')).toBeInTheDocument();
     expect(screen.getByText('Đồ Uống & Tráng Miệng Kèm Theo')).toBeInTheDocument();
@@ -56,6 +56,25 @@ describe('ChefChatAssistant UI Component', () => {
     const submitBtn = screen.getByRole('button', { name: /Gợi ý ngay/i });
     fireEvent.click(submitBtn);
 
-    expect(screen.getByText(/thanh đạm, giàu chất xơ/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bếp Trưởng gợi ý danh sách món cho bữa tối/i)).toBeInTheDocument();
+  });
+
+  it('hiển thị empty state trung thực khi ở chế độ public và không có công thức kiểm duyệt', () => {
+    render(
+      <ChefChatAssistant
+        catalog={defaultCatalogBundle}
+        exposure="public"
+      />
+    );
+
+    const input = screen.getByPlaceholderText(/Hôm nay thèm thịt bò/i);
+    fireEvent.change(input, { target: { value: 'Hôm nay muốn ăn thịt bò' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Gợi ý ngay/i });
+    fireEvent.click(submitBtn);
+
+    expect(screen.getByText(/Hiện chưa có công thức kiểm duyệt phù hợp trong danh mục/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hiện chưa có công thức kiểm duyệt công khai phù hợp/i)).toBeInTheDocument();
+    expect(screen.queryByText('Món Chính Đậm Đà')).not.toBeInTheDocument();
   });
 });

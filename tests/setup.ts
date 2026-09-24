@@ -1,16 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import type React from 'react';
 
 afterEach(() => {
   cleanup();
 });
 
-import { vi } from 'vitest';
 vi.mock('framer-motion', async () => {
-  const actual = await vi.importActual('framer-motion');
+  const actual = await vi.importActual<Record<string, unknown>>('framer-motion');
   return {
-    ...actual as any,
-    AnimatePresence: ({ children }: any) => children,
+    ...actual,
+    AnimatePresence: ({ children }: { children?: React.ReactNode }) => children,
   };
 });
