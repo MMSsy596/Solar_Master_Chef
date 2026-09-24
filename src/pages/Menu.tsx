@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trash2, AlertCircle, PlusCircle, CheckCircle2, Save, Upload, Download, Search, Settings } from 'lucide-react';
+import { Trash2, AlertCircle, PlusCircle, CheckCircle2, Save, Upload, Download, Settings } from 'lucide-react';
 import { cn } from '../lib/utils';
 import React, { useState, useEffect, useId } from 'react';
 import type {
@@ -124,28 +124,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     }
   }, [asOfDate, lots, selections, runtimeSnapshotId, catalog]);
 
-  // Handle Session Storage Load
-  const handleLoadSession = async () => {
-    setStorageError('');
-    const res = await repo.load(catalogRevision);
-    if (!res.ok) {
-      setStorageError(`Không thể nạp phiên: ${res.message} (${res.code})`);
-      return;
-    }
-    if (!res.value.session) {
-      setStorageMessage('Chưa có phiên lưu nào.');
-      return;
-    }
-    const sess = res.value.session;
-    setLots(sess.inventorySnapshot);
-    setSelections(sess.selections);
-    setStoredRevision(sess.revision);
-    setRuntimeSnapshotId(mintId('snapshot'));
-    setAsOfDate(''); // Date is reset per frozen v1 rules
-    touch();
-    setSavedInputGeneration(inputGeneration + 1);
-    setStorageMessage(`Đã nạp phiên bản lưu số #${sess.revision}`);
-  };
+
 
   // Handle Session Storage Save
   const handleSaveSession = async () => {
@@ -379,7 +358,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
   const isDirty = savedInputGeneration !== inputGeneration;
 
-  return (
   return (
     <div className="flex flex-col gap-6 w-full p-4 md:p-6 pb-24 mx-auto max-w-[1600px] animate-in fade-in duration-500">
       {/* Header bar */}

@@ -4,7 +4,24 @@ import { MenuPage } from '../../src/pages/Menu';
 import { ingredient, recipe, source } from '../fixtures/contract';
 import type { Ingredient, Recipe, Source, InventoryLot, MenuSelection } from '../../src/domain/types';
 
+import React from 'react';
+
 describe('T12 - MenuPage component', () => {
+
+  const TestMenuPageWrapper = (props: any) => {
+    const [lots, setLots] = React.useState(props.initialLots || []);
+    const [selections, setSelections] = React.useState(props.initialSelections || []);
+    const [asOfDate, setAsOfDate] = React.useState(props.initialAsOfDate || '2026-09-21');
+    return <MenuPage 
+      catalog={props.catalog} 
+      catalogRevision={props.catalogRevision} 
+      lots={lots} setLots={setLots} 
+      selections={selections} setSelections={setSelections} 
+      asOfDate={asOfDate} setAsOfDate={setAsOfDate}
+      onNavigateToChecklist={() => {}}
+    />;
+  };
+
   const baseCatalog = {
     ingredients: [structuredClone(ingredient) as Ingredient],
     recipes: [structuredClone(recipe) as Recipe],
@@ -12,7 +29,7 @@ describe('T12 - MenuPage component', () => {
   };
 
   it('renders pantry and menu selection sections', () => {
-    render(<MenuPage catalog={baseCatalog} catalogRevision="rev-1" />);
+    render(<TestMenuPageWrapper catalog={baseCatalog} catalogRevision="rev-1" />);
     expect(screen.getByRole('heading', { name: /Thực đơn & Kho nguyên liệu/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Kho nguyên liệu có sẵn/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Món ăn trong thực đơn/i })).toBeInTheDocument();
@@ -21,7 +38,7 @@ describe('T12 - MenuPage component', () => {
   });
 
   it('adds an inventory lot and updates quantity and stock kind', () => {
-    render(<MenuPage catalog={baseCatalog} catalogRevision="rev-1" />);
+    render(<TestMenuPageWrapper catalog={baseCatalog} catalogRevision="rev-1" />);
     const addLotBtn = screen.getByRole('button', { name: /\+ Thêm lô kho/i });
     fireEvent.click(addLotBtn);
 
@@ -53,7 +70,7 @@ describe('T12 - MenuPage component', () => {
     };
 
     render(
-      <MenuPage
+      <TestMenuPageWrapper
         catalog={baseCatalog}
         catalogRevision="rev-1"
         initialLots={[initialLot]}
@@ -87,7 +104,7 @@ describe('T12 - MenuPage component', () => {
     };
 
     render(
-      <MenuPage
+      <TestMenuPageWrapper
         catalog={baseCatalog}
         catalogRevision="rev-1"
         initialLots={[initialLot]}
@@ -129,7 +146,7 @@ describe('T12 - MenuPage component', () => {
     };
 
     render(
-      <MenuPage
+      <TestMenuPageWrapper
         catalog={baseCatalog}
         catalogRevision="rev-1"
         initialLots={[initialLot]}
@@ -163,7 +180,7 @@ describe('T12 - MenuPage component', () => {
     };
 
     render(
-      <MenuPage
+      <TestMenuPageWrapper
         catalog={baseCatalog}
         catalogRevision="rev-1"
         initialLots={[initialLot]}
@@ -207,7 +224,7 @@ describe('T12 - MenuPage component', () => {
     };
 
     render(
-      <MenuPage
+      <TestMenuPageWrapper
         catalog={multiCatalog}
         catalogRevision="rev-1"
         initialLots={[initialLot]}
@@ -250,7 +267,7 @@ describe('T12 - MenuPage component', () => {
     };
 
     render(
-      <MenuPage
+      <TestMenuPageWrapper
         catalog={baseCatalog}
         catalogRevision="rev-1"
         initialLots={[initialLot]}

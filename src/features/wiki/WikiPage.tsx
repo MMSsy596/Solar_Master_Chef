@@ -1,3 +1,6 @@
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, Filter, Clock, Users, Utensils, X, PlusCircle, CheckCircle2 } from 'lucide-react';
+import { cn } from '../../lib/utils';
 import React, { useState, useMemo, useId } from 'react';
 import type { Recipe, Ingredient, Source } from '../../domain/types';
 import type { MealType } from '../../domain/recommend';
@@ -69,48 +72,52 @@ export const WikiPage: React.FC<WikiPageProps> = ({
   }, [eligibleRecipes, selectedRecipeId]);
 
   return (
-    <div className="wiki-page" style={{ maxWidth: '100%', padding: '1rem' }}>
-      <header style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ margin: '0 0 0.25rem 0', fontSize: '1.75rem', color: '#1a202c' }}>
+    <div className="flex flex-col w-full p-4 md:p-6 mx-auto max-w-7xl animate-in fade-in duration-500">
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground font-serif tracking-tight flex items-center gap-2">
           📖 Wiki Công thức Nấu ăn
         </h1>
-        <p style={{ margin: 0, color: '#4a5568', fontSize: '0.9rem' }}>
+        <p className="mt-1 text-muted-foreground text-sm">
           Tra cứu công thức chuẩn tiếng Việt, hướng dẫn chi tiết từng bước và định lượng nguyên liệu.
         </p>
       </header>
 
       {/* Search & Filter Bar */}
-      <section
-        className="form-control"
-      >
+      <section className="bg-card rounded-2xl p-4 shadow-sm border border-border mb-6 flex flex-wrap gap-4 items-center justify-between">
         <form
           role="search"
           onSubmit={e => e.preventDefault()}
-          style={{ display: 'flex', gap: '0.5rem', flex: '1 1 280px', flexWrap: 'wrap' }}
+          className="flex gap-3 flex-1 flex-wrap min-w-[280px]"
         >
-          <div style={{ flex: '1 1 200px' }}>
-            <label htmlFor={searchInputId} style={{ display: 'none' }}>
+          <div className="relative flex-1 min-w-[200px]">
+            <label htmlFor={searchInputId} className="hidden">
               Tìm kiếm công thức
             </label>
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search size={16} className="text-muted-foreground" />
+            </div>
             <input
               id={searchInputId}
               type="search"
-              placeholder="Tìm theo tên món hoặc nguyên liệu..."
+              placeholder="Tìm món, nguyên liệu..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="form-control"
+              className="form-control pl-9 w-full text-sm py-2"
             />
           </div>
 
-          <div>
-            <label htmlFor={mealSelectId} style={{ display: 'none' }}>
+          <div className="relative">
+            <label htmlFor={mealSelectId} className="hidden">
               Chọn bữa ăn
             </label>
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Filter size={16} className="text-muted-foreground" />
+            </div>
             <select
               id={mealSelectId}
               value={selectedMeal}
               onChange={e => setSelectedMeal(e.target.value)}
-              className="form-control"
+              className="form-control pl-9 text-sm py-2"
             >
               <option value="all">Tất cả bữa ăn</option>
               <option value="breakfast">Bữa sáng</option>
@@ -122,191 +129,204 @@ export const WikiPage: React.FC<WikiPageProps> = ({
           </div>
         </form>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#4a5568', cursor: 'pointer' }}>
-          <input type="checkbox" className="form-checkbox" checked={showFixtures}
+        <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer whitespace-nowrap bg-muted/40 px-3 py-1.5 rounded-lg border border-border/50">
+          <input type="checkbox" className="form-checkbox text-primary rounded" checked={showFixtures}
             onChange={e => setShowFixtures(e.target.checked)}
           />
-          Xem công thức kiểm thử (Fixtures)
+          Xem Fixtures
         </label>
       </section>
 
       {/* Main Content Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: activeRecipe ? 'repeat(auto-fit, minmax(320px, 1fr))' : '1fr', gap: '1.5rem' }}>
+      <div className={cn("grid gap-6", activeRecipe ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
 
         {/* Recipe List */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-            <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#2d3748' }}>
+        <div className={cn(activeRecipe ? "lg:col-span-7 xl:col-span-8" : "w-full")}>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-bold text-foreground">
               Danh sách món ăn ({filteredRecipes.length})
             </h2>
           </div>
 
           {filteredRecipes.length === 0 ? (
-            <div
-              style={{
-                background: '#f7fafc',
-                padding: '2rem 1.5rem',
-                borderRadius: '8px',
-                border: '1px dashed #cbd5e0',
-                textAlign: 'center',
-                color: '#718096',
-              }}
-            >
-              <p style={{ margin: '0 0 0.5rem 0', fontSize: '1rem', fontWeight: 600, color: '#4a5568' }}>
+            <div className="py-12 text-center text-muted-foreground bg-muted/30 rounded-2xl border border-dashed border-border flex flex-col items-center gap-2">
+              <Search size={40} className="text-muted-foreground/50 mb-2" />
+              <p className="text-base font-bold text-foreground">
                 {eligibleRecipes.length === 0
-                  ? 'Hiện chưa có công thức nào được kiểm duyệt xuất bản chính thức.'
-                  : 'Không tìm thấy công thức nào khớp với từ khóa tìm kiếm.'}
+                  ? 'Chưa có công thức chính thức.'
+                  : 'Không tìm thấy kết quả.'}
               </p>
-              <p style={{ margin: 0, fontSize: '0.85rem' }}>
+              <p className="text-sm max-w-md mx-auto">
                 {eligibleRecipes.length === 0
-                  ? 'Toàn bộ 30 công thức nghiên cứu thực phẩm đang được giữ ở chế độ kiểm toán QA HOLD theo đúng quy chế an toàn. Bạn có thể bật tùy chọn "Xem công thức kiểm thử (Fixtures)" để trải nghiệm hệ thống.'
+                  ? 'Bật "Xem Fixtures" để trải nghiệm các công thức đang được kiểm thử QA.'
                   : 'Hãy thử tìm bằng từ khóa khác hoặc bỏ chọn bộ lọc bữa ăn.'}
               </p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
-              {filteredRecipes.map(r => {
-                const isSelected = selectedRecipeId === r.id;
-                return (
-                  <article
-                    key={r.id}
-                    onClick={() => setSelectedRecipeId(r.id)}
-                    style={{
-                      background: isSelected ? '#ebf8ff' : '#ffffff',
-                      border: isSelected ? '2px solid #3182ce' : '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      padding: '1rem',
-                      cursor: 'pointer',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                      transition: 'all 0.15s ease-in-out',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                      <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#2b6cb0' }}>{r.titleVi}</h3>
-                      <span
-                        style={{
-                          fontSize: '0.7rem',
-                          padding: '0.15rem 0.4rem',
-                          borderRadius: '4px',
-                          background: r.status === 'fixture' ? '#edf2f7' : '#c6f6d5',
-                          color: r.status === 'fixture' ? '#4a5568' : '#22543d',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {r.status === 'fixture' ? 'Fixture' : 'Verified'}
-                      </span>
-                    </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <AnimatePresence>
+                {filteredRecipes.map(r => {
+                  const isSelected = selectedRecipeId === r.id;
+                  return (
+                    <motion.article
+                      layout
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      key={r.id}
+                      onClick={() => setSelectedRecipeId(r.id)}
+                      className={cn(
+                        "p-4 rounded-2xl cursor-pointer shadow-sm transition-all duration-200 border flex flex-col h-full",
+                        isSelected 
+                          ? "bg-primary/5 border-primary shadow-md ring-1 ring-primary/20" 
+                          : "bg-card border-border hover:border-primary/40 hover:shadow-md"
+                      )}
+                    >
+                      <div className="flex justify-between items-start mb-3 gap-2">
+                        <h3 className={cn("font-bold text-base leading-tight", isSelected ? "text-primary" : "text-foreground")}>
+                          {r.titleVi}
+                        </h3>
+                        {r.status === 'fixture' && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-bold shrink-0">
+                            Fixture
+                          </span>
+                        )}
+                        {r.status === 'verified' && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold shrink-0 flex items-center gap-1">
+                            <CheckCircle2 size={10}/> Verified
+                          </span>
+                        )}
+                      </div>
 
-                    <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem', color: '#718096', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
-                      <span>⏱️ Nấu: {r.cookMinutes}p</span>
-                      <span>👥 Suất: {r.baseServings}</span>
-                      <span>🥘 {r.ingredients.length} nguyên liệu</span>
-                    </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground mb-4 mt-auto">
+                        <span className="flex items-center gap-1"><Clock size={12}/> {r.cookMinutes}p</span>
+                        <span className="flex items-center gap-1"><Users size={12}/> {r.baseServings}</span>
+                        <span className="flex items-center gap-1"><Utensils size={12}/> {r.ingredients.length} món</span>
+                      </div>
 
-                    <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-                      {r.mealTypes.map(m => (
-                        <span key={m} style={{ fontSize: '0.7rem', background: '#f7fafc', padding: '0.1rem 0.35rem', borderRadius: '4px', border: '1px solid #edf2f7', color: '#4a5568' }}>
-                          {m}
-                        </span>
-                      ))}
-                    </div>
-                  </article>
-                );
-              })}
+                      <div className="flex flex-wrap gap-1 mt-auto pt-3 border-t border-border/50">
+                        {r.mealTypes.map(m => (
+                          <span key={m} className="text-[10px] bg-muted/60 px-2 py-1 rounded-md text-muted-foreground">
+                            {m}
+                          </span>
+                        ))}
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </AnimatePresence>
             </div>
           )}
         </div>
 
         {/* Recipe Detail Drawer/Card */}
-        {activeRecipe && (
-          <aside
-            className="form-control"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-              <div>
-                <h2 style={{ margin: '0 0 0.25rem 0', fontSize: '1.35rem', color: '#1a202c' }}>
-                  {activeRecipe.titleVi}
-                </h2>
-                <div style={{ fontSize: '0.85rem', color: '#718096' }}>
-                  Khẩu phần chuẩn: {activeRecipe.baseServings} suất (từ {activeRecipe.minServings} đến {activeRecipe.maxServings} suất)
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedRecipeId(null)}
-                style={{ background: 'transparent', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#a0aec0' }}
-                title="Đóng chi tiết"
-              >
-                ✕
-              </button>
-            </div>
-
-            {onSelectRecipeForMenu && (
-              <button
-                type="button"
-                onClick={() => onSelectRecipeForMenu(activeRecipe.id)}
-                className="btn btn-primary"
-              >
-                + Thêm món này vào thực đơn
-              </button>
-            )}
-
-            {/* Ingredients section */}
-            <section style={{ marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1rem', color: '#2d3748', borderBottom: '1px solid #edf2f7', paddingBottom: '0.25rem' }}>
-                🥕 Nguyên liệu cần dùng
-              </h3>
-              <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#4a5568' }}>
-                {activeRecipe.ingredients.map(ing => {
-                  const ingObj = ingredientMap.get(ing.ingredientId);
-                  return (
-                    <li key={ing.ingredientId} style={{ marginBottom: '0.35rem' }}>
-                      <strong>{ingObj?.nameVi ?? ing.ingredientId}</strong>: {ing.quantity.value} {ing.quantity.unit}
-                      {ing.role === 'main' && ' (chính)'}
-                      {ing.scaling === 'review' && ' (cần kiểm tra khi đổi suất)'}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-
-            {/* Steps section */}
-            <section style={{ marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1rem', color: '#2d3748', borderBottom: '1px solid #edf2f7', paddingBottom: '0.25rem' }}>
-                👨‍🍳 Các bước thực hiện
-              </h3>
-              <ol style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#4a5568' }}>
-                {activeRecipe.steps.map(step => (
-                  <li key={step.id} style={{ marginBottom: '0.6rem' }}>
-                    <div style={{ fontWeight: 600, color: '#2b6cb0' }}>{step.titleVi}</div>
-                    {step.instructionVi && <p style={{ margin: '0.15rem 0', color: '#4a5568' }}>{step.instructionVi}</p>}
-                    <div style={{ fontSize: '0.75rem', color: '#718096' }}>
-                      ⏱️ {step.activeMinutes} phút chủ động
-                      {step.passiveMinutes ? ` + ${step.passiveMinutes} phút chờ` : ''}
-                      {step.equipment.length > 0 ? ` | Thiết bị: ${step.equipment.join(', ')}` : ''}
+        <AnimatePresence>
+          {activeRecipe && (
+            <motion.aside
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20, transition: { duration: 0.2 } }}
+              className="lg:col-span-5 xl:col-span-4"
+            >
+              <div className="bg-card rounded-2xl p-5 shadow-lg border border-border sticky top-24">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-foreground mb-1">
+                      {activeRecipe.titleVi}
+                    </h2>
+                    <div className="text-xs text-muted-foreground flex items-center gap-2">
+                      <Users size={14}/> Khẩu phần: {activeRecipe.baseServings} suất (từ {activeRecipe.minServings}-{activeRecipe.maxServings})
                     </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
+                  </div>
 
-            {/* Source Reference */}
-            {activeRecipe.sourceIds.length > 0 && (
-              <footer style={{ borderTop: '1px solid #edf2f7', paddingTop: '0.75rem', fontSize: '0.75rem', color: '#718096' }}>
-                <span>Nguồn tham khảo: </span>
-                {activeRecipe.sourceIds.map(sId => {
-                  const src = sourceMap.get(sId);
-                  return (
-                    <span key={sId} style={{ marginRight: '0.5rem' }}>
-                      {src?.title ?? sId}
-                    </span>
-                  );
-                })}
-              </footer>
-            )}
-          </aside>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRecipeId(null)}
+                    className="p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                    title="Đóng chi tiết"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {onSelectRecipeForMenu && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectRecipeForMenu(activeRecipe.id)}
+                    className="btn btn-primary w-full flex justify-center items-center gap-2 mb-6 py-2.5 shadow-sm"
+                  >
+                    <PlusCircle size={18} /> Thêm vào thực đơn
+                  </button>
+                )}
+
+                <div className="overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
+                  {/* Ingredients section */}
+                  <section className="mb-6">
+                    <h3 className="text-sm font-bold text-foreground border-b border-border pb-2 mb-3 flex items-center gap-2">
+                      <Utensils size={16} className="text-primary"/> Nguyên liệu cần dùng
+                    </h3>
+                    <ul className="space-y-2 text-sm text-foreground">
+                      {activeRecipe.ingredients.map(ing => {
+                        const ingObj = ingredientMap.get(ing.ingredientId);
+                        return (
+                          <li key={ing.ingredientId} className="flex justify-between items-start bg-muted/30 p-2 rounded-lg">
+                            <span className="font-medium">
+                              {ingObj?.nameVi ?? ing.ingredientId}
+                              {ing.role === 'main' && <span className="text-[10px] ml-1 bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">Chính</span>}
+                              {ing.scaling === 'review' && <span className="text-[10px] ml-1 text-red-500">(kiểm tra)</span>}
+                            </span>
+                            <span className="text-muted-foreground font-semibold shrink-0 ml-4">
+                              {ing.quantity.value} {ing.quantity.unit}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+
+                  {/* Steps section */}
+                  <section className="mb-6">
+                    <h3 className="text-sm font-bold text-foreground border-b border-border pb-2 mb-3 flex items-center gap-2">
+                      <Clock size={16} className="text-primary"/> Các bước thực hiện
+                    </h3>
+                    <div className="space-y-4">
+                      {activeRecipe.steps.map((step, idx) => (
+                        <div key={step.id} className="relative pl-6">
+                          {/* Step number indicator */}
+                          <div className="absolute left-0 top-0.5 w-4 h-4 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[10px] font-bold">
+                            {idx + 1}
+                          </div>
+                          <div className="font-bold text-sm text-foreground">{step.titleVi}</div>
+                          {step.instructionVi && <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{step.instructionVi}</p>}
+                          <div className="mt-2 text-xs text-muted-foreground flex flex-wrap gap-2">
+                            <span className="bg-muted px-2 py-0.5 rounded-md">⏱️ {step.activeMinutes}p</span>
+                            {step.passiveMinutes ? <span className="bg-muted px-2 py-0.5 rounded-md">⏳ Chờ {step.passiveMinutes}p</span> : null}
+                            {step.equipment.length > 0 ? <span className="bg-muted px-2 py-0.5 rounded-md">🔧 {step.equipment.join(', ')}</span> : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </div>
+
+                {/* Source Reference */}
+                {activeRecipe.sourceIds.length > 0 && (
+                  <footer className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
+                    <span className="font-semibold">Nguồn: </span>
+                    {activeRecipe.sourceIds.map(sId => {
+                      const src = sourceMap.get(sId);
+                      return (
+                        <span key={sId} className="mr-2 italic">
+                          {src?.title ?? sId}
+                        </span>
+                      );
+                    })}
+                  </footer>
+                )}
+              </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
