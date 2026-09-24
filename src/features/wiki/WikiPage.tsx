@@ -11,7 +11,6 @@ export interface WikiPageProps {
   ingredients: readonly Ingredient[];
   sources: readonly Source[];
   onSelectRecipeForMenu?: (recipeId: string) => void;
-  allowFixtures?: boolean;
 }
 
 const normalizeStr = (str: string): string =>
@@ -22,13 +21,11 @@ export const WikiPage: React.FC<WikiPageProps> = ({
   ingredients,
   sources,
   onSelectRecipeForMenu,
-  allowFixtures = true,
 }) => {
   const searchInputId = useId();
   const mealSelectId = useId();
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedMeal, setSelectedMeal] = useState<string>('all');
-  const [showFixtures, setShowFixtures] = useState<boolean>(allowFixtures);
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
 
   const ingredientMap = useMemo(
@@ -40,12 +37,10 @@ export const WikiPage: React.FC<WikiPageProps> = ({
     [sources]
   );
 
-  // Filter recipes:
-  // Strictly only show status === 'verified' | 'published' (public)
-  // or 'fixture' when showFixtures is true.
+  // Filter recipes based on environment eligibility
   const eligibleRecipes = useMemo(() => {
-    return getEligibleRecipes(recipes as Recipe[], { includeDrafts: showFixtures });
-  }, [recipes, showFixtures]);
+    return getEligibleRecipes(recipes as Recipe[]);
+  }, [recipes]);
 
   const filteredRecipes = useMemo(() => {
     const q = normalizeStr(searchTerm);
@@ -125,13 +120,6 @@ export const WikiPage: React.FC<WikiPageProps> = ({
             </select>
           </div>
         </form>
-
-        <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer whitespace-nowrap bg-muted/40 px-3 py-1.5 rounded-lg border border-border/50">
-          <input type="checkbox" className="form-checkbox text-primary rounded" checked={showFixtures}
-            onChange={e => setShowFixtures(e.target.checked)}
-          />
-          Xem Fixtures
-        </label>
       </section>
 
       {/* Main Content Layout */}

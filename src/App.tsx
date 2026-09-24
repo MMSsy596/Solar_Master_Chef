@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
 import { cn } from './lib/utils';
 import { defaultCatalogBundle, defaultCatalogRevision } from './data/defaultCatalog';
+import { getEligibleRecipes } from './domain/recipeEligibility';
 import type { AllocationResult, InventoryLot, MenuSelection } from './domain/types';
 import type { PurchasePlan } from './domain/shopping';
 import { MenuPage } from './pages/Menu';
@@ -130,8 +131,12 @@ export function App() {
   const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
 
   const handleSelectRecipeForMenu = (recipeId: string) => {
-    const r = catalog.recipes.find(rc => rc.id === recipeId);
-    if (!r) return;
+    const eligible = getEligibleRecipes(catalog.recipes);
+    const r = eligible.find(rc => rc.id === recipeId);
+    if (!r) {
+      console.warn(`Recipe ${recipeId} is not eligible for current environment`);
+      return;
+    }
     const newSel: MenuSelection = {
       schemaVersion: 1,
       selectionId: `sel-${Math.random().toString(36).substring(2, 8)}`,
