@@ -6,6 +6,7 @@ export interface SessionDraft {
   catalogRevision: string;
   selections: MenuSelection[];
   inventorySnapshot: InventoryLot[];
+  asOfDate?: string;
 }
 
 export interface SessionEnvelope extends SessionDraft {
@@ -30,22 +31,38 @@ export interface SessionRepositoryOptions {
   maxImportBytes?: number;
 }
 
+export type PreWriteValidationResult =
+  | SessionResult<void>
+  | { ok: boolean; code?: SessionErrorCode; message?: string }
+  | boolean;
+
+export interface ImportSessionSettings {
+  catalogRevision: string;
+  confirmReplace?: boolean;
+  expectedRevision?: number | null;
+  validateBeforeWrite?: (envelope: SessionEnvelope) => PreWriteValidationResult;
+}
+
 const FORMAT = 'solar-master-chef-session';
 const DB_NAME = 'solar-master-chef-session';
 const STORE_NAME = 'sessions';
 const CURRENT_KEY = 'current';
 const DEFAULT_MAX_BYTES = 1024 * 1024;
 const prohibitedKeys = new Set(['__proto__', 'prototype', 'constructor']);
-const draftKeys = ['catalogRevision', 'selections', 'inventorySnapshot'];
-const envelopeKeys = [...draftKeys, 'format', 'schemaVersion', 'revision', 'savedAt'];
+const requiredDraftKeys = ['catalogRevision', 'selections', 'inventorySnapshot'];
+const allowedDraftKeys = [...requiredDraftKeys, 'asOfDate'];
+const requiredEnvelopeKeys = [...requiredDraftKeys, 'format', 'schemaVersion', 'revision', 'savedAt'];
+const allowedEnvelopeKeys = [...requiredEnvelopeKeys, 'asOfDate'];
 
 const fail = <T>(code: SessionErrorCode, message: string): SessionResult<T> => ({ ok: false, code, message });
 const pass = <T>(value: T): SessionResult<T> => ({ ok: true, value });
 const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
-const exactKeys = (value: Record<string, unknown>, keys: string[]): boolean =>
-  Object.keys(value).length === keys.length && Object.keys(value).every(key => keys.includes(key));
+const validKeySet = (value: Record<string, unknown>, required: string[], allowed: string[]): boolean => {
+  const keys = Object.keys(value);
+  return required.every(key => keys.includes(key)) && keys.every(key => allowed.includes(key));
+};
 const revisionValid = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 const catalogValid = (value: unknown): value is string =>
@@ -76,10 +93,12 @@ function safeTree(value: unknown): boolean {
 }
 
 function parseDraft(input: unknown): SessionResult<SessionDraft> {
-  if (!object(input) || !exactKeys(input, draftKeys) || !safeTree(input))
+  if (!object(input) || !validKeySet(input, requiredDraftKeys, allowedDraftKeys) || !safeTree(input))
     return fail('IMPORT_INVALID', 'Session must contain only catalogRevision, selections and original inventorySnapshot');
   if (!catalogValid(input.catalogRevision))
     return fail('IMPORT_INVALID', 'A nonempty catalog revision (at most 128 characters) is required');
+  if (input.asOfDate !== undefined && (typeof input.asOfDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.asOfDate)))
+    return fail('IMPORT_INVALID', 'Session asOfDate must be a YYYY-MM-DD date string');
   const selected = validateMenuSelections(input.selections);
   if (!selected.ok) return fail('IMPORT_INVALID', `Invalid menu selections: ${selected.errors.join('; ')}`);
   if (!Array.isArray(input.inventorySnapshot))
@@ -94,24 +113,46 @@ function parseDraft(input: unknown): SessionResult<SessionDraft> {
     lots.push(checked.value);
   }
   // Copy only explicitly validated fields, never embed derived allocations or source-owned catalog records.
-  return pass({ catalogRevision: input.catalogRevision, selections: structuredClone(selected.value),
-    inventorySnapshot: structuredClone(lots) });
+  return pass({
+    catalogRevision: input.catalogRevision,
+    selections: structuredClone(selected.value),
+    inventorySnapshot: structuredClone(lots),
+    ...(typeof input.asOfDate === 'string' ? { asOfDate: input.asOfDate } : {}),
+  });
 }
 
 function parseEnvelope(input: unknown): SessionResult<SessionEnvelope> {
   if (!object(input) || !safeTree(input)) return fail('IMPORT_INVALID', 'Session backup must be a plain JSON object');
   if (input.schemaVersion !== 1) return fail('VERSION_UNSUPPORTED', 'Unsupported session schemaVersion; explicit migration is required');
-  if (!exactKeys(input, envelopeKeys) || input.format !== FORMAT)
+  if (!validKeySet(input, requiredEnvelopeKeys, allowedEnvelopeKeys) || input.format !== FORMAT)
     return fail('IMPORT_INVALID', 'Session backup has an invalid format or unexpected fields');
   if (!revisionValid(input.revision)) return fail('IMPORT_INVALID', 'Session revision must be a positive safe integer');
   if (typeof input.savedAt !== 'string' || !Number.isFinite(Date.parse(input.savedAt)) ||
       new Date(input.savedAt).toISOString() !== input.savedAt)
     return fail('IMPORT_INVALID', 'Session savedAt must be an ISO timestamp');
-  const draft = parseDraft({ catalogRevision: input.catalogRevision,
-    selections: input.selections, inventorySnapshot: input.inventorySnapshot });
+  const draft = parseDraft({
+    catalogRevision: input.catalogRevision,
+    selections: input.selections,
+    inventorySnapshot: input.inventorySnapshot,
+    ...(typeof input.asOfDate === 'string' ? { asOfDate: input.asOfDate } : {}),
+  });
   if (!draft.ok) return draft;
   return pass({ format: FORMAT, schemaVersion: 1, revision: input.revision,
     savedAt: input.savedAt, ...draft.value });
+}
+
+export function parseSessionEnvelopeJson(
+  json: string,
+  maxImportBytes: number = DEFAULT_MAX_BYTES
+): SessionResult<SessionEnvelope> {
+  if (typeof json !== 'string' || !Number.isSafeInteger(maxImportBytes) || maxImportBytes <= 0)
+    return fail('IMPORT_INVALID', 'Invalid JSON backup or import size limit');
+  if (new TextEncoder().encode(json).byteLength > maxImportBytes)
+    return fail('IMPORT_TOO_LARGE', `Backup exceeds ${maxImportBytes} bytes; nothing was written`);
+  let input: unknown;
+  try { input = JSON.parse(json); }
+  catch { return fail('IMPORT_INVALID', 'Backup is not valid JSON'); }
+  return parseEnvelope(input);
 }
 
 function storageError(input: unknown): SessionResult<SessionEnvelope | null> {
@@ -275,24 +316,28 @@ export function createSessionRepository(options: SessionRepositoryOptions = {}) 
       if (current.value === null) return fail('NOT_FOUND', 'No saved session is available for export');
       return pass(JSON.stringify(current.value, null, 2));
     },
-    async importJson(json: string, settings: {
-      catalogRevision: string; confirmReplace?: boolean; expectedRevision?: number | null;
-    }): Promise<SessionResult<SessionEnvelope>> {
-      if (typeof json !== 'string' || !Number.isSafeInteger(maxImportBytes) || maxImportBytes <= 0)
-        return fail('IMPORT_INVALID', 'Invalid JSON backup or import size limit');
-      if (new TextEncoder().encode(json).byteLength > maxImportBytes)
-        return fail('IMPORT_TOO_LARGE', `Backup exceeds ${maxImportBytes} bytes; nothing was written`);
-      let input: unknown;
-      try { input = JSON.parse(json); }
-      catch { return fail('IMPORT_INVALID', 'Backup is not valid JSON'); }
-      const parsed = parseEnvelope(input);
+    async importJson(json: string, settings: ImportSessionSettings): Promise<SessionResult<SessionEnvelope>> {
+      const parsed = parseSessionEnvelopeJson(json, maxImportBytes);
       if (!parsed.ok) return parsed;
       if (!settings || !catalogValid(settings.catalogRevision))
         return fail('IMPORT_INVALID', 'A current catalog revision is required before import');
       if (parsed.value.catalogRevision !== settings.catalogRevision)
         return fail('CATALOG_MISMATCH', 'Backup catalog revision differs; reevaluate before confirming a menu');
-      return write({ catalogRevision: parsed.value.catalogRevision,
-        selections: parsed.value.selections, inventorySnapshot: parsed.value.inventorySnapshot }, 'import', settings);
+      if (settings.validateBeforeWrite) {
+        const check = settings.validateBeforeWrite(parsed.value);
+        if (typeof check === 'boolean') {
+          if (!check) return fail('IMPORT_INVALID', 'Session pre-write validation failed');
+        } else if (!check.ok) {
+          const code = ('code' in check && check.code) ? check.code : 'IMPORT_INVALID';
+          return fail(code, check.message || 'Session pre-write validation failed');
+        }
+      }
+      return write({
+        catalogRevision: parsed.value.catalogRevision,
+        selections: parsed.value.selections,
+        inventorySnapshot: parsed.value.inventorySnapshot,
+        ...(parsed.value.asOfDate ? { asOfDate: parsed.value.asOfDate } : {}),
+      }, 'import', settings);
     },
   };
 }

@@ -8,13 +8,13 @@ import type {
   MenuSelection,
   AllocationResult,
   Unit,
+  Quantity,
 } from '../domain/types';
 import { allocateMenu } from '../domain/allocate';
 import { scaleRecipe } from '../domain/scale';
 import { getEligibleRecipes } from '../domain/recipeEligibility';
-import { convertQuantity } from '../domain/units';
+import { convertQuantity, addQuantities } from '../domain/units';
 import { aggregateShopping, type PurchasePlan } from '../domain/shopping';
-import { createSessionRepository, type SessionDraft } from '../repositories/session';
 
 export interface MenuPageProps {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'>;
@@ -25,7 +25,14 @@ export interface MenuPageProps {
   setSelections: React.Dispatch<React.SetStateAction<MenuSelection[]>>;
   asOfDate: string;
   setAsOfDate: React.Dispatch<React.SetStateAction<string>>;
+  needsReevaluation?: boolean;
+  onResolveReevaluation?: () => void;
   onNavigateToChecklist?: (allocation: AllocationResult, plan?: PurchasePlan) => void;
+  onSaveSession?: () => Promise<{ ok: boolean; code?: string; message?: string } | void> | void;
+  onExportSession?: () => void;
+  onImportSession?: (text: string) => Promise<{ ok: boolean; message?: string } | void> | void;
+  storageMessage?: string;
+  storageError?: string;
 }
 
 // Mint schema-compliant lowercase hyphenated ID
@@ -36,29 +43,31 @@ const mintId = (prefix: string): string => {
 
 export const MenuPage: React.FC<MenuPageProps> = ({
   catalog,
-  catalogRevision,
   lots,
   setLots,
   selections,
   setSelections,
   asOfDate,
   setAsOfDate,
+  needsReevaluation = false,
+  onResolveReevaluation,
   onNavigateToChecklist,
+  onSaveSession,
+  onExportSession,
+  onImportSession,
+  storageMessage = '',
+  storageError = '',
 }) => {
   const dateInputId = useId();
-  const repo = React.useMemo(() => createSessionRepository(), []);
   
   const eligibleRecipes = React.useMemo(() => getEligibleRecipes(catalog.recipes), [catalog]);
 
   // Form State handled by props
   const [runtimeSnapshotId, setRuntimeSnapshotId] = useState<string>(() => mintId('snapshot'));
 
-  // Concurrency & Storage state
+  // Concurrency state
   const [inputGeneration, setInputGeneration] = useState<number>(0);
   const [savedInputGeneration, setSavedInputGeneration] = useState<number | null>(null);
-  const [storedRevision, setStoredRevision] = useState<number | null>(null);
-  const [storageMessage, setStorageMessage] = useState<string>('');
-  const [storageError, setStorageError] = useState<string>('');
   const [acknowledged, setAcknowledged] = useState<boolean>(false);
 
   // Allocation & Shopping
@@ -132,41 +141,17 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
   // Handle Session Storage Save
   const handleSaveSession = async () => {
-    setStorageError('');
-    setStorageMessage('Đang lưu...');
-    const draft: SessionDraft = {
-      catalogRevision,
-      selections,
-      inventorySnapshot: lots,
-    };
-    const curGen = inputGeneration;
-    const res = await repo.save(draft, { expectedRevision: storedRevision });
-    if (!res.ok) {
-      setStorageError(`Lỗi khi lưu phiên: ${res.message} (${res.code})`);
-      setStorageMessage('');
-      return;
+    if (needsReevaluation) return;
+    if (!onSaveSession) return;
+    const res = await onSaveSession();
+    if (!res || res.ok) {
+      setSavedInputGeneration(inputGeneration);
     }
-    setStoredRevision(res.value.revision);
-    setSavedInputGeneration(curGen);
-    setStorageMessage(`Đã lưu thành công bản #${res.value.revision} lúc ${new Date(res.value.savedAt).toLocaleTimeString()}`);
   };
 
   // Handle Session Export
-  const handleExportJson = async () => {
-    setStorageError('');
-    const res = await repo.exportJson();
-    if (!res.ok) {
-      setStorageError(`Không thể xuất file: ${res.message} (${res.code})`);
-      return;
-    }
-    const blob = new Blob([res.value], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `solar-master-chef-session-rev${storedRevision ?? 1}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setStorageMessage('Đã xuất tệp sao lưu JSON.');
+  const handleExportJson = () => {
+    if (onExportSession) onExportSession();
   };
 
   // Handle Session Import
@@ -174,26 +159,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    setStorageError('');
-    // First try with confirmReplace: false
-    let res = await repo.importJson(text, { catalogRevision, confirmReplace: false, expectedRevision: storedRevision });
-    if (!res.ok && res.code === 'CONFIRMATION_REQUIRED') {
-      const confirmed = window.confirm('Dữ liệu phiên hiện tại sẽ bị thay thế bởi bản sao lưu. Bạn có muốn tiếp tục?');
-      if (!confirmed) return;
-      res = await repo.importJson(text, { catalogRevision, confirmReplace: true, expectedRevision: storedRevision });
+    if (!onImportSession) return;
+    const res = await onImportSession(text);
+    if (!res || res.ok) {
+      setRuntimeSnapshotId(mintId('snapshot'));
+      touch();
+      setSavedInputGeneration(inputGeneration + 1);
     }
-    if (!res.ok) {
-      setStorageError(`Không thể nhập tệp: ${res.message} (${res.code})`);
-      return;
-    }
-    setLots(res.value.inventorySnapshot);
-    setSelections(res.value.selections);
-    setStoredRevision(res.value.revision);
-    setRuntimeSnapshotId(mintId('snapshot'));
-    setAsOfDate('');
-    touch();
-    setSavedInputGeneration(inputGeneration + 1);
-    setStorageMessage(`Đã khôi phục thành công phiên bản #${res.value.revision}`);
+    e.target.value = '';
   };
 
   // Pantry Management
@@ -303,11 +276,28 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     touch();
   };
 
+  const [servingsErrors, setServingsErrors] = useState<Record<string, string>>({});
+
   const updateServings = (selectionId: string, rawServings: number) => {
-    const safeServings = Math.max(1, Math.min(20, Number.isFinite(rawServings) ? rawServings : 1));
+    const sel = selections.find(s => s.selectionId === selectionId);
+    const r = sel ? eligibleRecipes.find(rc => rc.id === sel.recipeId) : null;
+    if (r) {
+      if (!Number.isInteger(rawServings) || rawServings < r.minServings || rawServings > r.maxServings) {
+        setServingsErrors(prev => ({
+          ...prev,
+          [selectionId]: `Số suất phải từ ${r.minServings} đến ${r.maxServings}`,
+        }));
+        return;
+      }
+    }
+    setServingsErrors(prev => {
+      const next = { ...prev };
+      delete next[selectionId];
+      return next;
+    });
     setSelections(selections.map(s => {
       if (s.selectionId !== selectionId) return s;
-      return { ...s, servings: safeServings };
+      return { ...s, servings: rawServings };
     }));
     touch();
   };
@@ -319,18 +309,20 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     const mainIng = r.ingredients.find(i => i.role === 'main');
     if (!mainIng) return;
 
-    // Calculate total available safe known stock of this ingredient
-    const totalAvailable = lots
+    const totalQuantityObj = lots
       .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
         (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
-      .reduce((sum, l) => {
-        if (l.stock.kind !== 'known') return sum;
+      .reduce<Quantity | null>((acc, l) => {
+        if (l.stock.kind !== 'known') return acc;
         try {
-          return sum + convertQuantity(l.stock.quantity, mainIng.quantity.unit).value;
+          const converted = convertQuantity(l.stock.quantity, mainIng.quantity.unit);
+          return acc ? addQuantities(acc, converted) : converted;
         } catch {
-          return sum; // Ignore incompatible units for UI estimation purposes
+          return acc;
         }
-      }, 0);
+      }, null);
+      
+    const totalAvailable = totalQuantityObj ? totalQuantityObj.value : 0;
 
     if (totalAvailable <= 0) {
       alert('Kho không có sẵn lượng tồn đã biết của nguyên liệu chính để dùng hết!');
@@ -405,7 +397,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 isDirty ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
               )}
             >
-              {isDirty ? 'Chưa lưu phiên' : (storedRevision ? `Đã lưu (bản #${storedRevision})` : 'Chưa lưu')}
+              {isDirty ? 'Chưa lưu phiên' : 'Đã lưu'}
             </span>
             {acknowledged && (
               <span className="text-xs text-primary mt-1 font-medium flex items-center gap-1">
@@ -611,10 +603,21 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                               min={r?.minServings ?? 1}
                               max={r?.maxServings ?? 20}
                               value={sel.servings}
-                              onChange={e => updateServings(sel.selectionId, parseInt(e.target.value, 10) || 1)}
-                              className="form-control w-16 text-sm py-0.5 text-center"
+                              onChange={e => {
+                                const val = parseInt(e.target.value, 10);
+                                updateServings(sel.selectionId, isNaN(val) ? 0 : val);
+                              }}
+                              className={cn(
+                                "form-control w-16 text-sm py-0.5 text-center",
+                                servingsErrors[sel.selectionId] && "border-red-500 ring-1 ring-red-500"
+                              )}
                             />
                           </div>
+                          {servingsErrors[sel.selectionId] && (
+                            <span className="text-xs text-red-500 font-medium">
+                              {servingsErrors[sel.selectionId]}
+                            </span>
+                          )}
 
                           <button
                             type="button"
@@ -632,17 +635,20 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           const ingObj = catalog.ingredients.find(i => i.id === mainIng.ingredientId);
                           const mainIngName = ingObj?.nameVi ?? mainIng.ingredientId;
 
-                          const totalMainAvailable = lots
+                          const totalMainQuantityObj = lots
                             .filter(l => l.ingredientId === mainIng.ingredientId && l.safetyStatus === 'safe' && l.stock.kind === 'known' &&
                               (l.expiryDate === undefined || (asOfDate ? l.expiryDate >= asOfDate : true)))
-                            .reduce((sum, l) => {
-                              if (l.stock.kind !== 'known') return sum;
+                            .reduce<Quantity | null>((acc, l) => {
+                              if (l.stock.kind !== 'known') return acc;
                               try {
-                                return sum + convertQuantity(l.stock.quantity, mainIng.quantity.unit).value;
+                                const converted = convertQuantity(l.stock.quantity, mainIng.quantity.unit);
+                                return acc ? addQuantities(acc, converted) : converted;
                               } catch {
-                                return sum;
+                                return acc;
                               }
-                            }, 0);
+                            }, null);
+
+                          const totalMainAvailable = totalMainQuantityObj ? totalMainQuantityObj.value : 0;
 
                           if (totalMainAvailable <= 0) return null;
                           const neededMain = r ? (mainIng.quantity.value / r.baseServings) * sel.servings : 0;
@@ -812,13 +818,23 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 🛒 Tổng hợp mua sắm
               </h2>
               {allocation && onNavigateToChecklist && (
-                <button
-                  type="button"
-                  onClick={() => onNavigateToChecklist(allocation, purchasePlan ?? undefined)}
-                  className="btn btn-secondary text-sm py-1.5 shadow-sm flex items-center gap-1"
-                >
-                  Checklist Mua <CheckCircle2 size={16}/>
-                </button>
+                needsReevaluation ? (
+                  <button
+                    type="button"
+                    onClick={() => onResolveReevaluation?.()}
+                    className="btn bg-orange-600 hover:bg-orange-700 text-white text-sm py-1.5 shadow-sm flex items-center gap-1"
+                  >
+                    Rà soát xong (Dữ liệu thay đổi)
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToChecklist(allocation, purchasePlan ?? undefined)}
+                    className="btn btn-secondary text-sm py-1.5 shadow-sm flex items-center gap-1"
+                  >
+                    Checklist Mua <CheckCircle2 size={16}/>
+                  </button>
+                )
               )}
             </div>
 
@@ -859,8 +875,12 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                               <span className="text-primary font-bold bg-primary/10 px-2 py-1 rounded-md text-xs">
                                 {planLine.packCount} gói ({planLine.buyQuantity?.value}{planLine.buyQuantity?.unit})
                               </span>
+                            ) : planLine && planLine.status === 'unresolved-pack' ? (
+                              <span className="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-xs font-medium">
+                                Chưa có quy cách đóng gói đã xác minh
+                              </span>
                             ) : (
-                              <span className="text-muted-foreground text-xs italic">Cân tự do</span>
+                              <span className="text-muted-foreground text-xs italic">—</span>
                             )}
                           </td>
                         </tr>
@@ -891,7 +911,12 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           <button
             type="button"
             onClick={handleSaveSession}
-            className="btn btn-primary text-sm py-1.5 flex items-center gap-1 shadow-sm"
+            disabled={needsReevaluation}
+            title={needsReevaluation ? 'Phiên làm việc cần được rà soát trước khi lưu' : 'Lưu phiên vào IndexedDB'}
+            className={cn(
+              "btn text-sm py-1.5 flex items-center gap-1 shadow-sm transition-all",
+              needsReevaluation ? "bg-muted text-muted-foreground cursor-not-allowed opacity-60" : "btn-primary"
+            )}
           >
             <Save size={16} /> Lưu (IndexedDB)
           </button>

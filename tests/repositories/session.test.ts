@@ -5,7 +5,7 @@ import {
 
 // Minimal transactional IDB double: staged writes become visible on tx completion, never on abort.
 // Real browser quota, private mode and eviction still require independent browser QA.
-class MemoryIndexedDb {
+export class MemoryIndexedDb {
   stored: unknown = undefined;
   writes = 0;
   failOpen = false;
@@ -251,5 +251,24 @@ describe('T10 session repository Q19/Q20/Q21/Q29', () => {
     expect(await repo(db).save(malicious, { expectedRevision: existing.revision })).toMatchObject({ ok: false, code: 'IMPORT_INVALID' });
     expect(db.stored).toEqual(existing);
     expect(db.writes).toBe(1);
+  });
+
+  it('persists and restores asOfDate in session draft and rejects invalid date strings', async () => {
+    const db = new MemoryIndexedDb();
+    const draftWithDate: SessionDraft = { ...draft(), asOfDate: '2026-09-24' };
+    const res = await repo(db).save(draftWithDate);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.asOfDate).toBe('2026-09-24');
+
+    const loaded = await repo(db).load('catalog-a');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(loaded.value.session?.asOfDate).toBe('2026-09-24');
+
+    // Reject invalid date format
+    const invalidDateDraft = { ...draft(), asOfDate: 'not-a-date' } as unknown as SessionDraft;
+    const failRes = await repo(db).save(invalidDateDraft, { expectedRevision: res.value.revision });
+    expect(failRes).toMatchObject({ ok: false, code: 'IMPORT_INVALID' });
   });
 });

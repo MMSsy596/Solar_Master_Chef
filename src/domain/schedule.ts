@@ -23,6 +23,8 @@ export interface StepSidecarAnnotation {
   handlingType?: 'raw' | 'cooked' | 'neutral';
   passiveMinutes?: number;
   evidenceRef?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
 }
 
 export interface ScheduleInput {

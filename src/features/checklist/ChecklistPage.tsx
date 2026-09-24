@@ -4,13 +4,15 @@ import { cn } from '../../lib/utils';
 import React, { useState, useMemo, useEffect } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
-import { scheduleCooking, type ScheduleOutput } from '../../domain/schedule';
+import { scheduleCooking, type ScheduleOutput, type StepSidecarAnnotation } from '../../domain/schedule';
 import { RatingComponent } from '../rating/RatingComponent';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
+import { localDateTimeToUtc } from '../../lib/dateUtils';
 import {
   encodeShoppingSharePayload,
   decodeShoppingSharePayload,
   type ShoppingSharePayload,
+  type SharedShoppingItem,
 } from './groupShopping';
 
 export interface ChecklistPageProps {
@@ -20,6 +22,7 @@ export interface ChecklistPageProps {
   recipes: readonly Recipe[];
   ingredients: readonly Ingredient[];
   asOfDate?: string;
+  annotations?: Record<string, Record<string, StepSidecarAnnotation>>;
   onNavigateToMenu?: () => void;
 }
 
@@ -29,13 +32,15 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   selections,
   recipes,
   ingredients,
-  asOfDate = '2026-09-21',
+  asOfDate = '',
+  annotations = {},
   onNavigateToMenu,
 }) => {
   const [checkedShoppingIds, setCheckedShoppingIds] = useState<Set<string>>(new Set());
   const [checkedStepKeys, setCheckedStepKeys] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'shopping' | 'cooking' | 'rating'>('shopping');
   const [expandedTipIds, setExpandedTipIds] = useState<Set<string>>(new Set());
+  const [importedSharedItems, setImportedSharedItems] = useState<SharedShoppingItem[]>([]);
 
   // Nhóm phân công mua sắm (Group Shopping)
   const [members, setMembers] = useState<string[]>(['Bản thân']);
@@ -59,6 +64,9 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
         setMembers(decoded.members);
         setAssignments(decoded.assignments);
         setCheckedShoppingIds(new Set(decoded.completedIds));
+        if (decoded.items && decoded.items.length > 0) {
+          setImportedSharedItems(decoded.items);
+        }
         setShareNotice('Đã tải danh sách phân công được chia sẻ từ liên kết!');
       }
     }
@@ -75,23 +83,38 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
     [recipes]
   );
 
-  // Compute Cooking Schedule via T09 scheduler
+  // Lập lịch nấu tuần tự thông qua công cụ phân tích DAG T09
   const scheduleResult: ScheduleOutput | null = useMemo(() => {
-    if (selections.length === 0) return null;
+    if (selections.length === 0 || !asOfDate) return null;
 
-    // Generate basic sidecar annotations for selected recipes
-    const sidecarAnnotations: Record<string, { stage: 'prep' | 'cook' | 'rest' | 'serve'; handlingType?: 'raw' | 'cooked'; passiveMinutes?: number }> = {};
+    // Chuẩn bị chú thích sidecar cho từng công thức trong thực đơn
+    const sidecarAnnotations: Record<string, StepSidecarAnnotation> = {};
+    for (const sel of selections) {
+      const r = recipeMap.get(sel.recipeId);
+      if (!r) continue;
+      const baseAnnotations = annotations[r.id];
+      if (!baseAnnotations) continue;
+      
+      for (const step of r.steps) {
+        const key = `${sel.selectionId}:${step.id}`;
+        if (baseAnnotations[step.id]) {
+          sidecarAnnotations[key] = baseAnnotations[step.id];
+        }
+      }
+    }
+
+    const startTimeIso = localDateTimeToUtc(asOfDate, '10:00:00', 'Asia/Ho_Chi_Minh');
 
     const res = scheduleCooking({
       catalog: { recipes: recipes as Recipe[] },
       selections,
-      startTimeIso: `${asOfDate || '2026-09-21'}T10:00:00Z`,
+      startTimeIso,
       timeZone: 'Asia/Ho_Chi_Minh',
       sidecarAnnotations,
     });
 
     return res.ok ? res.value : null;
-  }, [selections, recipes, asOfDate]);
+  }, [selections, recipes, asOfDate, recipeMap, annotations]);
 
   const toggleShoppingCheck = (ingredientId: string) => {
     setCheckedShoppingIds(prev => {
@@ -121,11 +144,24 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   };
 
 
-  // Filter shopping lines: only lines with shortage > 0 or unknownStock
+  // Lọc danh sách nguyên liệu cần mua: từ allocation cục bộ hoặc snapshot được chia sẻ
   const shoppingItems = useMemo(() => {
-    if (!allocation) return [];
-    return allocation.shopping.lines.filter(l => l.shortage.value > 0 || l.unknownStock);
-  }, [allocation]);
+    if (allocation) {
+      return allocation.shopping.lines.filter(l => l.shortage.value > 0 || l.unknownStock);
+    }
+    if (importedSharedItems.length > 0) {
+      return importedSharedItems.map(item => ({
+        ingredientId: item.ingredientId,
+        unknownStock: !!item.unknownStock,
+        missingEligibleLot: false,
+        requiredTotal: { value: 0, unit: item.quantityUnit || 'g' },
+        assignedFromStock: { value: 0, unit: item.quantityUnit || 'g' },
+        shortage: { value: item.quantityValue || 0, unit: item.quantityUnit || 'g' },
+        purchaseQuantity: item.quantityValue ? { value: item.quantityValue, unit: item.quantityUnit || 'g' } : null,
+      }));
+    }
+    return [];
+  }, [allocation, importedSharedItems]);
 
   return (
     <div className="flex flex-col w-full p-4 md:p-6 mx-auto max-w-5xl animate-in fade-in duration-500">
@@ -294,7 +330,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
               )}
             </AnimatePresence>
 
-            {!allocation ? (
+            {(!allocation && importedSharedItems.length === 0) ? (
               <div className="p-8 text-center bg-muted/30 rounded-2xl border border-dashed border-border text-muted-foreground flex flex-col items-center gap-2">
                 <ShoppingCart size={40} className="text-muted-foreground/50"/>
                 <p className="font-bold text-foreground">Chưa có thực đơn được phân bổ</p>
@@ -314,6 +350,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                     .map(item => {
                     const isChecked = checkedShoppingIds.has(item.ingredientId);
                     const ing = ingredientMap.get(item.ingredientId);
+                    const displayName = ing?.nameVi ?? importedSharedItems.find(it => it.ingredientId === item.ingredientId)?.nameVi ?? item.ingredientId;
                     const planLine = purchasePlan?.lines.find(pl => pl.ingredientId === item.ingredientId);
                     const currentAssignee = assignments[item.ingredientId] || 'Bản thân';
 
@@ -336,7 +373,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                           />
                           <div className={cn("flex-1", isChecked && "line-through text-muted-foreground")}>
                             <div className="font-bold text-base text-foreground group-hover:text-primary transition-colors">
-                              {ing?.nameVi ?? item.ingredientId}
+                              {displayName}
                             </div>
                             <div className="text-sm mt-1 flex flex-wrap gap-1 items-center">
                               {item.unknownStock ? (
@@ -370,7 +407,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                                 }}
                                 className="text-amber-600 text-xs font-bold flex items-center gap-1 hover:text-amber-700 transition-colors p-1 -ml-1 rounded hover:bg-amber-50"
                               >
-                                <Lightbulb size={12}/> {expandedTipIds.has(item.ingredientId) ? 'Ẩn mẹo' : 'Mẹo chọn mua tươi ngon'}
+                                <Lightbulb size={12}/> {expandedTipIds.has(item.ingredientId) ? 'Ẩn mẹo' : 'Thông tin chọn mua'}
                               </button>
                               
                               <AnimatePresence>
@@ -562,10 +599,21 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                 <LinkIcon size={20} className="text-primary"/> Chia sẻ danh sách
               </h3>
               <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
-                Dữ liệu được mã hóa trực tiếp trong liên kết. Người nhận chỉ cần mở link là xem được danh sách ngay lập tức.
+                Dữ liệu được đóng gói trực tiếp trong liên kết. Bất kỳ ai có liên kết đều có thể đọc nội dung.
               </p>
 
               {(() => {
+                const payloadItems: SharedShoppingItem[] = shoppingItems.map(item => {
+                  const ing = ingredientMap.get(item.ingredientId);
+                  const nameVi = ing?.nameVi ?? importedSharedItems.find(it => it.ingredientId === item.ingredientId)?.nameVi ?? item.ingredientId;
+                  return {
+                    ingredientId: item.ingredientId,
+                    nameVi,
+                    quantityValue: item.purchaseQuantity?.value ?? item.shortage.value,
+                    quantityUnit: item.purchaseQuantity?.unit ?? item.shortage.unit,
+                    unknownStock: item.unknownStock,
+                  };
+                });
                 const payload: ShoppingSharePayload = {
                   version: 1,
                   title: 'Danh sách đi chợ',
@@ -573,6 +621,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                   members,
                   assignments,
                   completedIds: Array.from(checkedShoppingIds),
+                  items: payloadItems,
                 };
                 const code = encodeShoppingSharePayload(payload);
                 const shareUrl = typeof window !== 'undefined'

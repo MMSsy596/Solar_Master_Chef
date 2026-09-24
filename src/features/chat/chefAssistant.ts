@@ -5,7 +5,7 @@
  */
 
 import type { ContractBundle, Recipe, Ingredient } from '../../domain/types';
-import { getEligibleRecipes } from '../../domain/recipeEligibility';
+import { getEligibleRecipes, type RecipeExposure } from '../../domain/recipeEligibility';
 
 export interface ChefChatResponse {
   detectedIngredients: Ingredient[];
@@ -92,7 +92,7 @@ const KEYWORD_INGREDIENT_MAP: Array<{ keywords: string[]; ingredientIds: string[
 export function parseChefChat(
   rawQuery: string,
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes'>,
-  options?: { includeDrafts?: boolean }
+  exposure?: RecipeExposure
 ): ChefChatResponse {
   const query = rawQuery.toLowerCase();
 
@@ -135,7 +135,7 @@ export function parseChefChat(
   }
 
   // 5. Tìm kiếm và nhóm công thức theo cấu trúc mâm cơm
-  const recipes = getEligibleRecipes(catalog.recipes, options);
+  const recipes = getEligibleRecipes(catalog.recipes, exposure);
 
   // Lọc các món có chứa nguyên liệu khớp (nếu có nguyên liệu được nhắc)
   let candidateRecipes = recipes;
@@ -163,33 +163,32 @@ export function parseChefChat(
     r.mealTypes.includes('drink') || r.titleVi.toLowerCase().includes('trà') || r.titleVi.toLowerCase().includes('chè')
   );
 
-  // Đảm bảo luôn có gợi ý phong phú nếu danh sách lọc quá hẹp
-  if (mainDishes.length === 0) {
+  // Đảm bảo luôn có gợi ý từ danh mục nếu danh sách lọc rỗng (chỉ khi có recipes)
+  if (mainDishes.length === 0 && recipes.length > 0) {
     mainDishes.push(...recipes.slice(0, 3));
   }
-  if (sideDishes.length === 0) {
+  if (sideDishes.length === 0 && recipes.length > 0) {
     sideDishes.push(...recipes.filter(r => r.titleVi.toLowerCase().includes('canh') || r.titleVi.toLowerCase().includes('rau')).slice(0, 2));
   }
-  if (drinks.length === 0) {
+  if (drinks.length === 0 && recipes.length > 0) {
     drinks.push(...recipes.filter(r => r.mealTypes.includes('drink')).slice(0, 1));
   }
 
-  // 6. Xây dựng thông điệp trò chuyện thân thiện
+  // 6. Xây dựng thông điệp trò chuyện trung thực, khách quan và không chứa tuyên bố sức khỏe vô căn cứ
   const ingNames = detectedIngredients.map(i => i.nameVi).join(', ');
   let assistantMessage = '';
 
-  if (detectedIngredients.length > 0) {
-    assistantMessage = `Bếp Trưởng đã tìm thấy các món thơm ngon từ ${ingNames} cho bạn! Bếp gợi ý một mâm cơm cân bằng dinh dưỡng gồm món chính đậm đà, món canh rau tươi mát và đồ uống thanh nhiệt sau đây:`;
-  } else if (detectedMealType && detectedCalorieLevel === 'low') {
-    const mealName = detectedMealType === 'breakfast' ? 'bữa sáng' : detectedMealType === 'lunch' ? 'bữa trưa' : detectedMealType === 'dinner' ? 'bữa tối' : 'bữa ăn';
-    assistantMessage = `Dạ, Bếp Trưởng gợi ý thực đơn thanh đạm, giàu chất xơ và ít calo cho ${mealName}${detectedServings ? ` (${detectedServings} người)` : ''} giúp bạn giữ dáng và nhẹ bụng:`;
+  if (recipes.length === 0) {
+    assistantMessage = 'Hiện chưa có công thức kiểm duyệt phù hợp trong danh mục.';
+  } else if (detectedIngredients.length > 0) {
+    assistantMessage = `Bếp Trưởng gợi ý các món sử dụng nguyên liệu ${ingNames} phù hợp với khẩu phần của bạn:`;
   } else if (detectedMealType) {
     const mealName = detectedMealType === 'breakfast' ? 'bữa sáng' : detectedMealType === 'lunch' ? 'bữa trưa' : detectedMealType === 'dinner' ? 'bữa tối' : 'bữa ăn';
-    assistantMessage = `Dạ, Bếp Trưởng gợi ý thực đơn lý tưởng cho ${mealName}${detectedServings ? ` (${detectedServings} người)` : ''} giúp bạn nấu nhanh, trọn vị và đủ chất:`;
+    assistantMessage = `Bếp Trưởng gợi ý danh sách món cho ${mealName}${detectedServings ? ` (${detectedServings} người)` : ''}:`;
   } else if (detectedCalorieLevel === 'low') {
-    assistantMessage = `Dạ, Bếp Trưởng đã chọn lọc các món ăn thanh đạm, giàu chất xơ và ít calo giúp bạn giữ dáng và nhẹ bụng:`;
+    assistantMessage = 'Bếp Trưởng đã chọn lọc các món thanh đạm từ danh mục:';
   } else {
-    assistantMessage = `Dạ, Bếp Trưởng gửi bạn thực đơn gợi ý được đánh giá cao nhất hôm nay, gồm đầy đủ món chính, canh rau và thức uống kèm:`;
+    assistantMessage = 'Bếp Trưởng gửi bạn danh sách món gợi ý từ danh mục thực đơn:';
   }
 
   return {

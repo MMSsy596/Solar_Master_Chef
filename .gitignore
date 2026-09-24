@@ -6,3 +6,8 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+*.code-workspace
+scratch_*.py
+rewrite_*.py
+fix_test.py
+append_seeds.py

@@ -30,7 +30,7 @@ describe('RatingComponent (Đánh giá cá nhân & Ghi chú)', () => {
     render(<RatingComponent recipeId={recipeId} recipeTitle="Thịt bò xào hành tây" />);
 
     // Kiểm tra hiển thị tiêu đề món
-    expect(screen.getByText(/Đánh giá cá nhân/i)).toBeInTheDocument();
+    expect(screen.getByText(/Đánh giá & Trải nghiệm/i)).toBeInTheDocument();
     expect(screen.getByText(/Thịt bò xào hành tây/i)).toBeInTheDocument();
 
     // Chọn 4 sao
@@ -38,7 +38,7 @@ describe('RatingComponent (Đánh giá cá nhân & Ghi chú)', () => {
     fireEvent.click(star4);
 
     // Nhập ghi chú
-    const notesInput = screen.getByPlaceholderText(/Ghi chú trải nghiệm nấu/i);
+    const notesInput = screen.getByPlaceholderText(/Lần sau cần thêm chút muối/i);
     fireEvent.change(notesInput, { target: { value: 'Bò mềm, ướp vừa miệng' } });
 
     // Bấm nút Lưu đánh giá
