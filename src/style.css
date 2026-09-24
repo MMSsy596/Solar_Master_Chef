@@ -51,59 +51,23 @@
     --border: #E8D9CE;
     --ring: #D05333;
     --radius: 16px; /* Soft organic corners */
+
+    /* Custom app variables */
+    --primary-hover: #c6481c;
+    --primary-light: #fff2ec;
+    --primary-soft: #fde8df;
+    --primary-gradient: linear-gradient(135deg, #D05333 0%, #f97316 100%);
+    
+    --bg-app: #FFFBF7;
+    --text-main: #4A3A31;
+    --text-muted: #9A8375;
+    
+    --shadow-sm: 0 1px 3px rgba(40, 30, 20, 0.04), 0 1px 2px rgba(40, 30, 20, 0.02);
+    --shadow-card: 0 4px 16px -2px rgba(40, 30, 20, 0.05), 0 2px 6px -1px rgba(40, 30, 20, 0.03);
+    
+    --font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-heading: 'DM Serif Display', Georgia, serif;
   }
-}
-
-:root {
-  /* Bảng màu Ẩm thực ấm áp & Tinh tế */
-  --primary: #e05a2b;               /* Terracotta cam ấm chủ đạo */
-  --primary-hover: #c6481c;
-  --primary-light: #fff2ec;
-  --primary-soft: #fde8df;
-  --primary-gradient: linear-gradient(135deg, #e05a2b 0%, #f97316 100%);
-
-  --secondary: #2d7a4f;             /* Xanh lá thảo mộc (Basil Green) */
-  --secondary-hover: #23633f;
-  --secondary-light: #eef8f2;
-
-  --accent-blue: #2563eb;
-  --accent-blue-light: #eff6ff;
-
-  --amber-sun: #d97706;
-  --amber-light: #fef3c7;
-
-  /* Nền & Bề mặt (Warm Organic Linen) */
-  --bg-app: #fbf9f5;                /* Nền kem ấm thư giãn, không chói mắt */
-  --bg-card: #ffffff;
-  --bg-card-subtle: #f7f4ed;
-  --bg-surface-glass: rgba(251, 249, 245, 0.88);
-
-  /* Văn bản & Độ tương phản */
-  --text-main: #1c222c;             /* Đen than mềm mại */
-  --text-muted: #4e5969;            /* Xám than trung tính */
-  --text-light: #828d9d;            /* Xám nhạt phụ trợ */
-
-  /* Viền & Đổ bóng nhiều lớp */
-  --border-color: #ebe5dc;          /* Viền kem mỏng nhẹ */
-  --border-subtle: #f1ece4;
-  --border-focus: #e05a2b;
-
-  --shadow-sm: 0 1px 3px rgba(40, 30, 20, 0.04), 0 1px 2px rgba(40, 30, 20, 0.02);
-  --shadow-card: 0 4px 16px -2px rgba(40, 30, 20, 0.05), 0 2px 6px -1px rgba(40, 30, 20, 0.03);
-  --shadow-hover: 0 12px 28px -4px rgba(40, 30, 20, 0.09), 0 4px 10px -2px rgba(40, 30, 20, 0.04);
-  --shadow-modal: 0 20px 40px -8px rgba(30, 20, 10, 0.16);
-
-  /* Bo góc tự nhiên */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
-  --radius-pill: 9999px;
-
-  /* Typography */
-  --font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
 /* Reset & Nền tảng */
@@ -319,39 +283,42 @@ textarea:focus-visible {
   background: var(--primary-gradient);
   color: #ffffff;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   font-weight: 700;
   font-size: 0.95rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  box-shadow: 0 4px 14px rgba(224, 90, 43, 0.28);
+  box-shadow: 0 4px 14px rgba(208, 83, 51, 0.28);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 6px 20px rgba(224, 90, 43, 0.38);
+  box-shadow: 0 6px 20px rgba(208, 83, 51, 0.38);
   transform: translateY(-2px);
 }
 
-.btn-secondary {
+.btn-secondary, .btn-outline {
   padding: 0.75rem 1.4rem;
   background: #ffffff;
   color: var(--text-main);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   font-weight: 600;
   font-size: 0.95rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   box-shadow: var(--shadow-sm);
 }
 
-.btn-secondary:hover {
-  background: #faf8f5;
-  border-color: #d6cebf;
+.btn-secondary:hover, .btn-outline:hover {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border-color: var(--secondary);
   transform: translateY(-1px);
 }
 
@@ -500,6 +467,7 @@ textarea:focus-visible {
    ========================================================================== */
 
 /* Input và Select thanh lịch */
+.form-control,
 input[type='text'],
 input[type='number'],
 input[type='date'],
@@ -507,21 +475,23 @@ select,
 textarea {
   font-family: inherit;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 0.45rem 0.75rem;
-  font-size: 0.88rem;
+  border-radius: var(--radius-md);
+  padding: 0.6rem 1rem;
+  font-size: 0.95rem;
   background-color: #ffffff;
   color: var(--text-main);
-  transition: all 0.15s ease-in-out;
+  transition: all 0.2s ease-in-out;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
 }
 
+.form-control:focus,
 input[type='text']:focus,
 input[type='number']:focus,
 input[type='date']:focus,
 select:focus,
 textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(224, 90, 43, 0.12);
+  box-shadow: 0 0 0 3px rgba(208, 83, 51, 0.15), inset 0 1px 2px rgba(0,0,0,0.02);
   outline: none;
 }
 

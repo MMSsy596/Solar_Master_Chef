@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
 import { cn } from './lib/utils';
@@ -25,43 +25,69 @@ export function App() {
   const catalog = defaultCatalogBundle;
   const catalogRevision = 'rev-20260921-mvp';
 
-  const [inventorySnapshot] = useState<InventoryLot[]>([
-    {
-      schemaVersion: 1,
-      id: 'lot-default-egg',
-      ingredientId: 'egg-chicken-raw',
-      form: 'raw-whole-in-shell-size-unspecified',
-      stock: { kind: 'known', quantity: { value: 6, unit: 'piece' } },
-      safetyStatus: 'safe',
-    },
-    {
-      schemaVersion: 1,
-      id: 'lot-default-tomato',
-      ingredientId: 'tomato-fresh-raw',
-      form: 'raw-fresh-whole',
-      stock: { kind: 'known', quantity: { value: 500, unit: 'g' } },
-      safetyStatus: 'safe',
-    },
-    {
-      schemaVersion: 1,
-      id: 'lot-default-rice',
-      ingredientId: 'rice-regular-dry',
-      form: 'dry-milled-grain',
-      stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } },
-      safetyStatus: 'safe',
-    },
-  ]);
+  const [inventorySnapshot, setInventorySnapshot] = useState<InventoryLot[]>(() => {
+    const saved = localStorage.getItem('solar_inventory');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) {}
+    }
+    return [
+      {
+        schemaVersion: 1,
+        id: 'lot-default-egg',
+        ingredientId: 'egg-chicken-raw',
+        form: 'raw-whole-in-shell-size-unspecified',
+        stock: { kind: 'known', quantity: { value: 6, unit: 'piece' } },
+        safetyStatus: 'safe',
+      },
+      {
+        schemaVersion: 1,
+        id: 'lot-default-tomato',
+        ingredientId: 'tomato-fresh-raw',
+        form: 'raw-fresh-whole',
+        stock: { kind: 'known', quantity: { value: 500, unit: 'g' } },
+        safetyStatus: 'safe',
+      },
+      {
+        schemaVersion: 1,
+        id: 'lot-default-rice',
+        ingredientId: 'rice-regular-dry',
+        form: 'dry-milled-grain',
+        stock: { kind: 'known', quantity: { value: 1000, unit: 'g' } },
+        safetyStatus: 'safe',
+      },
+    ];
+  });
 
-  const [selections, setSelections] = useState<MenuSelection[]>([
-    {
-      schemaVersion: 1,
-      selectionId: 'sel-default-dish',
-      recipeId: 'fixture-egg-tomato',
-      servings: 4,
-    },
-  ]);
+  const [selections, setSelections] = useState<MenuSelection[]>(() => {
+    const saved = localStorage.getItem('solar_selections');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) {}
+    }
+    return [
+      {
+        schemaVersion: 1,
+        selectionId: 'sel-default-dish',
+        recipeId: 'fixture-egg-tomato',
+        servings: 4,
+      },
+    ];
+  });
 
-  const [asOfDate] = useState<string>('2026-09-21');
+  const [asOfDate, setAsOfDate] = useState<string>(() => {
+    const saved = localStorage.getItem('solar_asOfDate');
+    return saved || '2026-09-21';
+  });
+
+  // Sync to localStorage
+  useEffect(() => {
+    localStorage.setItem('solar_inventory', JSON.stringify(inventorySnapshot));
+  }, [inventorySnapshot]);
+  useEffect(() => {
+    localStorage.setItem('solar_selections', JSON.stringify(selections));
+  }, [selections]);
+  useEffect(() => {
+    localStorage.setItem('solar_asOfDate', asOfDate);
+  }, [asOfDate]);
   const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
   const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
 
@@ -146,9 +172,12 @@ export function App() {
               <MenuPage
                 catalog={catalog}
                 catalogRevision={catalogRevision}
-                initialLots={inventorySnapshot}
-                initialSelections={selections}
-                initialAsOfDate={asOfDate}
+                lots={inventorySnapshot}
+                setLots={setInventorySnapshot}
+                selections={selections}
+                setSelections={setSelections}
+                asOfDate={asOfDate}
+                setAsOfDate={setAsOfDate}
                 onNavigateToChecklist={(alloc, plan) => {
                   setCurrentAllocation(alloc);
                   if (plan) setCurrentPurchasePlan(plan);
