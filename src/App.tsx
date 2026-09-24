@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
+import { cn } from './lib/utils';
 import { defaultCatalogBundle } from './data/defaultCatalog';
 import type { AllocationResult, InventoryLot, MenuSelection } from './domain/types';
 import type { PurchasePlan } from './domain/shopping';
@@ -9,10 +12,16 @@ import { WikiPage } from './features/wiki/WikiPage';
 import { ChefChatAssistant } from './features/chat/ChefChatAssistant';
 import './style.css';
 
+const pageTransition = {
+  initial: { opacity: 0, y: 15 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -15 },
+  transition: { duration: 0.3, ease: "easeOut" as const }
+};
+
 export function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'recommend' | 'checklist' | 'wiki'>('home');
 
-  // Shared catalog and user session state
   const catalog = defaultCatalogBundle;
   const catalogRevision = 'rev-20260921-mvp';
 
@@ -56,7 +65,6 @@ export function App() {
   const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
   const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
 
-  // Jump handlers
   const handleSelectRecipeForMenu = (recipeId: string) => {
     const r = catalog.recipes.find(rc => rc.id === recipeId);
     if (!r) return;
@@ -70,292 +78,154 @@ export function App() {
     setActiveTab('menu');
   };
 
-  const handleNavigateToChecklist = (alloc: AllocationResult, plan?: PurchasePlan) => {
-    setCurrentAllocation(alloc);
-    setCurrentPurchasePlan(plan ?? null);
-    setActiveTab('checklist');
-  };
+  const navItems = [
+    { id: 'home', icon: Bot, label: 'Trợ Lý Nấu Ăn', shortLabel: 'Trợ Lý' },
+    { id: 'menu', icon: CalendarDays, label: 'Thực Đơn & Kho', shortLabel: 'Thực Đơn' },
+    { id: 'recommend', icon: Search, label: 'Gợi Ý Nâng Cao', shortLabel: 'Tìm Kiếm' },
+    { id: 'checklist', icon: ListChecks, label: 'Mua Sắm & Nấu', shortLabel: 'Mua & Nấu' },
+    { id: 'wiki', icon: BookOpen, label: 'Từ Điển Món Ăn', shortLabel: 'Từ Điển' },
+  ] as const;
 
   return (
-    <div className="solar-master-chef-app">
-      {/* Sticky Header Navigation */}
-      <header className="app-header">
-        <nav className="nav-container">
-          <button
-            type="button"
-            onClick={() => setActiveTab('home')}
-            className="brand-title"
-            style={{ background: 'transparent', border: 'none', padding: 0 }}
-          >
-            <span className="brand-logo-badge">🍳</span>
-            <div style={{ textAlign: 'left' }}>
-              <div style={{ lineHeight: 1.15 }}>Solar Master Chef</div>
-              <div style={{ fontSize: '0.68rem', color: '#828d9d', fontWeight: 500, letterSpacing: '0.02em' }}>
-                Bếp Trưởng Gia Đình Thông Minh
-              </div>
-            </div>
-          </button>
-
-          <div className="nav-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'home'}
-              className={`nav-btn ${activeTab === 'home' ? 'active' : ''}`}
-              onClick={() => setActiveTab('home')}
-            >
-              <span>🏠</span> Trang chủ
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'menu'}
-              className={`nav-btn ${activeTab === 'menu' ? 'active' : ''}`}
-              onClick={() => setActiveTab('menu')}
-            >
-              <span>📋</span> Thực đơn & Kho
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'recommend'}
-              className={`nav-btn ${activeTab === 'recommend' ? 'active' : ''}`}
-              onClick={() => setActiveTab('recommend')}
-            >
-              <span>💡</span> Gợi ý món
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'checklist'}
-              className={`nav-btn ${activeTab === 'checklist' ? 'active' : ''}`}
-              onClick={() => setActiveTab('checklist')}
-            >
-              <span>✅</span> Mua & Nấu
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'wiki'}
-              className={`nav-btn ${activeTab === 'wiki' ? 'active' : ''}`}
-              onClick={() => setActiveTab('wiki')}
-            >
-              <span>📖</span> Wiki công thức
-            </button>
+    <div className="flex flex-col md:flex-row h-[100dvh] bg-background text-foreground font-sans overflow-hidden">
+      {/* SIDEBAR (Desktop) */}
+      <aside className="w-64 bg-card border-r border-border flex-col items-stretch p-4 hidden md:flex shrink-0 z-10 relative">
+        <div className="flex items-center gap-3 px-2 mb-10 mt-2 cursor-pointer hover:opacity-80 transition-opacity">
+          <div className="bg-primary text-primary-foreground p-2 rounded-xl shadow-sm">
+            <ChefHat size={28} />
           </div>
-        </nav>
-      </header>
-
-      {/* Main Content View */}
-      <main className="app-main">
-        {activeTab === 'home' && (
           <div>
-            <section className="home-hero">
-              <div className="hero-pill-badge">
-                <span>🌿</span> Nấu ngon chuẩn vị • Quản lý kho tồn thông minh
-              </div>
-              <h1 className="hero-title">
-                Solar Master Chef
-              </h1>
-              <p className="hero-subtitle">
-                Trợ lý ẩm thực thông minh giúp bạn tối ưu hóa nguyên liệu sẵn có, gợi ý món ăn theo khẩu vị và lượng calo, lập danh sách đi chợ và lịch trình nấu nướng tuần tự khoa học.
-                (Hệ thống Wiki công thức và công cụ tính nguyên liệu đang xây dựng theo tiêu chuẩn an toàn thực phẩm cao nhất).
-              </p>
-              <div className="hero-actions">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('menu')}
-                  className="btn-primary"
-                >
-                  <span>🚀</span> Bắt đầu lập thực đơn
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('recommend')}
-                  className="btn-secondary"
-                >
-                  <span>💡</span> Khám phá gợi ý món
-                </button>
-              </div>
-
-              {/* Thống kê nhanh nổi bật */}
-              <div className="hero-stats-row">
-                <div className="hero-stat-item">
-                  <span className="stat-number">12+</span>
-                  <div className="stat-label">
-                    Món ngon gia đình<br />kinh điển Việt Nam
-                  </div>
-                </div>
-                <div className="hero-stat-item">
-                  <span className="stat-number">22+</span>
-                  <div className="stat-label">
-                    Nguyên liệu tươi sạch<br />kèm mẹo chọn mua
-                  </div>
-                </div>
-                <div className="hero-stat-item">
-                  <span className="stat-number">100%</span>
-                  <div className="stat-label">
-                    Phân bổ kho bất biến<br />& Lập lịch nấu tối ưu
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Trợ lý Bếp Trưởng tương tác tự nhiên */}
-            <ChefChatAssistant
-              catalog={catalog}
-              onSelectRecipeForMenu={handleSelectRecipeForMenu}
-            />
-
-            {/* MVP Feature Cards */}
-            <div className="feature-grid">
-              <div className="feature-card">
-                <div>
-                  <div className="card-icon-bubble">📋</div>
-                  <h2 className="card-title">
-                    Thực đơn & Quản lý Kho tồn
-                  </h2>
-                  <p className="card-desc">
-                    Nhập lượng nguyên liệu sẵn có, chọn món ăn và số suất ăn. Tự động tính toán phân bổ kho bất biến (T06) và gợi ý xử lý khi dư hoặc thiếu nguyên liệu.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('menu')}
-                  className="card-action-btn"
-                >
-                  <span>Xem Thực đơn & Kho</span>
-                  <span>➔</span>
-                </button>
-              </div>
-
-              <div className="feature-card">
-                <div>
-                  <div className="card-icon-bubble">💡</div>
-                  <h2 className="card-title">
-                    Gợi ý Món ăn Thông minh
-                  </h2>
-                  <p className="card-desc">
-                    Tìm món phù hợp theo nguyên liệu trong tủ lạnh, bữa ăn (sáng/trưa/tối) và bộ lọc calo (Ít / Vừa / Nhiều calo) với cơ chế an toàn dị ứng fail-closed.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('recommend')}
-                  className="card-action-btn"
-                >
-                  <span>Khám phá Gợi ý món</span>
-                  <span>➔</span>
-                </button>
-              </div>
-
-              <div className="feature-card">
-                <div>
-                  <div className="card-icon-bubble">🛒</div>
-                  <h2 className="card-title">
-                    Danh sách Mua & Lịch Nấu
-                  </h2>
-                  <p className="card-desc">
-                    Tổng hợp chính xác lượng thiếu cần mua, mẹo chọn mua tươi ngon, phân công đi chợ theo nhóm và lập lịch các bước nấu tuần tự (DAG) tiết kiệm thời gian.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('checklist')}
-                  className="card-action-btn"
-                >
-                  <span>Xem Mua sắm & Nấu</span>
-                  <span>➔</span>
-                </button>
-              </div>
-
-              <div className="feature-card">
-                <div>
-                  <div className="card-icon-bubble">📖</div>
-                  <h2 className="card-title">
-                    Wiki Công thức & Nguyên liệu
-                  </h2>
-                  <p className="card-desc">
-                    Tra cứu nguyên liệu chuẩn hóa, phân loại khoa học, trích dẫn nguồn gốc xuất xứ rõ ràng và cẩm nang kinh nghiệm bảo quản thực phẩm.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('wiki')}
-                  className="card-action-btn"
-                >
-                  <span>Tra cứu Wiki</span>
-                  <span>➔</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Governance & QA Notice Banner */}
-            <div style={{ marginTop: '2.5rem', padding: '1.25rem 1.5rem', background: '#ffffff', borderRadius: '16px', border: '1px solid #ebe5dc', fontSize: '0.85rem', color: '#525c6a', boxShadow: 'var(--shadow-sm)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: '#1c222c', marginBottom: '0.35rem' }}>
-                <span>🛡️</span> Trạng thái Thẩm định & An toàn Dữ liệu (MVP):
-              </div>
-              <p style={{ margin: 0, lineHeight: 1.6 }}>
-                Hệ thống vận hành với danh mục nguyên liệu chuẩn hóa, các công thức được kiểm chứng thuật toán toán học bất biến, và cẩm nang kinh nghiệm chọn mua tươi sạch. Toàn bộ 30 hồ sơ nghiên cứu gốc đang được bảo quản và kiểm duyệt độc lập theo đúng quy chế an toàn thực phẩm tại AGENTS.md.
-              </p>
-            </div>
+            <h1 className="font-serif text-xl font-medium leading-none text-foreground tracking-wide">Solar Master</h1>
+            <p className="text-[11px] text-primary font-bold tracking-widest uppercase mt-1">Chef Assistant</p>
           </div>
-        )}
+        </div>
 
-        {activeTab === 'menu' && (
-          <MenuPage
-            catalog={catalog}
-            catalogRevision={catalogRevision}
-            initialLots={inventorySnapshot}
-            initialSelections={selections}
-            initialAsOfDate={asOfDate}
-            onNavigateToChecklist={handleNavigateToChecklist}
-          />
-        )}
-
-        {activeTab === 'recommend' && (
-          <div className="recommend-tab-container">
-            <ChefChatAssistant
-              catalog={catalog}
-              onSelectRecipeForMenu={handleSelectRecipeForMenu}
-            />
-            <div style={{ margin: '2.5rem 0 1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <span style={{ fontSize: '1.2rem' }}>⚙️</span>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-main)' }}>
-                Hoặc tinh chỉnh theo bộ lọc chi tiết:
-              </h3>
-            </div>
-            <RecommendPage
-              catalog={catalog}
-              inventorySnapshot={inventorySnapshot}
-              asOfDate={asOfDate}
-              onSelectRecipeForMenu={handleSelectRecipeForMenu}
-            />
-          </div>
-        )}
-
-        {activeTab === 'checklist' && (
-          <ChecklistPage
-            allocation={currentAllocation}
-            purchasePlan={currentPurchasePlan}
-            selections={selections}
-            recipes={catalog.recipes}
-            ingredients={catalog.ingredients}
-            asOfDate={asOfDate}
-            onNavigateToMenu={() => setActiveTab('menu')}
-          />
-        )}
-
-        {activeTab === 'wiki' && (
-          <WikiPage
-            recipes={catalog.recipes}
-            ingredients={catalog.ingredients}
-            sources={catalog.sources}
-            onSelectRecipeForMenu={handleSelectRecipeForMenu}
-            allowFixtures={true}
-          />
-        )}
+        <nav className="flex-1 space-y-2">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={cn(
+                  "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium text-sm group relative overflow-hidden",
+                  isActive 
+                    ? "bg-secondary text-secondary-foreground" 
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                {isActive && (
+                  <motion.div 
+                    layoutId="desktopActiveTab"
+                    className="absolute left-0 top-0 bottom-0 w-1 bg-primary rounded-r-full" 
+                    initial={false}
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  />
+                )}
+                <item.icon size={20} className={cn("transition-transform duration-300", isActive ? "scale-110 text-primary" : "group-hover:scale-110")} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+      
+      {/* MAIN CONTENT */}
+      <main className="flex-1 relative overflow-y-auto bg-background">
+        <AnimatePresence mode="wait">
+          {activeTab === 'home' && (
+            <motion.div key="home" {...pageTransition} className="h-full">
+              <ChefChatAssistant
+                catalog={catalog}
+                onSelectRecipeForMenu={handleSelectRecipeForMenu}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'menu' && (
+            <motion.div key="menu" {...pageTransition} className="h-full">
+              <MenuPage
+                catalog={catalog}
+                catalogRevision={catalogRevision}
+                initialLots={inventorySnapshot}
+                initialSelections={selections}
+                initialAsOfDate={asOfDate}
+                onNavigateToChecklist={(alloc, plan) => {
+                  setCurrentAllocation(alloc);
+                  if (plan) setCurrentPurchasePlan(plan);
+                  setActiveTab('checklist');
+                }}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'recommend' && (
+            <motion.div key="recommend" {...pageTransition} className="h-full">
+              <RecommendPage
+                catalog={catalog}
+                inventorySnapshot={inventorySnapshot}
+                asOfDate={asOfDate}
+                onSelectRecipeForMenu={handleSelectRecipeForMenu}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'checklist' && (
+            <motion.div key="checklist" {...pageTransition} className="h-full">
+              <ChecklistPage
+                allocation={currentAllocation}
+                purchasePlan={currentPurchasePlan}
+                selections={selections}
+                recipes={catalog.recipes}
+                ingredients={catalog.ingredients}
+                asOfDate={asOfDate}
+                onNavigateToMenu={() => setActiveTab('menu')}
+              />
+            </motion.div>
+          )}
+          {activeTab === 'wiki' && (
+            <motion.div key="wiki" {...pageTransition} className="h-full">
+              <WikiPage
+                recipes={catalog.recipes}
+                ingredients={catalog.ingredients}
+                sources={catalog.sources}
+                onSelectRecipeForMenu={handleSelectRecipeForMenu}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
+
+      {/* BOTTOM NAV (Mobile) */}
+      <nav className="md:hidden flex-none bg-card border-t border-border flex justify-around items-center px-1 py-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] z-50 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] relative">
+        {navItems.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={cn(
+                "relative flex flex-col items-center justify-center w-[20%] pt-3 pb-2 transition-colors duration-300",
+                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {isActive && (
+                <motion.div 
+                  layoutId="mobileNavIndicator" 
+                  className="absolute top-0 w-8 h-[3px] bg-primary rounded-b-full" 
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                />
+              )}
+              <motion.div animate={isActive ? { y: -2 } : { y: 0 }} transition={{ duration: 0.2 }}>
+                <item.icon size={22} strokeWidth={isActive ? 2.5 : 2} />
+              </motion.div>
+              <span className={cn(
+                "text-[10px] mt-1 font-bold transition-all duration-300 text-center whitespace-nowrap", 
+                isActive ? "opacity-100" : "opacity-0 h-0 overflow-hidden m-0"
+              )}>
+                {item.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
