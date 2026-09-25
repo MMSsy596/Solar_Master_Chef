@@ -52,7 +52,7 @@
   - Nước luộc: ngập trứng 2–3 cm, không có thể tích ml.
 - **Các điểm bất định & Blocker dữ liệu:**
   1. *Khẩu phần (`baseServings`):* Nguồn không có số người. Ma trận QA đã nhấn mạnh *10 quả không phải 10 suất ăn*. Nếu gán `baseServings: 10` (1 quả/suất) hay `5` (2 quả/suất) đều là gán placeholder làm sai lệch logic scaling của engine. Schema v1 chưa có cấu trúc biểu diễn mẻ luộc (*batch*) tách biệt với số người ăn. Cần tác giả hiệu đính hoặc bếp thử nghiệm xác định số suất thực tế.
-  2. *Xung đột muối/chanh:* Bảng ghi 1 tbsp muối ($\approx 15\text{g}$) vs bước ghi 1 tsp muối chú thích ~20g (trong vật lý $1\text{ tsp muối} \approx 5-6\text{g}$, không thể là 20g). Chanh ở bảng ghi 1 quả vs bước ghi 1/2 quả. Cả hai chỉ là phụ gia hỗ trợ vật lý để dễ bóc vỏ, nhưng việc chọn 20g hay 1 quả mà không qua thử bếp là thiếu căn cứ.
+  2. *Xung đột muối/chanh:* Bảng ghi 1 tbsp muối vs bước ghi 1 tsp muối kèm chú thích ~20g (giữ nguyên hai dữ kiện độc lập từ nguồn gốc, không tự suy diễn khối lượng gram cho tablespoon khi chưa có density evidence). Chanh ở bảng ghi 1 quả vs bước ghi 1/2 quả. Cả hai chỉ là phụ gia hỗ trợ vật lý để dễ bóc vỏ, nhưng việc tự ý chọn một giá trị mà không qua hiệu đính tác giả hoặc thử bếp là thiếu căn cứ.
   3. *An toàn thực phẩm:* Theo FoodSafety.gov, trứng luộc nguyên vỏ phải được nấu đến khi lòng trắng và lòng đỏ đông đặc hoàn toàn. Không gán mốc $71^\circ\text{C}$ của egg dishes cho trứng luộc nguyên vỏ.
 
 ---
