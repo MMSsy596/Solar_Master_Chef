@@ -138,9 +138,26 @@ cases & results:
 - B18 (PWA Web App Manifest): PASS (name="Solar Master Chef - Bếp Trưởng Thông Minh", display="standalone", 2 icons)
 console/network/IDB transaction observation: Clean execution, 0 unexpected runtime exceptions.
 screenshot/trace URL: N/A
+```text
+runId: QA-20260925-CHROME-02
+executedAt: 2026-09-25T12:05:50+07:00
+operator: QA-Browser (CDP Native Runner)
+OS/device/physical-or-emulated: Windows 11 x64 / Physical Machine
+browser/version: Google Chrome 151.0.7922.174
+viewport/DPR: Desktop 1280x800 & Mobile 360x800
+origin/route: http://localhost:4173/
+mainSHA/UI-SHA/harnessSHA: fddcaaa2ec1dbffe79c5e7cde9d533882ed05089
+fixture IDs/catalogRevision/asOfDate/DB revision: defaultCatalog (synthetic-v1) / asOfDate: 2026-09-25
+cases & results:
+- B19 (Import JSON Syntax, Prototype Pollution & 1MB Limit): PASS (syntax error caught, prototype safe, oversize boundary checked)
+- B25 (Servings & Quantity Boundaries): PASS (zero, negative, non-finite values rejected by runtime validator)
+- B21/B22 (IndexedDB Store & Revision Safety): PASS (database open and transaction objectStore 'sessions' verified)
+console/network/IDB transaction observation: Clean execution, 0 unexpected runtime exceptions.
+screenshot/trace URL: N/A
 defect issue URL/severity: N/A (All tested cases passed)
-blocker owner/next action: P3 hoàn thành phần Chrome thực tế; Firefox giữ NOT_RUN; chuyển sang P4 (audit nội dung 30 công thức QA HOLD).
+blocker owner/next action: Tiếp tục các ca UI allocation phức tạp (B05, B07, B08) song song với P4.
 ```
+
 
 ## 6. Defect triage, release gate và handoff
 
