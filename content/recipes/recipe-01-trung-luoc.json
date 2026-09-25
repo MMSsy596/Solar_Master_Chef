@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "recipe-01-trung-luoc",
-  "titleVi": "Trứng gà luộc chín kỹ",
+  "titleVi": "Trứng gà luộc",
   "status": "researched",
   "sourceIds": ["src-recipe-01"],
   "mealTypes": ["breakfast", "lunch", "dinner", "snack"],
-  "baseServings": 5,
+  "baseServings": 10,
   "minServings": 1,
-  "maxServings": 10,
+  "maxServings": 20,
   "prepMinutes": 2,
   "cookMinutes": 10,
   "requiredEquipment": ["pot", "stove"],
@@ -18,49 +18,60 @@
       "role": "main",
       "required": true,
       "scaling": "linear"
+    },
+    {
+      "ingredientId": "lime-fresh",
+      "quantity": { "value": 1, "unit": "piece" },
+      "role": "seasoning",
+      "required": false,
+      "scaling": "review"
+    },
+    {
+      "ingredientId": "salt-table",
+      "quantity": { "value": 20, "unit": "g" },
+      "role": "seasoning",
+      "required": false,
+      "scaling": "review"
     }
   ],
   "steps": [
     {
       "id": "step-prep-eggs",
-      "titleVi": "Chuẩn bị trứng",
-      "instructionVi": "Rửa sạch bụi bẩn ngoài vỏ trứng dưới vòi nước chảy. Xếp trứng nhẹ nhàng vào nồi.",
+      "titleVi": "Chuẩn bị trứng và nồi luộc",
+      "instructionVi": "Rửa sạch bụi bẩn ngoài vỏ trứng nhẹ nhàng dưới vòi nước chảy. Xếp trứng cẩn thận vào đáy nồi thành một lớp đều để tránh va chạm gây nứt vỏ.",
       "dependsOn": [],
       "activeMinutes": 2,
       "passiveMinutes": 0,
       "equipment": ["pot"],
       "ingredientsUsed": ["egg-chicken-raw"],
-      "foodSafetyNotes": ["Không dùng trứng có vết nứt lớn hoặc có mùi lạ trước khi nấu."]
+      "foodSafetyNotes": ["Không dùng trứng có vỏ nứt sâu hoặc có mùi lạ trước khi nấu để phòng ngừa nhiễm khuẩn."]
     },
     {
       "id": "step-boil-eggs",
-      "titleVi": "Luộc trứng chín kỹ",
-      "instructionVi": "Đổ nước ngập trứng 2-3 cm. Đun sôi rồi hạ lửa vừa, duy trì nước sôi lăn tăn trong 9-10 phút để trứng chín hoàn toàn.",
+      "titleVi": "Luộc trứng trong nước sôi lăn tăn",
+      "instructionVi": "Đổ nước sạch ngập trứng khoảng 2-3 cm. Thêm muối và chanh vào nồi theo nguồn (nguồn có xung đột: bảng ghi 1 quả chanh và 1 tbsp muối, bước ghi 1/2 quả chanh và 1 tsp muối ~20g; chanh và muối chỉ đóng vai trò hỗ trợ dễ bóc vỏ). Đun sôi rồi hạ lửa vừa, duy trì nước sôi lăn tăn trong 9-10 phút.",
       "dependsOn": ["step-prep-eggs"],
       "activeMinutes": 1,
       "passiveMinutes": 9,
-      "equipment": ["stove"],
-      "ingredientsUsed": [],
-      "foodSafetyNotes": ["Trứng cần đạt độ chín đặc hoàn toàn cả lòng trắng và lòng đỏ để loại bỏ vi khuẩn Salmonella."]
+      "equipment": ["pot", "stove"],
+      "ingredientsUsed": ["lime-fresh", "salt-table"],
+      "foodSafetyNotes": ["Theo khuyến nghị an toàn thực phẩm SAFE-1, trứng gia cầm cần được luộc chín kỹ tới khi lòng trắng và lòng đỏ đông đặc hoàn toàn để loại bỏ vi khuẩn Salmonella enteritidis. Không dùng trứng lòng đào cho người có hệ miễn dịch nhạy cảm."]
     },
     {
       "id": "step-cool-and-peel",
-      "titleVi": "Làm nguội và bóc vỏ",
-      "instructionVi": "Vớt trứng ra ngâm ngay vào âu nước mát sạch trong 3-5 phút cho hạ nhiệt rồi nhẹ nhàng bóc vỏ.",
+      "titleVi": "Làm nguội và bóc vỏ trứng",
+      "instructionVi": "Dùng muôi vớt trứng ra ngâm ngay vào âu nước mát sạch trong 3-5 phút để hạ nhiệt, sau đó gõ nhẹ quanh vỏ và bóc sạch dưới nước.",
       "dependsOn": ["step-boil-eggs"],
       "activeMinutes": 3,
       "passiveMinutes": 3,
       "equipment": [],
       "ingredientsUsed": [],
-      "foodSafetyNotes": ["Dùng nước sạch sinh hoạt để ngâm nguội trứng, tránh nhiễm bẩn ngược sau khi luộc."]
+      "foodSafetyNotes": ["Dùng nước sạch sinh hoạt để ngâm nguội trứng, tránh ngâm trong nước bẩn gây nhiễm khuẩn ngược qua vỏ."]
     }
   ],
   "nutrition": { "status": "unknown" },
   "reviewedBy": null,
   "reviewedAt": null,
-  "safetyReview": {
-    "reviewedBy": "Food Safety Protocol Ref SAFE-1",
-    "reviewedAt": "2026-09-25"
-  },
-  "scalingNotes": "Số lượng trứng tăng giảm tuyến tính theo số suất. Thời gian luộc giữ nguyên 9-10 phút nếu nồi đủ rộng để nước ngập đều trứng."
+  "safetyReview": null,
+  "scalingNotes": "Nguồn gốc Điện máy XANH ghi định lượng 'cho 10 quả trứng' mà không ghi số người ăn cụ thể (ma trận QA lưu ý 10 quả ≠ 10 suất ăn). Tạm ghi baseServings: 10 (tương ứng 1 quả/suất kỹ thuật) để bảo đảm tỷ lệ tuyến tính 1 quả/suất. Nguồn có mâu thuẫn giữa bảng (1 tbsp muối, 1 quả chanh) và bước hướng dẫn (1 tsp muối ~20g, 1/2 quả chanh); cả hai đều có vai trò hỗ trợ bóc vỏ (seasoning/review) và cần biên tập viên cùng bếp thử nghiệm chuẩn hóa."
 }

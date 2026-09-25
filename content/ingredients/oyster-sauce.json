@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "oyster-sauce",
+  "nameVi": "Dầu hào",
+  "aliases": ["Sốt dầu hào", "Dầu hào nấu ăn"],
+  "category": "condiment",
+  "defaultUnit": "ml",
+  "allowedUnits": ["ml", "l"],
+  "form": "viscous-sauce-oyster-extract",
+  "allergenStatus": "unknown",
+  "allergenTags": ["mollusc", "soy", "wheat"],
+  "purchaseGroupId": "oyster-sauce",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-02", "src-recipe-19"]
+}

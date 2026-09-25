@@ -20,40 +20,68 @@
       "scaling": "linear"
     },
     {
-      "ingredientId": "garlic-fresh",
+      "ingredientId": "garlic-clove-fresh",
       "quantity": { "value": 5, "unit": "piece" },
       "role": "secondary",
       "required": true,
       "scaling": "linear"
+    },
+    {
+      "ingredientId": "oyster-sauce",
+      "quantity": { "value": 5, "unit": "ml" },
+      "role": "seasoning",
+      "required": true,
+      "scaling": "review"
+    },
+    {
+      "ingredientId": "salt-table",
+      "quantity": { "value": 2.5, "unit": "g" },
+      "role": "seasoning",
+      "required": true,
+      "scaling": "review"
+    },
+    {
+      "ingredientId": "monosodium-glutamate",
+      "quantity": { "value": 1, "unit": "g" },
+      "role": "seasoning",
+      "required": false,
+      "scaling": "review"
+    },
+    {
+      "ingredientId": "seasoning-powder",
+      "quantity": { "value": 4, "unit": "g" },
+      "role": "seasoning",
+      "required": false,
+      "scaling": "review"
     }
   ],
   "steps": [
     {
       "id": "step-prep-vegetables",
-      "titleVi": "Sơ chế cải ngọt và tỏi",
-      "instructionVi": "Cắt bỏ phần gốc cứng và lá dập úa của cải ngọt. Rửa sạch từng bẹ rau nhiều lần dưới vòi nước chảy, để ráo rồi cắt khúc dài khoảng 4-5 cm. Tỏi bóc vỏ, đập dập.",
+      "titleVi": "Sơ chế cải ngọt và tỏi tép",
+      "instructionVi": "Cắt bỏ phần gốc cứng và lá dập úa của cải ngọt. Rửa sạch từng bẹ rau nhiều lần dưới vòi nước chảy, để ráo rồi cắt khúc dài khoảng 4-5 cm. Tỏi tép bóc vỏ, đập dập (5 tép tỏi theo nguồn cách 2).",
       "dependsOn": [],
       "activeMinutes": 8,
       "passiveMinutes": 2,
       "equipment": ["knife", "cutting-board"],
-      "ingredientsUsed": ["choy-sum-fresh", "garlic-fresh"],
-      "foodSafetyNotes": ["Rửa kỹ rau dưới vòi nước chảy để loại bỏ hoàn toàn đất cát và tạp chất bám ở kẽ bẹ cải."]
+      "ingredientsUsed": ["choy-sum-fresh", "garlic-clove-fresh"],
+      "foodSafetyNotes": ["Rửa kỹ từng bẹ rau dưới vòi nước chảy để loại bỏ hoàn toàn đất cát và tạp chất bám ở kẽ gốc bẹ cải."]
     },
     {
       "id": "step-stir-fry",
-      "titleVi": "Xào cải ngọt",
-      "instructionVi": "Đặt chảo lên bếp ở lửa lớn, cho tỏi đập dập vào phi thơm vàng. Trút toàn bộ cải ngọt vào chảo đảo nhanh tay đều đặn trong 2-3 phút cho rau chín tái.",
+      "titleVi": "Xào cải ngọt với tỏi và nêm gia vị nguồn",
+      "instructionVi": "Đặt chảo lên bếp ở lửa lớn, cho một lượng dầu ăn vừa đủ ('ít' theo nguồn, ước tính khoảng 10-15 ml) vào phi thơm tỏi đập dập. Trút toàn bộ cải ngọt vào đảo nhanh tay trên lửa lớn trong 2-3 phút. Nêm đầy đủ gia vị theo đúng định lượng nguồn cách 2: 1 tsp dầu hào (~5 ml), 1/2 tsp muối (~2.5 g), 1 tsp hạt nêm (~4 g), và 1/4 tsp bột ngọt (~1 g).",
       "dependsOn": ["step-prep-vegetables"],
       "activeMinutes": 3,
       "passiveMinutes": 0,
       "equipment": ["pan", "stove"],
-      "ingredientsUsed": [],
-      "foodSafetyNotes": ["Duy trì nhiệt độ chảo xào đủ lớn để rau chín đều và giữ được độ giòn."]
+      "ingredientsUsed": ["oyster-sauce", "salt-table", "monosodium-glutamate", "seasoning-powder"],
+      "foodSafetyNotes": ["Xào rau trên lửa lớn và đảo đều tay để rau chín đều, diệt khuẩn bề mặt và giữ màu xanh tự nhiên."]
     },
     {
       "id": "step-finish-dish",
-      "titleVi": "Hoàn thiện món xào",
-      "instructionVi": "Nêm chút muối hoặc gia vị vừa khẩu vị, đảo đều thêm khoảng 1 phút đến khi cọng rau vừa chín tới thì tắt bếp, trút ra đĩa.",
+      "titleVi": "Hoàn thiện và bày đĩa",
+      "instructionVi": "Đảo đều thêm khoảng 1 phút đến khi gia vị tan thấm đều và cọng cải vừa chín tới còn độ giòn thì tắt bếp, trút ra đĩa dùng nóng.",
       "dependsOn": ["step-stir-fry"],
       "activeMinutes": 1,
       "passiveMinutes": 0,
@@ -65,9 +93,6 @@
   "nutrition": { "status": "unknown" },
   "reviewedBy": null,
   "reviewedAt": null,
-  "safetyReview": {
-    "reviewedBy": "Food Safety Protocol Ref SAFE-1",
-    "reviewedAt": "2026-09-25"
-  },
-  "scalingNotes": "Lượng cải ngọt và tỏi tăng giảm tuyến tính theo số suất ăn. Khi nấu số lượng lớn trên 4 suất, nên chia làm 2 mẻ xào để chảo không bị ngập nước."
+  "safetyReview": null,
+  "scalingNotes": "Khẩu phần 2 người ăn theo nguồn Cách 2 của Điện máy XANH (khác Cách 1 dùng 1 kg cải). Định lượng gia vị giữ trung thực theo nguồn: dầu hào 1 tsp (~5 ml), muối 1/2 tsp (~2.5 g), hạt nêm 1 tsp (~4 g), bột ngọt 1/4 tsp (~1 g), dầu ăn ghi 'ít' (chưa định lượng chính xác). Toàn bộ gia vị có role: seasoning và scaling: review. Tỏi dùng tỏi tép tươi (5 tép) tránh nhầm lẫn giữa củ và tép."
 }

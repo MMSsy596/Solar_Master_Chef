@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "lime-fresh",
+  "nameVi": "Chanh tươi nguyên quả",
+  "aliases": ["Quả chanh tươi", "Chanh ta tươi"],
+  "category": "fruit",
+  "defaultUnit": "piece",
+  "allowedUnits": ["piece"],
+  "form": "fresh-whole-raw-lime",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "lime-fresh",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-01"]
+}

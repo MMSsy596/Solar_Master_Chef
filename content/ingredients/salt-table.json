@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "salt-table",
+  "nameVi": "Muối ăn tinh",
+  "aliases": ["Muối tinh", "Muối ăn"],
+  "category": "spice",
+  "defaultUnit": "g",
+  "allowedUnits": ["g", "kg"],
+  "form": "dry-fine-grain-uniodized-or-iodized",
+  "allergenStatus": "unknown",
+  "allergenTags": [],
+  "purchaseGroupId": "salt-table",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-01", "src-recipe-19"]
+}

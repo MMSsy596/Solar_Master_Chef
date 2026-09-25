@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "id": "garlic-fresh",
-  "nameVi": "Tỏi tươi",
-  "aliases": ["Củ tỏi tươi", "Tép tỏi tươi"],
+  "id": "garlic-clove-fresh",
+  "nameVi": "Tỏi tép tươi",
+  "aliases": ["Tép tỏi tươi", "Tỏi nhánh tươi"],
   "category": "herb",
   "defaultUnit": "piece",
   "allowedUnits": ["piece"],
-  "form": "fresh-clove-or-head-raw-unspecified",
+  "form": "fresh-raw-clove-peeled-or-unpeeled",
   "allergenStatus": "unknown",
   "allergenTags": [],
   "purchaseGroupId": "garlic-fresh",
   "edibleYield": {"kind": "unknown"},
   "nutritionRef": null,
   "storageHints": [],
-  "sourceIds": ["src-recipe-19"]
+  "sourceIds": ["src-recipe-02", "src-recipe-19"]
 }
