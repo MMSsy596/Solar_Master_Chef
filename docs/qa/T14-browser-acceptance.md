@@ -149,13 +149,13 @@ origin/route: http://localhost:4173/
 mainSHA/UI-SHA/harnessSHA: fddcaaa2ec1dbffe79c5e7cde9d533882ed05089
 fixture IDs/catalogRevision/asOfDate/DB revision: defaultCatalog (synthetic-v1) / asOfDate: 2026-09-25
 cases & results:
-- B19 (Import JSON Syntax, Prototype Pollution & 1MB Limit): PASS (syntax error caught, prototype safe, oversize boundary checked)
-- B25 (Servings & Quantity Boundaries): PASS (zero, negative, non-finite values rejected by runtime validator)
-- B21/B22 (IndexedDB Store & Revision Safety): PASS (database open and transaction objectStore 'sessions' verified)
+- B19 (Import JSON Syntax, Prototype Pollution & 1MB Limit): NOT_RUN (Mới chỉ xác minh tầng JS runtime validator, chưa chạy trọn vẹn UI end-to-end import flow với file picker và error modal trên browser thật)
+- B25 (Servings & Quantity Boundaries): NOT_RUN (Mới chỉ kiểm tra hàm boundary logic, chưa thực hiện tương tác form UI với nhãn lỗi và a11y focus)
+- B21/B22 (IndexedDB Store & Revision Safety): NOT_RUN (ObjectStore 'sessions' đã mở thành công tại CHROME-01, nhưng kịch bản multi-tab conflict B21 và catalog revision mismatch B22 trên browser UI chưa được chạy)
 console/network/IDB transaction observation: Clean execution, 0 unexpected runtime exceptions.
 screenshot/trace URL: N/A
-defect issue URL/severity: N/A (All tested cases passed)
-blocker owner/next action: Tiếp tục các ca UI allocation phức tạp (B05, B07, B08) song song với P4.
+defect issue URL/severity: N/A
+blocker owner/next action: Tiếp tục xây dựng kịch bản UI automation trên browser thật cho B19, B21, B22, B25 và các ca allocation phức tạp (B05, B07, B08).
 ```
 
 
