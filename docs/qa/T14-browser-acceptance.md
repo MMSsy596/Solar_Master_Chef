@@ -77,7 +77,7 @@ Fixture F1 đề nghị Codex cung cấp qua test/dev-only route có guard: nguy
 | PLAN-20260921 | 2026-09-21 / Firefox chưa xác định | N/A | B03 | NOT_RUN | Chưa xác định Firefox có mặt; ngoài blocker UI chung. |
 | RUN-20260922-DOM | 2026-09-22 / Vitest 4.1.11 JSDOM / Node 22 / Windows | localhost:4173 / synthetic catalog v1 | B01, B02, B05, B07, B08, B13, B14, B25, B26 | PASS (DOM component tests) | 21 test files, 120 tests passed (100%). Đã test Menu, Recommend, Checklist, Wiki, Allocate, Scale, Session IDB, Shopping, Schedule. |
 | RUN-20260922-BROWSER | 2026-09-22 / Antigravity Browser Subagent / Windows | http://localhost:4173/ | B01–B27 (Thực thi Browser tự động) | BLOCKED (môi trường) | `open_browser_url` báo lỗi tải Playwright driver 1.57.0 từ Azure/Akamai CDN (404 Not Found). Tuân thủ AGENTS.md ghi BLOCKED, không tự nâng thành browser PASS. |
-| RUN-20260925-CHROME | 2026-09-25 / Google Chrome 151.0.7922.174 / Windows 11 x64 | http://localhost:4173/ / exact HEAD `fddcaaa` | B01, B02, B13, B14, B18, ROUTER-01, SECURITY-01 (B03 NOT_RUN) | PASS (Real Chrome Browser) | CDP headless automation: Desktop 1280px A11y focus PASS, Mobile 360px zero-overflow PASS, URL deep-links + hash sync PASS, fail-closed 404 PASS, IndexedDB store PASS, PWA manifest PASS. Firefox ghi NOT_RUN. |
+| RUN-20260925-CHROME | 2026-09-25 / Google Chrome 151.0.7922.174 / Windows 11 x64 | http://localhost:4173/ / exact HEAD `fddcaaa` | SMOKE-NAV-DESKTOP, SMOKE-MOBILE-360, ROUTER-01, SECURITY-01, IDB-STORE-OBS, MANIFEST-OBS (B03 NOT_RUN) | PASS (Subset Chrome Automation) | CDP headless automation: ROUTER-01 & SECURITY-01 PASS; SMOKE-NAV-DESKTOP & SMOKE-MOBILE-360 quan sát định tuyến/overflow cơ bản; IDB-STORE-OBS & MANIFEST-OBS ghi nhận objectStore và manifest. Toàn bộ ca canonical B01/B02/B05–B11/B13–B14/B18/B19–B22/B25 chờ E2E đầy đủ. Firefox ghi NOT_RUN. |
 
 
 **Mẫu ghi sau này (copy mỗi browser/build, không điền đoán):**
@@ -129,13 +129,13 @@ origin/route: http://localhost:4173/
 mainSHA/UI-SHA/harnessSHA: fddcaaa2ec1dbffe79c5e7cde9d533882ed05089
 fixture IDs/catalogRevision/asOfDate/DB revision: defaultCatalog (synthetic-v1) / asOfDate: 2026-09-25
 cases & results:
-- B01 (Desktop 1280px Navigation & A11y Focus): PASS (path=/menu, heading="Thực đơn và kho nguyên liệu", focused=true, scrollWidth <= clientWidth)
-- B02 (Mobile 360px Viewport, Bottom Nav & Zero Overflow): PASS (bottom nav visible, desktop sidebar hidden, scrollWidth <= 360px, path=/goi-y)
+- SMOKE-NAV-DESKTOP (Desktop 1280px Navigation Smoke): PASS (path=/menu, heading="Thực đơn và kho nguyên liệu", focused=true, scrollWidth <= clientWidth; ca canonical B01 chờ kiểm thử keyboard/a11y E2E đầy đủ)
+- SMOKE-MOBILE-360 (Mobile 360px Viewport Smoke): PASS (bottom nav visible, desktop sidebar hidden, scrollWidth <= 360px, path=/goi-y; ca canonical B02 chờ kiểm thử touch/overflow E2E đầy đủ)
 - B03 (Firefox Desktop + 360px): NOT_RUN (Firefox binary not installed on machine, recorded per governance rule)
 - ROUTER-01 (URL Deep-Links & Group Share Hash Sync): PASS (direct /tu-dien heading loaded, /mua-sam?share=... synchronized to #share=...)
 - SECURITY-01 (Fail-Closed 404 for Unverified Recipe): PASS (/tu-dien/:id non-eligible displays safe 404 "Công thức này không có trong danh mục public đã được phép hiển thị")
-- B13/B14 (IndexedDB Real Store Creation): PASS (solar-master-chef-session contains objectStore "sessions")
-- B18 (PWA Web App Manifest): PASS (name="Solar Master Chef - Bếp Trưởng Thông Minh", display="standalone", 2 icons)
+- IDB-STORE-OBS (IndexedDB ObjectStore Creation Observation): PASS (solar-master-chef-session contains objectStore "sessions"; ca canonical B13/B14 chờ kiểm thử save/reload/export qua UI thật)
+- MANIFEST-OBS (PWA Web App Manifest Structure Observation): PASS (name="Solar Master Chef - Bếp Trưởng Thông Minh", display="standalone", 2 icons; ca canonical B18 chờ kiểm thử offline network cut behavior)
 console/network/IDB transaction observation: Clean execution, 0 unexpected runtime exceptions.
 screenshot/trace URL: N/A
 ```text
@@ -165,4 +165,4 @@ blocker owner/next action: Tiếp tục xây dựng kịch bản UI automation t
 
 **Không cho QA browser sign-off** khi còn B05–B11/B13–B14/B19–B22/B25 chưa PASS trên browser thật; P0/P1 chưa được xử lý và retest; không có review/merge exact-head + CI, không có snapshot/backup đáng tin hoặc quyền release riêng. B15/B16/B17/B18/B23/B24 là các ca resilience cần thực thi theo khả năng thực tế, phần không khả thi phải nêu rõ blocker/rủi ro cho Owner trước phát hành, **không mặc định miễn**. Firefox, Android thật, khả năng offline, privacy/quota/eviction và bảo vệ branch phải ghi ma trận phạm vi tương ứng; không áp PASS từ Chrome cho nền tảng khác. Recipe vẫn QA HOLD thì không release công thức thật dù mọi browser case PASS. Không deploy, phát sinh phí hoặc tự merge; Owner quyết định release sau Maintainer và QA chứng minh riêng.
 
-**Handoff hiện tại:** `T14 | in_progress / Chrome PASS, Firefox NOT_RUN | QA-Browser | docs/T14-browser-acceptance | docs/qa/T14-browser-acceptance.md | RUN-20260925-CHROME PASS (Chrome 151), 35 test files (203 tests) PASS, Firefox NOT_RUN | 30 recipes QA HOLD (Content gate P4) | Triển khai P4: Audit 30 công thức món thật và P5: Rebase icon #64`.
+**Handoff hiện tại:** `T14 | in_progress / ROUTER-01 & SECURITY-01 PASS, Chrome smoke/IDB/manifest obs, Firefox NOT_RUN | QA-Browser | docs/T14-browser-acceptance | docs/qa/T14-browser-acceptance.md | ROUTER-01 & SECURITY-01 PASS, SMOKE-NAV-DESKTOP & SMOKE-MOBILE-360 PASS, canonical B-cases chờ E2E, 35 test files (203 tests) PASS, Firefox NOT_RUN | 30 recipes QA HOLD (Content gate P4) | Triển khai P4: Audit 30 công thức món thật và P5: Rebase icon #64`.
