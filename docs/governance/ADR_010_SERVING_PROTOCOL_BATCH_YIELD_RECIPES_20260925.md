@@ -44,11 +44,11 @@ Một công thức mẻ nấu đang bị giữ (`HOLD`) chỉ được phép t�
 #### Điều kiện A — Hiệu đính chính thức từ tác giả / chủ nguồn:
 Tác giả hoặc đơn vị xuất bản công thức ban hành thông tin đính chính công khai xác định rõ số người ăn cho mẻ nấu cụ thể đó.
 
-#### Điều kiện B — Biên bản thử nghiệm bếp chuẩn mực (Cook-Test / Editorial Record):
-Bếp thử nghiệm của dự án hoặc biên tập viên dinh dưỡng/ẩm thực có thẩm quyền thực hiện quy trình nấu thử và thẩm định khẩu phần thực tế, lập biên bản lưu trữ tại `docs/research/` hoặc `docs/qa/` đảm bảo đủ 4 tiêu chuẩn bắt buộc:
-1. **Danh tính người thực hiện:** Họ tên, chức danh/vai trò chuyên môn cụ thể (không dùng nhãn chung chung như "Agent" hay "Protocol").
+#### Điều kiện B — Biên bản thử nghiệm bếp / hiệu đính (Cook-Test / Editorial Record):
+Bếp thử nghiệm của dự án hoặc người thẩm định / biên tập viên (reviewer / editor) được định danh rõ ràng kèm vai trò cụ thể thực hiện quy trình nấu thử và thẩm định khẩu phần thực tế, lập biên bản lưu trữ tại `docs/research/` hoặc `docs/qa/` đảm bảo đủ 4 tiêu chuẩn bắt buộc:
+1. **Danh tính người thực hiện / thẩm định:** Họ tên cá nhân được định danh rõ ràng kèm chức danh / vai trò cụ thể trong dự án (ví dụ: reviewer, editor ẩm thực, người nấu thử nghiệm; tuyệt đối không dùng nhãn ẩn danh hoặc chung chung như "Agent", "AI", hay "Protocol").
 2. **Thời điểm thực hiện:** Ngày thẩm định chính xác (`YYYY-MM-DD`).
-3. **Phương pháp thẩm định:** Mô tả rõ tiêu chuẩn phân chia khẩu phần dựa trên bữa ăn gia đình Việt Nam tiêu chuẩn hoặc khuyến nghị dinh dưỡng có căn cứ.
+3. **Tiêu chí chia khẩu phần cụ thể:** Ghi rõ tiêu chí phân chia khẩu phần thực tế đã sử dụng trong thực nghiệm (ví dụ: khối lượng ăn được thực tế tính bằng gram/suất, định mức protein/năng lượng tham chiếu cụ thể kèm nguồn tài liệu dẫn chứng, hoặc số lượng thành phẩm/đĩa ăn trực tiếp cho từng người trong bữa ăn xác định; tuyệt đối không viện dẫn chung chung một "tiêu chuẩn" chưa được định nghĩa và quy chuẩn trong repo).
 4. **Liên kết biến thể duy nhất:** Biên bản chỉ có hiệu lực cho đúng biến thể nguyên liệu và phương pháp chế biến của công thức đó, không áp dụng bắc cầu sang biến thể khác.
 
 ---

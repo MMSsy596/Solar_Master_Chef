@@ -1,6 +1,6 @@
 # Decisions — execution baseline
 
-Updated: 2026-09-20. User yêu cầu bắt đầu việc có thể làm và giao phần của agent; đây là baseline triển khai cho các tác vụ chuẩn bị, **không phải bằng chứng đã merge/freeze contract**.
+Updated: 2026-09-25. User yêu cầu bắt đầu việc có thể làm và giao phần của agent; đây là baseline triển khai cho các tác vụ chuẩn bị, **không phải bằng chứng đã merge/freeze contract**.
 
 | ID | Baseline cho MVP | Owner/phạm vi |
 |---|---|---|
