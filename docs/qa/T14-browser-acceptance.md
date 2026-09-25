@@ -77,6 +77,7 @@ Fixture F1 đề nghị Codex cung cấp qua test/dev-only route có guard: nguy
 | PLAN-20260921 | 2026-09-21 / Firefox chưa xác định | N/A | B03 | NOT_RUN | Chưa xác định Firefox có mặt; ngoài blocker UI chung. |
 | RUN-20260922-DOM | 2026-09-22 / Vitest 4.1.11 JSDOM / Node 22 / Windows | localhost:4173 / synthetic catalog v1 | B01, B02, B05, B07, B08, B13, B14, B25, B26 | PASS (DOM component tests) | 21 test files, 120 tests passed (100%). Đã test Menu, Recommend, Checklist, Wiki, Allocate, Scale, Session IDB, Shopping, Schedule. |
 | RUN-20260922-BROWSER | 2026-09-22 / Antigravity Browser Subagent / Windows | http://localhost:4173/ | B01–B27 (Thực thi Browser tự động) | BLOCKED (môi trường) | `open_browser_url` báo lỗi tải Playwright driver 1.57.0 từ Azure/Akamai CDN (404 Not Found). Tuân thủ AGENTS.md ghi BLOCKED, không tự nâng thành browser PASS. |
+| RUN-20260925-CHROME | 2026-09-25 / Google Chrome 151.0.7922.174 / Windows 11 x64 | http://localhost:4173/ / exact HEAD `fddcaaa` | B01, B02, B13, B14, B18, ROUTER-01, SECURITY-01 (B03 NOT_RUN) | PASS (Real Chrome Browser) | CDP headless automation: Desktop 1280px A11y focus PASS, Mobile 360px zero-overflow PASS, URL deep-links + hash sync PASS, fail-closed 404 PASS, IndexedDB store PASS, PWA manifest PASS. Firefox ghi NOT_RUN. |
 
 
 **Mẫu ghi sau này (copy mỗi browser/build, không điền đoán):**
@@ -117,10 +118,34 @@ defect issue URL/severity: Environment Blocked / N/A
 blocker owner/next action: Owner/DevOps cấu hình browser driver offline hoặc chạy browser thủ công trên máy thật; Vitest JSDOM DOM tests 120/120 tests PASS độc lập.
 ```
 
+```text
+runId: QA-20260925-CHROME-01
+executedAt: 2026-09-25T10:45:00+07:00
+operator: QA-Browser (CDP Native Runner)
+OS/device/physical-or-emulated: Windows 11 x64 / Physical Machine
+browser/version: Google Chrome 151.0.7922.174
+viewport/DPR: Desktop 1280x800 & Mobile 360x800 (DPR 1.0)
+origin/route: http://localhost:4173/
+mainSHA/UI-SHA/harnessSHA: fddcaaa2ec1dbffe79c5e7cde9d533882ed05089
+fixture IDs/catalogRevision/asOfDate/DB revision: defaultCatalog (synthetic-v1) / asOfDate: 2026-09-25
+cases & results:
+- B01 (Desktop 1280px Navigation & A11y Focus): PASS (path=/menu, heading="Thực đơn và kho nguyên liệu", focused=true, scrollWidth <= clientWidth)
+- B02 (Mobile 360px Viewport, Bottom Nav & Zero Overflow): PASS (bottom nav visible, desktop sidebar hidden, scrollWidth <= 360px, path=/goi-y)
+- B03 (Firefox Desktop + 360px): NOT_RUN (Firefox binary not installed on machine, recorded per governance rule)
+- ROUTER-01 (URL Deep-Links & Group Share Hash Sync): PASS (direct /tu-dien heading loaded, /mua-sam?share=... synchronized to #share=...)
+- SECURITY-01 (Fail-Closed 404 for Unverified Recipe): PASS (/tu-dien/:id non-eligible displays safe 404 "Công thức này không có trong danh mục public đã được phép hiển thị")
+- B13/B14 (IndexedDB Real Store Creation): PASS (solar-master-chef-session contains objectStore "sessions")
+- B18 (PWA Web App Manifest): PASS (name="Solar Master Chef - Bếp Trưởng Thông Minh", display="standalone", 2 icons)
+console/network/IDB transaction observation: Clean execution, 0 unexpected runtime exceptions.
+screenshot/trace URL: N/A
+defect issue URL/severity: N/A (All tested cases passed)
+blocker owner/next action: P3 hoàn thành phần Chrome thực tế; Firefox giữ NOT_RUN; chuyển sang P4 (audit nội dung 30 công thức QA HOLD).
+```
+
 ## 6. Defect triage, release gate và handoff
 
 **Severity:** P0 = mất dữ liệu đã xác nhận, thông báo saved sai, ghi đè import không hỏi, phân bổ vượt tồn/hard safety gate bypass, injection; P1 = sai lượng mua/unknown/review hoặc chức năng chính bị chặn; P2 = hiển thị, a11y/print không mất dữ liệu; severity phải dựa trên hiện tượng tái hiện, không tự gán từ unit-test giả lập. Với mỗi `FAIL` tái hiện: mở issue riêng cho Codex gồm case ID, exact build, browser/version/profile, fixture đã làm sạch, steps tối thiểu, expected/actual, artifacts, impact, regression boundary, không tự sửa `src/`, `tests/` hay CI. Failure chưa tái hiện: ghi observation và `NOT_RUN`/blocked cho xác minh thêm, không dựng bug. Retest trên SHA mới tạo run mới, giữ lịch sử lỗi cũ.
 
 **Không cho QA browser sign-off** khi còn B05–B11/B13–B14/B19–B22/B25 chưa PASS trên browser thật; P0/P1 chưa được xử lý và retest; không có review/merge exact-head + CI, không có snapshot/backup đáng tin hoặc quyền release riêng. B15/B16/B17/B18/B23/B24 là các ca resilience cần thực thi theo khả năng thực tế, phần không khả thi phải nêu rõ blocker/rủi ro cho Owner trước phát hành, **không mặc định miễn**. Firefox, Android thật, khả năng offline, privacy/quota/eviction và bảo vệ branch phải ghi ma trận phạm vi tương ứng; không áp PASS từ Chrome cho nền tảng khác. Recipe vẫn QA HOLD thì không release công thức thật dù mọi browser case PASS. Không deploy, phát sinh phí hoặc tự merge; Owner quyết định release sau Maintainer và QA chứng minh riêng.
 
-**Handoff hiện tại:** `T14 | review (checklist-only), browser execution blocked | QA-Browser | docs/T14-browser-acceptance | docs/qa/T14-browser-acceptance.md | source inspection only, 0 browser tests, 0 npm tests | runnable UI/harness T12, T08/T13 phụ thuộc và browser environment chưa có | Maintainer review PR tài liệu; Codex mở PR UI synthetic đã duyệt, cung cấp exact build + local route + test fixture/harness; QA mở PR kết quả độc lập sau khi test thật`.
+**Handoff hiện tại:** `T14 | in_progress / Chrome PASS, Firefox NOT_RUN | QA-Browser | docs/T14-browser-acceptance | docs/qa/T14-browser-acceptance.md | RUN-20260925-CHROME PASS (Chrome 151), 35 test files (203 tests) PASS, Firefox NOT_RUN | 30 recipes QA HOLD (Content gate P4) | Triển khai P4: Audit 30 công thức món thật và P5: Rebase icon #64`.
