@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
 import { cn } from './lib/utils';
@@ -14,6 +14,10 @@ import { ChecklistPage } from './features/checklist/ChecklistPage';
 import { WikiPage } from './features/wiki/WikiPage';
 import { ChefChatAssistant } from './features/chat/ChefChatAssistant';
 import { createSessionRepository } from './repositories/session';
+import { useAppRouter } from './router/useAppRouter';
+import { APP_PATHS } from './router/routeContract';
+import { NotFoundPage } from './router/NotFoundPage';
+import { RecipeRouteDetail } from './router/RecipeRouteDetail';
 import './style.css';
 
 const pageTransition = {
@@ -24,7 +28,13 @@ const pageTransition = {
 };
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'recommend' | 'checklist' | 'wiki'>('home');
+  const { route, navigate } = useAppRouter();
+  const mainRef = useRef<HTMLElement | null>(null);
+  const activeTab = route.id === 'wiki-detail'
+    ? 'wiki'
+    : route.id === 'not-found'
+      ? null
+      : route.id;
 
   const catalog = defaultCatalogBundle;
   const catalogRevision = defaultCatalogRevision;
@@ -91,6 +101,25 @@ export function App() {
   useEffect(() => {
     fetchSession();
   }, [fetchSession]);
+
+  useLayoutEffect(() => {
+    if (
+      route.id === 'checklist' &&
+      route.mode === 'path' &&
+      route.shareCode &&
+      /^[A-Za-z0-9_-]+$/.test(route.shareCode) &&
+      !window.location.hash.startsWith('#share=')
+    ) {
+      const nextUrl = `${window.location.pathname}${window.location.search}#share=${route.shareCode}`;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+  }, [route.id, route.mode, route.shareCode]);
+
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+    const heading = document.getElementById('app-route-heading');
+    heading?.focus();
+  }, [route.canonicalPath, route.search]);
 
   const handleExplicitSave = async (): Promise<{ ok: boolean; code?: string; message?: string }> => {
     setSaveError(null);
@@ -273,22 +302,41 @@ export function App() {
       servings: r.baseServings,
     };
     handleSetSelections(prev => [...prev, newSel]);
-    setActiveTab('menu');
+    navigate(APP_PATHS.menu);
   };
 
   const navItems = [
-    { id: 'home', icon: Bot, label: 'Trợ Lý Nấu Ăn', shortLabel: 'Trợ Lý' },
-    { id: 'menu', icon: CalendarDays, label: 'Thực Đơn & Kho', shortLabel: 'Thực Đơn' },
-    { id: 'recommend', icon: Search, label: 'Gợi Ý Nâng Cao', shortLabel: 'Tìm Kiếm' },
-    { id: 'checklist', icon: ListChecks, label: 'Mua Sắm & Nấu', shortLabel: 'Mua & Nấu' },
-    { id: 'wiki', icon: BookOpen, label: 'Từ Điển Món Ăn', shortLabel: 'Từ Điển' },
+    { id: 'home', path: APP_PATHS.home, icon: Bot, label: 'Trợ Lý Nấu Ăn', shortLabel: 'Trợ Lý' },
+    { id: 'menu', path: APP_PATHS.menu, icon: CalendarDays, label: 'Thực Đơn & Kho', shortLabel: 'Thực Đơn' },
+    { id: 'recommend', path: APP_PATHS.recommend, icon: Search, label: 'Gợi Ý Nâng Cao', shortLabel: 'Tìm Kiếm' },
+    { id: 'checklist', path: APP_PATHS.checklist, icon: ListChecks, label: 'Mua Sắm & Nấu', shortLabel: 'Mua & Nấu' },
+    { id: 'wiki', path: APP_PATHS.wiki, icon: BookOpen, label: 'Từ Điển Món Ăn', shortLabel: 'Từ Điển' },
   ] as const;
+
+  const routeTitle =
+    activeTab === 'home' ? 'Trợ lý nấu ăn' :
+    activeTab === 'menu' ? 'Thực đơn và kho nguyên liệu' :
+    activeTab === 'recommend' ? 'Gợi ý món ăn' :
+    activeTab === 'checklist' ? 'Mua sắm và nấu nướng' :
+    activeTab === 'wiki' ? (route.id === 'wiki-detail' ? 'Chi tiết công thức' : 'Từ điển món ăn') :
+    'Không tìm thấy trang';
+
+  const detailRecipe = route.id === 'wiki-detail'
+    ? getEligibleRecipes(catalog.recipes, currentExposure).find(recipe => recipe.id === route.params.id) ?? null
+    : null;
+
+  const routeNotFound = route.id === 'not-found' || (route.id === 'wiki-detail' && detailRecipe === null);
 
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-background text-foreground font-sans overflow-hidden">
       {/* SIDEBAR (Desktop) */}
       <aside className="w-64 bg-card border-r border-border flex-col items-stretch p-4 hidden md:flex shrink-0 z-10 relative">
-        <div className="flex items-center gap-3 px-2 mb-10 mt-2 cursor-pointer hover:opacity-80 transition-opacity">
+        <button
+          type="button"
+          onClick={() => navigate(APP_PATHS.home)}
+          className="flex items-center gap-3 px-2 mb-10 mt-2 cursor-pointer hover:opacity-80 transition-opacity text-left"
+          aria-label="Về trang chủ"
+        >
           <div className="bg-primary text-primary-foreground p-2 rounded-xl shadow-sm">
             <ChefHat size={28} />
           </div>
@@ -296,15 +344,16 @@ export function App() {
             <h1 className="font-serif text-xl font-medium leading-none text-foreground tracking-wide">Solar Master</h1>
             <p className="text-[11px] text-primary font-bold tracking-widest uppercase mt-1">Chef Assistant</p>
           </div>
-        </div>
+        </button>
 
-        <nav className="flex-1 space-y-2">
+        <nav className="flex-1 space-y-2" aria-label="Điều hướng chính">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => navigate(item.path)}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium text-sm group relative overflow-hidden",
                   isActive 
@@ -329,9 +378,27 @@ export function App() {
       </aside>
       
       {/* MAIN CONTENT */}
-      <main className="flex-1 relative overflow-y-auto bg-background">
+      <main ref={mainRef} className="flex-1 relative overflow-y-auto bg-background">
+        <h1 id="app-route-heading" tabIndex={-1} className="sr-only">{routeTitle}</h1>
         {isInitializing ? (
           <div className="h-full flex items-center justify-center">Đang tải dữ liệu...</div>
+        ) : routeNotFound ? (
+          <NotFoundPage
+            onHome={() => navigate(APP_PATHS.home)}
+            title={route.id === 'wiki-detail' ? 'Công thức chưa sẵn sàng' : undefined}
+            message={route.id === 'wiki-detail'
+              ? 'Công thức này không có trong danh mục public đã được phép hiển thị.'
+              : undefined}
+          />
+        ) : route.id === 'wiki-detail' && detailRecipe ? (
+          <motion.div key={route.canonicalPath} {...pageTransition} className="h-full">
+            <RecipeRouteDetail
+              recipe={detailRecipe}
+              ingredients={catalog.ingredients}
+              sources={catalog.sources}
+              onAddToMenu={handleSelectRecipeForMenu}
+            />
+          </motion.div>
         ) : (
           <AnimatePresence mode="wait">
             {activeTab === 'home' && (
@@ -363,7 +430,7 @@ export function App() {
                 onNavigateToChecklist={(alloc, plan) => {
                   setCurrentAllocation(alloc);
                   if (plan) setCurrentPurchasePlan(plan);
-                  setActiveTab('checklist');
+                  navigate(APP_PATHS.checklist);
                 }}
               />
             </motion.div>
@@ -382,13 +449,14 @@ export function App() {
           {activeTab === 'checklist' && (
             <motion.div key="checklist" {...pageTransition} className="h-full">
               <ChecklistPage
+                key={`checklist-${route.shareCode ?? 'local'}`}
                 allocation={currentAllocation}
                 purchasePlan={currentPurchasePlan}
                 selections={selections}
                 recipes={catalog.recipes}
                 ingredients={catalog.ingredients}
                 asOfDate={asOfDate}
-                onNavigateToMenu={() => setActiveTab('menu')}
+                onNavigateToMenu={() => navigate(APP_PATHS.menu)}
               />
             </motion.div>
           )}
@@ -407,13 +475,14 @@ export function App() {
       </main>
 
       {/* BOTTOM NAV (Mobile) */}
-      <nav className="md:hidden flex-none bg-card border-t border-border flex justify-around items-center px-1 py-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] z-50 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] relative">
+      <nav className="md:hidden flex-none bg-card border-t border-border flex justify-around items-center px-1 py-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] z-50 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] relative" aria-label="Điều hướng di động">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => navigate(item.path)}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
                 "relative flex flex-col items-center justify-center w-[20%] pt-3 pb-2 transition-colors duration-300",
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
