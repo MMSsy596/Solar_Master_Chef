@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Ingredient, Recipe, Source } from '../domain/types';
 
 export interface RecipeRouteDetailProps {
