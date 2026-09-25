@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "recipe-19-cai-ngot-xao-toi",
+  "titleVi": "Cải ngọt xào tỏi",
+  "status": "researched",
+  "sourceIds": ["src-recipe-19"],
+  "mealTypes": ["lunch", "dinner"],
+  "baseServings": 2,
+  "minServings": 1,
+  "maxServings": 6,
+  "prepMinutes": 10,
+  "cookMinutes": 5,
+  "requiredEquipment": ["pan", "knife", "cutting-board", "stove"],
+  "ingredients": [
+    {
+      "ingredientId": "choy-sum-fresh",
+      "quantity": { "value": 500, "unit": "g" },
+      "role": "main",
+      "required": true,
+      "scaling": "linear"
+    },
+    {
+      "ingredientId": "garlic-fresh",
+      "quantity": { "value": 5, "unit": "piece" },
+      "role": "secondary",
+      "required": true,
+      "scaling": "linear"
+    }
+  ],
+  "steps": [
+    {
+      "id": "step-prep-vegetables",
+      "titleVi": "Sơ chế cải ngọt và tỏi",
+      "instructionVi": "Cắt bỏ phần gốc cứng và lá dập úa của cải ngọt. Rửa sạch từng bẹ rau nhiều lần dưới vòi nước chảy, để ráo rồi cắt khúc dài khoảng 4-5 cm. Tỏi bóc vỏ, đập dập.",
+      "dependsOn": [],
+      "activeMinutes": 8,
+      "passiveMinutes": 2,
+      "equipment": ["knife", "cutting-board"],
+      "ingredientsUsed": ["choy-sum-fresh", "garlic-fresh"],
+      "foodSafetyNotes": ["Rửa kỹ rau dưới vòi nước chảy để loại bỏ hoàn toàn đất cát và tạp chất bám ở kẽ bẹ cải."]
+    },
+    {
+      "id": "step-stir-fry",
+      "titleVi": "Xào cải ngọt",
+      "instructionVi": "Đặt chảo lên bếp ở lửa lớn, cho tỏi đập dập vào phi thơm vàng. Trút toàn bộ cải ngọt vào chảo đảo nhanh tay đều đặn trong 2-3 phút cho rau chín tái.",
+      "dependsOn": ["step-prep-vegetables"],
+      "activeMinutes": 3,
+      "passiveMinutes": 0,
+      "equipment": ["pan", "stove"],
+      "ingredientsUsed": [],
+      "foodSafetyNotes": ["Duy trì nhiệt độ chảo xào đủ lớn để rau chín đều và giữ được độ giòn."]
+    },
+    {
+      "id": "step-finish-dish",
+      "titleVi": "Hoàn thiện món xào",
+      "instructionVi": "Nêm chút muối hoặc gia vị vừa khẩu vị, đảo đều thêm khoảng 1 phút đến khi cọng rau vừa chín tới thì tắt bếp, trút ra đĩa.",
+      "dependsOn": ["step-stir-fry"],
+      "activeMinutes": 1,
+      "passiveMinutes": 0,
+      "equipment": [],
+      "ingredientsUsed": [],
+      "foodSafetyNotes": []
+    }
+  ],
+  "nutrition": { "status": "unknown" },
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "safetyReview": {
+    "reviewedBy": "Food Safety Protocol Ref SAFE-1",
+    "reviewedAt": "2026-09-25"
+  },
+  "scalingNotes": "Lượng cải ngọt và tỏi tăng giảm tuyến tính theo số suất ăn. Khi nấu số lượng lớn trên 4 suất, nên chia làm 2 mẻ xào để chảo không bị ngập nước."
+}

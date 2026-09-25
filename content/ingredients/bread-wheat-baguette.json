@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "bread-wheat-baguette",
+  "nameVi": "Bánh mì ổ lúa mì",
+  "aliases": ["Bánh mì ổ", "Bánh mì Việt Nam"],
+  "category": "bakery",
+  "defaultUnit": "piece",
+  "allowedUnits": ["piece"],
+  "form": "baked-whole-loaf-size-unspecified",
+  "allergenStatus": "unknown",
+  "allergenTags": ["wheat"],
+  "purchaseGroupId": "bread-wheat-baguette",
+  "edibleYield": {"kind": "unknown"},
+  "nutritionRef": null,
+  "storageHints": [],
+  "sourceIds": ["src-recipe-02"]
+}
