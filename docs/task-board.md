@@ -47,7 +47,7 @@
 - [ ] **P4 song song: QA 30 công thức + AGY + Research — CURRENT CONTENT CRITICAL PATH** — **Blocker lớn nhất cho việc mở public**:
   - Ứng dụng public hiện tại giữ an toàn fail-closed (0 recipes). Cần pipeline kiểm duyệt nội dung thực: đối soát nguồn gốc, định lượng, an toàn thực phẩm, bản quyền hình ảnh/văn bản và publication manifest.
   - Chuyển từng recipe từ `HOLD` sang `verified` chỉ khi có đầy đủ bằng chứng và Owner phê duyệt.
-  - Batch 1 branch `data/P4-batch-01-recipes@832ed3c` hiện **DOSSIER_READY / evidence-only**: diff vs main chỉ còn `docs/research/p4-batch-01-content-dossier.md`; không còn recipe/ingredient JSON chắp vá. Hai blocker kiến trúc đã tách thành #69 Measurement Policy và #70 Serving Protocol. Chưa recipe-ready; public vẫn 0 recipes.
+  - Batch 1 branch `data/P4-batch-01-recipes@fb4850f` hiện **DOSSIER_READY / evidence-only**: diff vs main chỉ còn `docs/research/p4-batch-01-content-dossier.md`; không còn recipe/ingredient JSON chắp vá. Hai blocker kiến trúc đã tách thành #69 Measurement Policy và #70 Serving Protocol, cả hai `decision_pending`. Chưa recipe-ready; public vẫn 0 recipes.
 - [ ] **P5: Icon nguyên liệu #64** — Rebase/fresh PR nhánh `feat/ASSET-01-ingredient-icons` trên `main`, kiểm tra accessibility, sprite SVG tỉ lệ 16–128px và tương thích theme light/dark trước khi gắn vào UI Wiki/Menu.
 - [ ] **P6: Release Candidate & Web MVP Gate** — Khi CI xanh + dist audit không rò rỉ + manifest đạt + browser QA đạt + deployed SHA khớp HEAD main, trình Project Owner nghiệm thu phát hành Web MVP. (Các tính năng Login, Backend group, Community rating, Android native app để lại giai đoạn sau MVP).
 
