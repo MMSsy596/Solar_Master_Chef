@@ -48,7 +48,7 @@
 - [ ] **P4 song song: QA 30 công thức + AGY + Research — CURRENT CONTENT CRITICAL PATH** — **Blocker lớn nhất cho việc mở public**:
   - Ứng dụng public hiện tại giữ an toàn fail-closed (0 recipes). Cần pipeline kiểm duyệt nội dung thực: đối soát nguồn gốc, định lượng, an toàn thực phẩm, bản quyền hình ảnh/văn bản và publication manifest.
   - Chuyển từng recipe từ `HOLD` sang `verified` chỉ khi có đầy đủ bằng chứng và Owner phê duyệt.
-  - Batch 1 branch `data/P4-batch-01-recipes@fb4850f` hiện **DOSSIER_READY / evidence-only**: không còn recipe/ingredient JSON chắp vá. ADR-009/010 đã merge qua #71 và #69/#70 đã đóng; bước kế tiếp là AGY/Research/QA delta-review #01/#02/#19 theo policy mới. Nhánh dossier cần refresh lên `main=3189f0a` trước khi mở PR. Chưa recipe-ready; public vẫn 0 recipes.
+  - Batch 1 dossier đã được chuẩn hóa vào **PR #73** (`docs/p4-batch-01-evidence-dossier@3dfae540`, exact-head CI #231 SUCCESS), một file `docs/research/p4-batch-01-content-dossier.md`, trạng thái **EVIDENCE_COLLECTION_READY / QA HOLD**. Maintainer là owner chính file cross-batch; Issue #72 quy định S/P/M evidence. #01/#02/#19 chưa recipe-ready; public vẫn 0 recipes; Wave 2 vẫn khóa.
 - [ ] **P5: Icon nguyên liệu #64** — Rebase/fresh PR nhánh `feat/ASSET-01-ingredient-icons` trên `main`, kiểm tra accessibility, sprite SVG tỉ lệ 16–128px và tương thích theme light/dark trước khi gắn vào UI Wiki/Menu.
 - [ ] **P6: Release Candidate & Web MVP Gate** — Khi CI xanh + dist audit không rò rỉ + manifest đạt + browser QA đạt + deployed SHA khớp HEAD main, trình Project Owner nghiệm thu phát hành Web MVP. (Các tính năng Login, Backend group, Community rating, Android native app để lại giai đoạn sau MVP).
 
