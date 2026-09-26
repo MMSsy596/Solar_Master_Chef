@@ -1,23 +1,28 @@
 import type { Recipe } from '../../domain/types';
 
+const FNV64_OFFSET_BASIS = 0xcbf29ce484222325n;
+const FNV64_PRIME = 0x100000001b3n;
+const MASK64 = 0xffffffffffffffffn;
+
+const textEncoder = new TextEncoder();
+
 /**
- * 64-bit FNV-1a hash implementation for deterministic, dependency-free content fingerprinting.
- * Combines two 32-bit FNV-1a rounds with distinct initial seeds and primes.
+ * Genuine 64-bit FNV-1a hash implementation using native BigInt and UTF-8 encoding.
+ * Implements the canonical 64-bit FNV-1a specification:
+ * - Offset basis: 0xcbf29ce484222325n (14695981039346656037)
+ * - Prime: 0x100000001b3n (1099511628211)
+ * Produces a deterministic 16-hex-character output without external dependencies.
  */
 function fnv1a64(input: string): string {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x84222325;
-  for (let i = 0; i < input.length; i++) {
-    const c = input.charCodeAt(i);
-    h1 ^= c;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= c;
-    h2 = Math.imul(h2, 0x000001b3);
+  const bytes = textEncoder.encode(input);
+  let hash = FNV64_OFFSET_BASIS;
+  for (let i = 0; i < bytes.length; i++) {
+    hash ^= BigInt(bytes[i]);
+    hash = (hash * FNV64_PRIME) & MASK64;
   }
-  const part1 = (h1 >>> 0).toString(16).padStart(8, '0');
-  const part2 = (h2 >>> 0).toString(16).padStart(8, '0');
-  return `${part1}${part2}`;
+  return hash.toString(16).padStart(16, '0');
 }
+
 
 /**
  * Derives a deterministic, content-based revision fingerprint from a Recipe object.

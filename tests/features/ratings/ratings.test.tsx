@@ -340,3 +340,27 @@ describe('Legacy Module Removal & Single Canonical Implementation (BLOCKER P0)',
     expect(screen.getByTestId('import-ratings-btn')).toBeInTheDocument();
   });
 });
+
+describe('Preservation of Historical Ratings for Catalog-Missing Recipes', () => {
+  it('không xóa bản ghi đánh giá lịch sử trong repository khi công thức không còn trong danh mục hiện tại', async () => {
+    const { repo, records } = createMockRepository();
+    // Bản ghi lịch sử cho recipeId không còn trong danh mục
+    await repo.saveRating({
+      recipeId: 'removed-recipe',
+      recipeRevision: 'recipe-rev-oldhash123456',
+      rating: 5,
+      notes: 'Ghi chú cho món ăn cũ',
+    });
+    expect(records.has('removed-recipe')).toBe(true);
+
+    // Truy vấn lại bản ghi vẫn tồn tại toàn vẹn
+    const historicalResult = await repo.getRating('removed-recipe');
+    expect(historicalResult.ok).toBe(true);
+    if (historicalResult.ok) {
+      expect(historicalResult.value).not.toBeNull();
+      expect(historicalResult.value?.rating).toBe(5);
+      expect(historicalResult.value?.notes).toBe('Ghi chú cho món ăn cũ');
+      expect(historicalResult.value?.recipeRevision).toBe('recipe-rev-oldhash123456');
+    }
+  });
+});

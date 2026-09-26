@@ -579,13 +579,41 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
               <div className="flex flex-col gap-5">
                 {selections.map((sel) => {
                   const r = recipeMap.get(sel.recipeId);
-                  const title = r?.titleVi ?? sel.recipeId;
+                  if (!r) {
+                    return (
+                      <div
+                        key={sel.selectionId}
+                        data-testid={`rating-unavailable-${sel.recipeId}`}
+                        className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 flex flex-col gap-2"
+                      >
+                        <div className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-300">
+                          <AlertTriangle size={18} className="text-amber-600 shrink-0" />
+                          <span>Món ăn không khả dụng trong danh mục hiện tại</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Công thức <strong className="font-mono text-foreground">{sel.recipeId}</strong> không còn tồn tại trong danh mục công thức hiện tại. Phiên đã lưu cần được đánh giá lại (re-evaluate) tại trang Thực đơn trước khi có thể đánh giá món ăn.
+                        </p>
+                        {onNavigateToMenu && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={onNavigateToMenu}
+                              className="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
+                            >
+                              Đến trang Thực đơn để đánh giá lại
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
                   return (
                     <RatingComponent
                       key={`${sel.selectionId}-${ratingsRefreshKey}`}
                       recipeId={sel.recipeId}
-                      recipeTitle={title}
-                      recipeRevision={r ? getRecipeContentRevision(r) : 'v1'}
+                      recipeTitle={r.titleVi}
+                      recipeRevision={getRecipeContentRevision(r)}
                     />
                   );
                 })}
