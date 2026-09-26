@@ -41,14 +41,31 @@ Thiết kế khẳng định một nguyên tắc bất biến: **Không có bấ
 Một công thức nấu ăn **chỉ và chỉ khi** đủ điều kiện chiếu ra public catalog khi có một bản ghi xuất bản có thẩm quyền (`PublicationEntry`) liên kết chặt chẽ toàn bộ 9 yếu tố sau:
 
 1. **Exact `recipeId`**: Định danh công thức duy nhất, bất biến trong toàn bộ hệ thống.
-2. **Exact content identity / digest / revision**: Mã băm nội dung xác định của công thức tại thời điểm được duyệt (nếu công thức bị sửa dù 1 ký tự, digest sẽ lệch và lập tức bị chặn).
+2. **Exact content identity / digest / revision**: Mã băm nội dung xác định của công thức tại thời điểm được duyệt (`sha256-canonical-json-v1:<64hex>`).
 3. **Exact source variant(s)**: Danh sách định danh biến thể nguồn cụ thể đã được kiểm chứng đối soát, không chấp nhận nguồn chung chung.
-4. **Independent QA reviewer identity + decision + date/evidence**: Danh tính kiểm định viên độc lập (không phải tác giả biên tập), ngày kiểm định, đường dẫn chứng cứ kiểm tra, và quyết định rõ ràng là `approved`.
+4. **Independent QA reviewer identity + decision + date/evidence**: Danh tính kiểm định viên độc lập (không phải tác giả biên tập), ngày kiểm định, tham chiếu bằng chứng kiểm tra, và quyết định rõ ràng là `approved`.
 5. **Rights status for recipe text / editorial material**: Trạng thái bản quyền của phần văn bản hướng dẫn/biên tập (xác nhận diễn đạt độc lập, không sao chép nguyên văn vi phạm bản quyền).
 6. **Separate image/media rights status**: Trạng thái bản quyền hình ảnh riêng biệt (được cấp phép rõ ràng hoặc xác nhận không dùng ảnh).
 7. **Safety & quantity review evidence**: Bằng chứng thẩm định an toàn thực phẩm (nhiệt độ tâm, sơ chế sống/chín, nguy cơ dị ứng) và định lượng thực tế theo đúng chính sách ADR-009 và ADR-010.
 8. **Project Owner publication sign-off**: Phê duyệt xuất bản rõ ràng của Chủ dự án (định danh người duyệt, ngày duyệt, tham chiếu quyết định).
 9. **Non-revoked status**: Bản ghi không ở trạng thái bị thu hồi (`revoked: false`).
+
+### 2.3. Tách bạch Hai Cổng Thẩm Quyền: Máy kiểm tra (CI) và Con người kiểm chứng (Governance)
+Các chuỗi văn bản như `qa.reviewer: "tester-01"` hay `ownerApproval.approvedBy: "owner"` chỉ là **khai báo siêu dữ liệu (metadata declarations)**, không phải là bằng chứng tự xác thực. Vì vậy, hệ thống bắt buộc chia thành hai cổng kiểm tra độc lập:
+
+1. **Cổng Máy kiểm tra (Machine-verifiable CI Gate)**:
+   - CI kiểm tra cú pháp schema manifest, tính đầy đủ của các trường bắt buộc.
+   - CI kiểm tra `recipeId` thực sự tồn tại trong `content/recipes/`.
+   - CI tái tính toán SHA-256 trên nội dung JSON chuẩn hóa và yêu cầu **tính bằng tuyệt đối (`exact SHA-256 equality`)**.
+   - CI chặn trùng lặp ID, từ chối entry có cờ `revoked: true`, kiểm tra cú pháp định danh `evidenceRefs`.
+   - CI kiểm tra chống rò rỉ dist bundle (`assert-public-dist`).
+2. **Cổng Thẩm quyền Con người (Governance Review Gate)**:
+   - Maintainer và Project Owner rà soát PR kiểm chứng bằng chứng tham chiếu GitHub thực sự tồn tại và bất biến.
+   - Kiểm chứng kiểm định viên QA thực sự là người độc lập, **không phải tác giả biên tập** của món ăn đó.
+   - Kiểm chứng quyết định trong bằng chứng QA thực sự là `approved`.
+   - Kiểm chứng bằng chứng phê duyệt của Owner thực sự do chính Project Owner ban hành.
+   - Kiểm chứng bằng chứng pháp lý thực chất hỗ trợ quyền văn bản diễn đạt độc lập và quyền ảnh.
+   - Mọi chỉnh sửa manifest đều phải qua quy trình GitHub PR review tiêu chuẩn; **không một agent nào có thể tự cấp phép xuất bản chỉ bằng cách điền tên Owner/QA vào file JSON**.
 
 ---
 
@@ -72,8 +89,8 @@ export interface PublicationEntry {
   recipeId: string;
 
   /**
-   * Mã băm nội dung xác định (64-bit FNV-1a hex hoặc SHA-256)
-   * Tính trên toàn bộ nội dung trọng yếu của Recipe JSON và các Source ID ràng buộc.
+   * Mã băm nội dung xác định SHA-256 (bắt buộc)
+   * Định dạng chuẩn hóa: sha256-canonical-json-v1:<64hex>
    */
   recipeContentDigest: string;
 
@@ -84,7 +101,7 @@ export interface PublicationEntry {
   qa: {
     reviewer: string;
     reviewedAt: string; // ISO 8601 UTC
-    evidenceRefs: string[]; // Link tới file/issue/PR chứng cứ thực tế
+    evidenceRefs: string[]; // Tham chiếu định danh GitHub cố định
     decision: 'approved';
     safetyCheck: {
       temperatureVerified: boolean;
@@ -100,17 +117,17 @@ export interface PublicationEntry {
     images: 'approved' | 'none'; // 'none' nếu chưa có ảnh bản quyền
     license: string; // Tên giấy phép (e.g. 'CC-BY-4.0', 'Proprietary Editorial')
     attributionNotice?: string;
-    evidenceRefs: string[];
+    evidenceRefs: string[]; // Tham chiếu định danh GitHub cố định
   };
 
   /** Quyết định phê duyệt xuất bản của Chủ dự án */
   ownerApproval: {
     approvedBy: string;
     approvedAt: string; // ISO 8601 UTC
-    evidenceRef: string; // Tham chiếu issue comment / commit phê duyệt
+    evidenceRef: string; // Tham chiếu định danh GitHub cố định
   };
 
-  /** Cờ thu hồi xuất bản tức thì */
+  /** Cờ thu hồi xuất bản cho lần build tiếp theo */
   revoked: boolean;
   revokedAt?: string;
   revocationReason?: string;
@@ -125,29 +142,48 @@ export interface TrustedPublicationManifest {
 }
 ```
 
-### 3.2. Thuật toán Băm và Biên giới Đầu vào (`recipeContentDigest`)
+### 3.2. Chuẩn Băm Xuất Bản: SHA-256 & Chuẩn hóa Recipe v1 Toàn Vẹn
 
-1. **Thuật toán băm**:
-   - Sử dụng giải thuật xác định, không phụ thuộc môi trường: Chuẩn hóa canonical serialization + **Genuine 64-bit FNV-1a** (tiền tố `recipe-rev-<16hex>`) hoặc chuẩn mật mã **SHA-256** (tiền tố `sha256:<64hex>`).
-   - Đề xuất: Chuẩn hóa dùng `recipe-rev-<16hex>` đồng bộ với cơ chế fingerprint nội dung của hệ thống đánh giá cá nhân (`src/features/ratings/revision.ts`).
+1. **Quyết định thuật toán băm**:
+   - Thuật toán băm công bố có thẩm quyền **CHỈ sử dụng SHA-256**.
+   - Định dạng duy nhất: `sha256-canonical-json-v1:<64hex>` (với `<64hex>` là chuỗi 64 ký tự hex chữ thường).
+   - **Phân định mục đích tin cậy**:
+     - Mã fingerprint `recipe-rev-*` trong `src/features/ratings/revision.ts` chỉ phục vụ mục đích heuristic phát hiện công thức cũ/mới trong phiên người dùng cá nhân tại trình duyệt.
+     - `recipeContentDigest` (`sha256-canonical-json-v1:...`) là chốt chặn an ninh phát hành có thẩm quyền, đòi hỏi tính bất biến và chuẩn mực cao.
+     - CI không cần đưa ra khẳng định mật mã trừu tượng ("mọi thay đổi 1 ký tự tạo digest khác"), mà thực thi quy trình xác định: **CI tính toán lại canonical UTF-8 bytes của file recipe và đòi hỏi sự trùng khớp SHA-256 tuyệt đối (`exact SHA-256 equality`)**.
+     - Khi lập trình, triển khai sử dụng thư viện tiêu chuẩn `node:crypto` của Node.js, không thêm dependency ngoài.
 
-2. **Phạm vi tính toán băm (Digest Input Boundary)**:
-   - Digest phải bao phủ:
-     - Toàn bộ nội dung recipe chuẩn hóa: `id`, `titleVi`, `status`, `baseServings`, `minServings`, `maxServings`, `prepMinutes`, `cookMinutes`.
-     - Danh sách thiết bị và loại bữa đã sắp xếp thứ tự: `mealTypes.sort()`, `requiredEquipment.sort()`.
-     - Thứ tự tuần tự nguyên liệu: `ingredientId`, `amount`, `unit`, `isOptional`, `purposeVi`.
-     - Thứ tự tuần tự các bước nấu: `stepIndex`, `activeMinutes`, `passiveMinutes`, `instructionVi`, `ingredientIdsUsed.sort()`.
-     - Dữ liệu nguồn liên kết: Mảng đã sắp xếp `sourceIds.sort()`.
-     - Bằng chứng thẩm định: `safetyReview`, `scalingNotes`.
-   - **Bảo đảm**: Bất kỳ thay đổi nào trong file JSON của recipe hoặc thay đổi nguồn liên kết đều làm sai lệch digest, kích hoạt chế độ tự động loại bỏ.
+2. **Quy trình chuẩn hóa đầu vào băm (Canonical Input Pipeline: `canonical-json-v1`)**:
+   Đầu vào tính băm phải phản ánh chính xác cấu trúc schema đã đóng băng của **Recipe v1** (không dùng các trường không có trong schema như `amount`, `isOptional`, `purposeVi`, `stepIndex`, `ingredientIdsUsed`):
+   - **Bước 1 — Validate cấu trúc**: Recipe JSON được kiểm tra hợp lệ đầy đủ với `recipe.schema.json` v1 (`validateRecipe`).
+   - **Bước 2 — Sắp xếp thuộc tính (Key Sorting)**: Mọi object ở tất cả các cấp lồng nhau được sắp xếp khóa theo thứ tự từ điển ASCII tăng dần.
+   - **Bước 3 — Quy tắc mảng (Array Ordering)**:
+     - Mảng có tính thứ tự nghiệp vụ tuần tự được bảo toàn nguyên vẹn thứ tự khai báo: `ingredients` (danh sách nguyên liệu với `ingredientId`, `quantity: { value, unit }`, `role`, `required`, `scaling`), `steps` (danh sách bước nấu với `id`, `titleVi`, `instructionVi`, `dependsOn`, `activeMinutes`, `passiveMinutes`, `equipment`, `foodSafetyNotes`, `ingredientsUsed`).
+     - Mảng có tính tập hợp (set-like arrays) được chuẩn hóa sắp xếp tăng dần theo từ điển để tránh sai lệch do trật tự vô hại: `mealTypes.sort()`, `requiredEquipment.sort()`, `sourceIds.sort()`, và trong từng step: `step.dependsOn.sort()`, `step.equipment.sort()`, `step.foodSafetyNotes.sort()`, `step.ingredientsUsed.sort()`.
+     - Các trường `schemaVersion`, `id`, `titleVi`, `status`, `baseServings`, `minServings`, `maxServings`, `prepMinutes`, `cookMinutes`, `nutrition`, `safetyReview`, `scalingNotes` được đưa vào đầy đủ.
+   - **Bước 4 — Mã hóa UTF-8**: Đối tượng sau chuẩn hóa được chuyển sang chuỗi JSON và encode thành chuỗi byte UTF-8.
+   - **Bước 5 — Tính SHA-256**: Tính toán mã băm SHA-256 trên chuỗi byte UTF-8 và định dạng chuỗi kết quả: `sha256-canonical-json-v1:<64hex>`.
+   - Lưu ý: `sourceIds` đã được ràng buộc trực tiếp vì nằm trong Recipe object. `sourceVariantIds` trong `PublicationEntry` ràng buộc riêng rẽ các biến thể nguồn bên ngoài đã qua QA thẩm định.
+   - Phiên bản chuẩn hóa được cố định là `canonical-json-v1`. Mọi thay đổi về thuật toán hoặc cách chuẩn hóa trong tương lai đều đòi hỏi migration manifest và phê duyệt lại.
 
-### 3.3. Các Quy tắc Xử lý Tình huống Biên (Edge Cases & Invariants)
+### 3.3. Hợp Đồng Định Danh Tham Chiếu Bằng Chứng (Evidence-Ref Contract)
+Mọi trường `evidenceRefs` và `evidenceRef` trong manifest phải tuân thủ cú pháp định danh GitHub ổn định, cụ thể:
+- Tham chiếu comment thảo luận issue: `github:issue-comment:<org>/<repo>#<issue-number>:<comment-id>`  
+  *(Ví dụ: `github:issue-comment:MMSsy596/Solar_Master_Chef#12:5842710641`)*
+- Tham chiếu kết quả review PR: `github:pr-review:<org>/<repo>#<pr-number>:<review-id>`  
+  *(Ví dụ: `github:pr-review:MMSsy596/Solar_Master_Chef#75:123456789`)*
+- Tham chiếu commit thẩm định cố định: `github:commit:<full-sha-40-hex>`  
+  *(Ví dụ: `github:commit:3189f0a4de05bab6f0181ae6f6c373ef15d14cb2`)*
+
+Không sử dụng từ ngữ "chữ ký mật mã" (cryptographic signature) khi dự án chưa thiết lập hạ tầng khóa ký số (GPG/Sigstore).
+
+### 3.4. Các Quy tắc Xử lý Tình huống Biên (Edge Cases & Invariants)
 
 | Tình huống | Hành vi hệ thống | Nguyên tắc |
 |---|---|---|
 | **Duplicate `recipeId`** trong manifest | **FAIL BUILD / PARSE ERROR**. Từ chối toàn bộ manifest, báo lỗi cấu hình nghiêm trọng. | Fail-closed tuyệt đối. Không tự ý chọn bản ghi đầu hay cuối. |
 | **Missing hoặc Mismatched Digest** | **EXCLUDE & FAIL BUILD**. Recipe bị loại bỏ ngay lập tức khỏi catalog công khai; quy trình CI build dừng và báo lỗi sai lệch digest. | Chống giả mạo hoặc sửa lén nội dung sau khi đã ký duyệt. |
-| **Revoked Entry (`revoked: true`)** | **EXCLUDE IMMEDIATELY**. Loại bỏ công thức khỏi public catalog, không build vào dist, trả về 404 trên web. | Thu hồi khẩn cấp khi phát hiện lỗi an toàn thực phẩm hoặc tranh chấp bản quyền. |
+| **Revoked Entry (`revoked: true`)** | **EXCLUDE FROM NEXT BUILD**. Recipe bị loại bỏ khỏi danh mục trong lần build/chiếu kế tiếp. Công chúng chỉ hết thấy khi bản build mới deploy thành công. | Ngữ nghĩa trang tĩnh trung thực. Cần có quy trình emergency rebuild/deploy cho rủi ro khẩn cấp. |
 | **Quyền tác giả dạng Link-only** | **EXCLUDE khỏi công bố chi tiết**. Nếu nguồn chỉ cho phép dẫn link mà không cho phép hiển thị lại công thức, không tạo public recipe. | Không phát hành nội dung vi phạm bản quyền văn bản. |
 | **Thiếu quyền hình ảnh (`images: 'none'`)** | **APPROVE WITH PLACEHOLDER**. Công thức vẫn được chiếu công khai nếu `recipeText` đạt, nhưng UI hiển thị typography/placeholder, **tuyệt đối không tải ảnh từ nguồn ngoài**. | Cho phép phát hành công thức chất lượng cao khi chưa có ảnh chụp độc quyền. |
 | **Manifest rỗng (`0 approved entries`)** | **SAFE EMPTY STATE**. Catalog công khai có 0 recipe. Trang Wiki hiển thị trạng thái rỗng trung thực ("Chưa có công thức nào được cấp phép phát hành"). Không crash, không fallback sang fixtures. | Thể hiện đúng năng lực thực tế của sản phẩm. |
@@ -157,13 +193,13 @@ export interface TrustedPublicationManifest {
 
 ## 4. Đường ống Chiếu Công khai Xác định (Public Projection Pipeline)
 
-Quá trình chiếu dữ liệu từ kho nội dung thô ra bản phát hành công khai diễn ra tại thời điểm **Build-time** và được kiểm tra tính toàn vẹn tại **Runtime**:
+Quá trình chiếu dữ liệu từ kho nội dung thô ra bản phát hành công khai diễn ra tại thời điểm **Build-time** và tạo ra artifact độc lập cho client:
 
 ```mermaid
 flowchart TD
-    RawRecipes["content/recipes/*.json (Kho công thức thô)"]
-    Manifest["content/publication-manifest.json (Trusted Manifest)"]
-    Evidence["docs/qa/ & docs/research/ (Chứng cứ QA/Rights/Owner)"]
+    RawRecipes["content/recipes/*.json (Kho công thức thô - Build Input)"]
+    Manifest["content/publication-manifest.json (Trusted Manifest - Build Input)"]
+    Evidence["docs/qa/ & docs/research/ (Chứng cứ GitHub - Build Input)"]
 
     RawRecipes --> Validator["Catalog Projection Engine (scripts/build-catalog.ts)"]
     Manifest --> Validator
@@ -171,7 +207,7 @@ flowchart TD
 
     subgraph Eligibility Gate ["Cổng Thẩm Định Nghiêm Ngặt"]
         V1{"recipeId khớp?"}
-        V2{"Digest khớp 100%?"}
+        V2{"Digest SHA-256 khớp tuyệt đối?"}
         V3{"QA Approved & Non-revoked?"}
         V4{"Owner Signed off?"}
         V5{"Rights: Text Approved?"}
@@ -179,18 +215,21 @@ flowchart TD
 
     Validator --> V1 --> V2 --> V3 --> V4 --> V5
 
-    V5 -- "HỢP LỆ" --> PublicCatalog["dist/catalog/ & src/data/defaultCatalog.ts"]
+    V5 -- "HỢP LỆ" --> GeneratedArtifact["src/data/generated/publicCatalog.generated.ts (Generated Module)"]
     V5 -- "KHÔNG ĐẠT / HOLD / DRAFT" --> Excluded["LOẠI BỎ (Excluded / Logged)"]
 
-    PublicCatalog --> Wiki["Wiki Món Ăn (/tu-dien)"]
-    PublicCatalog --> Recommend["Gợi Ý Thực Đơn (/goi-y)"]
-    PublicCatalog --> SEO["JSON-LD Schema & Sitemap"]
+    GeneratedArtifact --> RuntimeClient["Production Client Bundle (Vite Dist)"]
+    RuntimeClient --> Wiki["Wiki Món Ăn (/tu-dien)"]
+    RuntimeClient --> Recommend["Gợi Ý Thực Đơn (/goi-y)"]
+    RuntimeClient --> SEO["JSON-LD Schema & Sitemap"]
 ```
 
-### 4.1. Bất biến chiếu công khai (Projection Invariants)
-1. **Zero Unapproved Leaks**: Chỉ các recipe có trong manifest và vượt qua toàn bộ 9 điều kiện mới được import vào `defaultCatalogBundle`.
-2. **Fixture Isolation**: Mọi synthetic fixture (như `fixture-egg-tomato`, `fixture-pork-stir-fry`) chỉ tồn tại trong `tests/fixtures/`, tuyệt đối không bao giờ được cấu hình vào manifest.
-3. **Deterministic Re-projection**: Cùng một commit mã nguồn + cùng một manifest phải tạo ra đúng byte-for-byte danh mục công khai.
+### 4.1. Tách Biệt Rõ Ràng Giữa Nguồn Sinh Tự Động và Nguồn Bảo Trì Thủ Công
+1. **Không ghi đè file nguồn do người bảo trì**: Quá trình build **tuyệt đối không được sửa đổi hay ghi đè file `src/data/defaultCatalog.ts`**.
+2. **Artifact chiếu công khai được sinh riêng**: Quá trình chiếu sinh ra một module độc lập (ví dụ `src/data/generated/publicCatalog.generated.ts` hoặc tệp dữ liệu được bundle riêng). File `defaultCatalog.ts` chỉ đóng vai trò import module này để phục vụ ứng dụng.
+3. **Cô lập dữ liệu thô khỏi bundle trình duyệt**:
+   - Các file công thức thô đang ở trạng thái `QA HOLD` trong `content/recipes/`, hồ sơ manifest governance, và tài liệu trong `docs/` là **đầu vào của build (build inputs)**, tuyệt đối **không bao giờ được import vào client bundle**.
+   - Trình duyệt runtime không cần tiếp cận các bằng chứng thô để quyết định phát hành; toàn bộ ranh giới tin cậy được giải quyết và chốt tại build-time.
 
 ---
 
@@ -210,7 +249,7 @@ Bộ kiểm toán sau build (`assert-public-dist`) phải quét toàn bộ các 
 ### 5.2. Các kịch bản kiểm thử rò rỉ bắt buộc (Mandatory Leakage Tests)
 1. **HOLD Recipe Sentinel Test**: Khi có recipe ở trạng thái HOLD/draft trong thư mục `content/recipes/`, nội dung và tiêu đề của nó không được xuất hiện trong `dist/`.
 2. **Synthetic Fixture ID Test**: Các ID kiểm thử (`fixture-dish`, `fixture-rice-mung-soup`, v.v.) không được phép có mặt trong `dist/`.
-3. **Revoked Recipe Test**: Một recipe có trong `content/` nhưng bị đánh dấu `revoked: true` trong manifest phải hoàn toàn vắng mặt trong `dist/`.
+3. **Revoked Recipe Test**: Một recipe có trong `content/` nhưng bị đánh dấu `revoked: true` trong manifest phải hoàn toàn vắng mặt trong `dist/` ở bản build mới.
 4. **Digest Mismatch Build Failure Test**: Nếu sửa đổi bất kỳ byte nào của file recipe đã duyệt mà không cập nhật digest có chữ ký Owner, lệnh build phải lập tức thoát với exit code khác 0.
 5. **Unlicensed Media Test**: Các URL ảnh không có trong danh sách `rights.images: 'approved'` không được xuất hiện trong thẻ `<img>` hay metadata.
 6. **Private Rating / Notes Test**: Các trường đánh giá cá nhân của người dùng không bao giờ được đưa vào mã nguồn tĩnh hay static bundle.
@@ -221,10 +260,17 @@ Bộ kiểm toán sau build (`assert-public-dist`) phải quét toàn bộ các 
 
 Chỉ hỗ trợ SEO cơ bản cho các trang công thức công khai đã được cấp phép trong manifest:
 
-### 6.1. Thẻ Meta & Canonical URL
+### 6.1. Thẻ Meta & Cấu hình `siteOrigin`
+- **Quy chuẩn `siteOrigin` do Project Owner phê duyệt**:
+  - Không hardcode domain unapproved (như `https://solarmasterchef.pages.dev`).
+  - Toàn bộ canonical URL và sitemap URL được khởi tạo từ biến cấu hình phát hành duy nhất `siteOrigin` do Project Owner quyết định (ví dụ truyền qua biến môi trường `VITE_SITE_ORIGIN` khi release).
+  - Yêu cầu: Bắt buộc là HTTPS origin không rỗng ở môi trường production; không fallback sang domain tự suy diễn.
+  - **Tách biệt preview và production**: URL môi trường preview (Cloudflare PR preview) tuyệt đối không được trở thành canonical URL production.
+  - Việc đổi hoặc chốt domain là thẩm quyền của Owner; PR #76 không thực hiện đổi domain hay sửa đổi deploy.
 - **Title**: `<title>${recipe.titleVi} — Cooking Wiki</title>`
-- **Meta Description**: Tóm tắt trung thực, cấu trúc từ dữ liệu thực: `"${recipe.titleVi}: công thức chuẩn cho ${recipe.baseServings} người, thời gian nấu ${recipe.cookMinutes} phút. Hướng dẫn chi tiết từng bước trên Cooking Wiki."` (Không dùng các từ ngữ phóng đại: "ngon nhất", "chuẩn vị mẹ nấu", "siêu bổ dưỡng").
-- **Canonical Link**: `<link rel="canonical" href="https://solarmasterchef.pages.dev/tu-dien/${recipe.id}" />`
+- **Meta Description**: Sử dụng câu văn trung tính, xuất phát từ bằng chứng thực tế, không dùng từ ngữ marketing phóng đại:  
+  `"${recipe.titleVi}: hướng dẫn định lượng cho ${recipe.baseServings} người, thời gian nấu ${recipe.cookMinutes} phút. Biên tập trên Cooking Wiki theo nguồn kiểm duyệt."`
+- **Canonical Link**: `<link rel="canonical" href="${siteOrigin}/tu-dien/${recipe.id}" />`
 - **Robots Tag**:
   - Trang hợp lệ: `<meta name="robots" content="index, follow" />`
   - Trang không tồn tại / 404 / chưa duyệt: `<meta name="robots" content="noindex, nofollow" />`
@@ -259,18 +305,22 @@ Chỉ gắn script `application/ld+json` khi recipe nằm trong danh mục công
 2. **CẤM bịa đặt Nutrition**: Nếu `recipe.nutrition` là `unknown` hoặc null, không đưa trường `nutrition` vào JSON-LD.
 3. **CẤM bịa đặt Tác giả / Ngày tháng**: Chỉ ghi ngày cập nhật từ `publishedAt` trong manifest và tác giả biên tập được định danh trong hồ sơ.
 4. **Xử lý 404**: Nếu người dùng truy cập một URL `/tu-dien/:id` với `:id` không có trong manifest đã duyệt, router hiển thị `NotFoundPage`, **không render thẻ JSON-LD**, và trả về thông báo trung thực.
+5. **Sitemap.xml**: Chỉ bao gồm các đường dẫn của các trang tĩnh cốt lõi và các công thức có trong manifest đã được chiếu công khai.
 
 ---
 
 ## 7. Giả định Lưu trữ & Định tuyến Deep-link (Hosting & Deep-Link Assumptions)
 
-1. **Hành vi Static Host Rewrite (Cloudflare Pages)**:
-   - Ứng dụng là SPA (Single Page Application). Khi người dùng tải lại trang trực tiếp tại `/tu-dien/:id` hoặc `/mua-sam?share=...`, máy chủ tĩnh phải rewrite mọi request về `index.html` (HTTP 200) thay vì trả về lỗi 404 của web server.
-   - Cơ chế này được Cloudflare Pages hỗ trợ tự động qua file `public/_routes.json` hoặc default SPA fallback.
+1. **Hành vi Điều phối Static Host (SPA Routing)**:
+   - Chế độ hosting và cấu hình routing chính xác phải do tác vụ **T14 / Deploy Configuration** kiểm chứng và xác nhận.
+   - Trên Cloudflare Pages tiêu chuẩn, hành vi SPA fallback (chuyển các request không tìm thấy file tĩnh về `index.html`) được máy chủ cung cấp tự động khi không có file `404.html` ở thư mục gốc.
+   - File `_routes.json` là cơ chế điều phối việc gọi Cloudflare Pages Functions, **không phải là cấu hình SPA fallback thông thường**.
+   - Trường hợp ứng dụng được triển khai qua Workers Static Assets, hành vi SPA được cấu hình qua quy tắc asset routing của Worker (ví dụ: `assets.not_found_handling = "single-page-application"`).
 2. **Khác biệt giữa Vite Dev/Preview và Production**:
    - Trong môi trường phát triển (`npm run dev`), Vite dev server tự động phục vụ fallback HTML.
-   - Trong môi trường sản xuất thực tế, việc định tuyến phụ thuộc vào cấu hình của host. Hiện tại, bản Cloudflare Pages preview đang gặp lỗi build từ trước, cần được xử lý riêng trong phạm vi tác vụ **T14 / Deploy Configuration**, không được can thiệp trong PR tài liệu thiết kế này.
-3. **Nguyên tắc chi phí và an toàn**:
+   - Khả năng reload deep-link (tại `/tu-dien/:id` hoặc `/mua-sam?share=...`) phải được kiểm chứng trên chính môi trường mục tiêu đã triển khai (actual deployed target).
+3. **Tách biệt Phạm vi**:
+   - Vấn đề build/preview Cloudflare hiện tại đang gặp lỗi thuộc phạm vi T14, cần xử lý độc lập. PR #76 không can thiệp hay sửa đổi cấu hình hạ tầng hosting.
    - Không phát sinh chi phí, không cấu hình bí mật (secrets), không đổi tên miền hay công bố sản phẩm ngoài phạm vi cho phép.
 
 ---
@@ -285,24 +335,39 @@ Việc lập trình module loader, build catalog và runtime SEO bị **CHẶN (
 4. Định dạng lưu trữ bằng chứng kiểm định (`evidenceRefs`) được thống nhất trên GitHub.
 5. Vấn đề build/preview Cloudflare của T14 được giải quyết hoặc cô lập để có thể kiểm thử deep-link thật trên môi trường staging.
 
-### 8.2. Ma trận Kiểm thử RED → GREEN khi triển khai
-Khi giai đoạn lập trình bắt đầu, các test cases sau phải được viết dưới dạng RED test trước khi viết code logic:
+### 8.2. Ma trận Kiểm thử Phân Loại Theo Loại Hình Kiểm Chứng (Proof Type)
+Khi giai đoạn lập trình bắt đầu, các kịch bản kiểm thử được tách biệt rõ giữa cổng tự động hóa và cổng con người:
+
+#### Nhóm 1: Automated CI Tests (Máy kiểm tra tự động trên CI)
+Các bài test này chạy tự động trong luồng CI để bảo đảm tính toán học và cấu trúc dữ liệu:
 
 | Mã Test | Mô tả kịch bản kiểm thử | Kết quả kỳ vọng |
 |---|---|---|
-| `TEST-PUB-01` | Manifest chứa `recipeId` không tồn tại trong `content/recipes/` | Build fail / Lỗi xác thực manifest |
-| `TEST-PUB-02` | File recipe bị sửa đổi (digest không khớp với `recipeContentDigest`) | Loại khỏi catalog / Build fail |
-| `TEST-PUB-03` | Manifest thiếu chữ ký duyệt của Owner (`ownerApproval` null/invalid) | Bị từ chối xuất bản |
-| `TEST-PUB-04` | Manifest thiếu bằng chứng QA (`qa.evidenceRefs` rỗng hoặc unverified) | Bị từ chối xuất bản |
-| `TEST-PUB-05` | Manifest chứa 2 bản ghi có cùng `recipeId` | Lập tức báo lỗi duplicate entry |
-| `TEST-PUB-06` | Recipe có `revoked: true` trong manifest | Không xuất hiện trong public catalog & bundle |
-| `TEST-PUB-07` | Recipe có `rights.recipeText: 'link-only'` | Không tạo trang chi tiết công thức |
-| `TEST-PUB-08` | Recipe có `rights.images: 'none'` | Hiển thị view không ảnh, không tải ảnh ngoài |
-| `TEST-PUB-09` | Manifest có 0 recipe hợp lệ | Public catalog rỗng, trang hiển thị empty state an toàn |
-| `TEST-PUB-10` | Quét bundle `dist/`: tìm thấy fixture hoặc HOLD recipe | Kiểm toán rò rỉ dist thất bại (exit code 1) |
-| `TEST-PUB-11` | Kiểm tra JSON-LD của công thức chưa duyệt hoặc recipe 404 | Không có thẻ `<script type="application/ld+json">` |
-| `TEST-PUB-12` | Kiểm tra JSON-LD không chứa `aggregateRating` hay personal notes | Xác minh không rò rỉ dữ liệu đánh giá cá nhân |
-| `TEST-PUB-13` | Deep-link reload tại `/tu-dien/:id` hợp lệ và không hợp lệ | Điều hướng đúng chi tiết hoặc NotFoundPage an toàn |
+| `TEST-CI-01` | Manifest chứa `recipeId` không tồn tại trong `content/recipes/` | Build fail / Lỗi xác thực manifest |
+| `TEST-CI-02` | Nội dung file recipe bị thay đổi (SHA-256 digest không khớp tuyệt đối với `recipeContentDigest`) | Loại khỏi catalog / Build fail |
+| `TEST-CI-03` | Manifest chứa 2 bản ghi có cùng `recipeId` | Lập tức báo lỗi duplicate entry |
+| `TEST-CI-04` | Cú pháp `evidenceRefs` sai định dạng chuẩn (không đúng định dạng `github:...`) | Báo lỗi schema validation |
+| `TEST-CI-05` | Mảng `evidenceRefs` bị để trống | Báo lỗi schema validation |
+| `TEST-CI-06` | Recipe có `revoked: true` trong manifest | Không xuất hiện trong public catalog artifact của bản build mới |
+| `TEST-CI-07` | Recipe có `rights.recipeText: 'link-only'` | Không tạo trang chi tiết công thức |
+| `TEST-CI-08` | Recipe có `rights.images: 'none'` | Hiển thị view không ảnh, không tải ảnh ngoài |
+| `TEST-CI-09` | Manifest có 0 recipe hợp lệ | Public catalog rỗng, trang hiển thị empty state an toàn |
+| `TEST-CI-10` | Quét bundle `dist/`: tìm thấy fixture hoặc HOLD recipe sentinel | Kiểm toán rò rỉ dist thất bại (exit code 1) |
+| `TEST-CI-11` | Kiểm tra JSON-LD của công thức chưa duyệt hoặc recipe 404 | Không có thẻ `<script type="application/ld+json">` |
+| `TEST-CI-12` | Kiểm tra JSON-LD không chứa `aggregateRating` hay personal notes | Xác minh không rò rỉ dữ liệu đánh giá cá nhân |
+| `TEST-CI-13` | Xác minh tính xác định (determinism) của artifact được sinh | Cùng input tạo ra đúng byte-for-byte output |
+
+#### Nhóm 2: Governance & Release Checks (Quy trình thẩm quyền & Con người kiểm chứng)
+Các điểm này đòi hỏi con người có thẩm quyền kiểm tra và phê duyệt trong quá trình review PR, CI không thể tự phán quyết:
+
+| Mã Kiểm Chứng | Nội dung kiểm chứng thẩm quyền | Người thực hiện |
+|---|---|---|
+| `GOV-CHECK-01` | Kiểm định viên QA (`qa.reviewer`) là người có thẩm quyền độc lập, không phải là tác giả biên tập món ăn đó. | Maintainer / Project Owner |
+| `GOV-CHECK-02` | Tham chiếu bằng chứng QA (`qa.evidenceRefs`) thực sự tồn tại trên GitHub và nội dung quyết định thực sự là `approved`. | Maintainer |
+| `GOV-CHECK-03` | Tham chiếu phê duyệt của Owner (`ownerApproval.evidenceRef`) thực sự do chính Project Owner phát ngôn/ban hành. | Project Owner |
+| `GOV-CHECK-04` | Bằng chứng bản quyền (`rights.evidenceRefs`) thực chất chứng minh diễn đạt độc lập hợp pháp, không sao chép nguyên văn. | Project Owner / Pháp lý |
+| `GOV-CHECK-05` | Nguồn gốc `siteOrigin` production là giá trị chính thức được Project Owner chấp thuận. | Project Owner |
+| `GOV-CHECK-06` | Kiểm tra tải lại deep-link trên môi trường staging/production thật xác nhận đúng commit SHA được phát hành. | Maintainer / QA (T14) |
 
 ---
 
@@ -322,4 +387,4 @@ Khi giai đoạn lập trình bắt đầu, các test cases sau phải được 
 
 ## 10. Kết luận & Khuyến nghị (Next Actions)
 
-Tài liệu này xác lập nền tảng kiến trúc chặt chẽ cho việc bảo vệ uy tín dữ liệu của Cooking Wiki. Đề xuất Maintainer và Project Owner xem xét tài liệu, phê duyệt các nguyên tắc ranh giới tin cậy (Trust Boundary) và ma trận kiểm thử để làm căn cứ triển khai kỹ thuật khi có công thức đủ điều kiện đầu tiên.
+Tài liệu này xác lập nền tảng kiến trúc chặt chẽ cho việc bảo vệ uy tín dữ liệu của Cooking Wiki. Đề xuất Maintainer và Project Owner xem xét tài liệu, phê duyệt các nguyên tắc ranh giới tin cậy (Trust Boundary) và ma trận kiểm thử phân loại hai nhóm để làm căn cứ triển khai kỹ thuật khi có công thức đủ điều kiện đầu tiên.
