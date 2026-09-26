@@ -37,7 +37,7 @@
 7. **Khung phân loại chứng cứ ba thành phần (Issue #72 — P4-EVIDENCE-01 Framework):**
    - **S (Source Clarification):** Bằng chứng trực tiếp làm rõ ý định gốc của tác giả hoặc đơn vị xuất bản (đính chính công khai từ tác giả, tư liệu hình ảnh/video gốc từ nguồn).
    - **P (Project Cook-Test / Editorial Variant):** Dữ liệu đo lường và định lượng do dự án tiến hành thử nghiệm và thẩm định độc lập. Đây là **biến thể do dự án kiểm nghiệm (project-tested derivative)**, tuyệt đối không được gán ghép hoặc tuyên bố rằng nguồn gốc ban đầu vốn đã định lượng như vậy.
-   - **M (Measurement Evidence):** Bằng chứng đo lường vật lý (mật độ, dung tích, khối lượng) theo giao thức chuẩn hóa bắt buộc: gắn chặt với SKU thương phẩm cụ thể, dạng vật lý xác định, dụng cụ đo lường tiêu chuẩn, có tối thiểu 3 lần đo lặp lại, ghi nhận giá trị trung bình kèm khoảng dao động, người đo và ngày thực hiện.
+   - **M (Measurement Evidence):** Bằng chứng đo lường vật lý (mật độ, dung tích, khối lượng) theo giao thức chuẩn hóa bắt buộc: gắn chặt với SKU thương phẩm cụ thể, dạng vật lý xác định, dụng cụ đo lường tiêu chuẩn, có tối thiểu 3 lần đo lặp lại, ghi nhận giá trị trung bình kèm **khoảng dao động quan sát được**, người đo và ngày thực hiện. M chỉ xác lập quan hệ đo của **thể tích đã được định nghĩa**; M không tự chứng minh rằng ký hiệu `tsp`/`tbsp` trong nguồn gốc tương ứng với thìa đong chuẩn 5/15 ml. Muốn dùng M để normalize trực tiếp lượng thìa của nguồn phải có thêm S evidence xác nhận semantics thìa đong chuẩn; nếu thiếu S, phép đo chỉ được dùng để định nghĩa biến thể P của dự án.
 8. **Tính hợp lệ của trạng thái Unknown trong Schema v1:**
    - Trong Schema v1, thuộc tính `edibleYield.kind = "unknown"` là một trạng thái hoàn toàn hợp lệ và bảo toàn tính trung thực khi chưa có dữ liệu đo lường thực tế. Không bắt buộc phải đo tỷ lệ hao hụt (trimming/yield) nếu luồng tính toán chưa đòi hỏi quy đổi khối lượng ăn được.
 9. **Quy tắc cổng dữ liệu (Evidence-First Policy):**
@@ -61,7 +61,7 @@
   - Nước luộc: ngập trứng 2–3 cm, không có thể tích ml.
 - **Các điểm bất định & Blocker dữ liệu qua ADR-009, ADR-010 & Issue #72:**
   1. *Khẩu phần (`baseServings`) — Bị chặn trực tiếp bởi ADR-010:* Nguồn không có số người (chỉ ghi "cho 10 quả trứng"). Ma trận QA đã nhấn mạnh *10 quả không phải 10 suất ăn*. ADR-010 (§2.1) quy định rõ: Cấm tạo file Recipe JSON v1 khi thiếu số suất; cấm gán placeholder (như gán 10 hay 5). Để gỡ bỏ trạng thái HOLD, công thức bắt buộc phải có minh chứng loại **S (Source Clarification)** từ tác giả/nhà xuất bản hoặc lập biên bản Cook-Test / Editorial Record loại **P (Project Variant)** đạt chuẩn Điều kiện B của ADR-010 (người thẩm định có danh tính và vai trò cụ thể, ngày thực hiện, tiêu chí phân chia khẩu phần cụ thể dựa trên thực tế phục vụ; tuyệt đối không gieo sẵn định mức trước thử nghiệm).
-  2. *Đo lường & Mật độ muối — Bị chặn trực tiếp bởi ADR-009:* Bảng nguyên liệu ghi 1 tbsp muối vs bước thực hiện ghi 1 tsp muối kèm chú thích ~20g. Muối là gia vị khô; theo ADR-009 (§2.3), cấm tuyệt đối quy đổi Spoon sang Gram khi thiếu Measurement Evidence (loại **M**). Chú thích ~20g cho 1 tsp của nguồn thể hiện sự mâu thuẫn nội tại và thiếu căn cứ đo lường mật độ. Chanh ở bảng ghi 1 quả vs bước ghi 1/2 quả. Cả hai là xung đột dữ liệu chưa được giải quyết từ nguồn gốc; không đưa ra các phỏng đoán chưa có bằng chứng khoa học về mức độ thẩm thấu của muối/chanh vào ruột trứng.
+  2. *Đo lường & Mật độ muối — Bị chặn trực tiếp bởi ADR-009:* Bảng nguyên liệu ghi 1 tbsp muối vs bước thực hiện ghi 1 tsp muối kèm chú thích ~20g. Muối là gia vị khô; theo ADR-009 (§2.3), cấm tuyệt đối quy đổi Spoon sang Gram khi thiếu Measurement Evidence (loại **M**). Chú thích ~20g cho 1 tsp của nguồn thể hiện sự mâu thuẫn nội tại và chưa có bằng chứng đo lường đủ để dự án chuẩn hóa. Đồng thời, M evidence tự thân không chứng minh `tsp`/`tbsp` của nguồn là thìa đong chuẩn 5/15 ml; muốn normalize trực tiếp lượng thìa của nguồn cần thêm S evidence về semantics dụng cụ. Chanh ở bảng ghi 1 quả vs bước ghi 1/2 quả. Cả hai là xung đột dữ liệu chưa được giải quyết từ nguồn gốc; không đưa ra các phỏng đoán chưa có bằng chứng khoa học về mức độ thẩm thấu của muối/chanh vào ruột trứng.
   3. *An toàn thực phẩm:* Theo FoodSafety.gov, trứng luộc nguyên vỏ phải được nấu đến khi lòng trắng và lòng đỏ đông đặc hoàn toàn. Không gán mốc $71^\circ\text{C}$ của egg dishes cho trứng luộc nguyên vỏ.
 
 ---
@@ -99,7 +99,7 @@
   1. *Khẩu phần (`baseServings`):* ĐẠT tiêu chí ADR-010 vì nguồn có số suất xác định (2 người ăn).
   2. *Quy đổi mật độ gia vị khô — Bị chặn trực tiếp bởi ADR-009 & Giao thức M của Issue #72:*
      - 1/2 tsp muối, 1/4 tsp MSG, 1 tsp hạt nêm là các gia vị khô dạng hạt/tinh thể.
-     - Theo ADR-009 (§2.3) và Issue #72, **nghiêm cấm tuyệt đối quy đổi Spoon sang Gram khi thiếu Density Evidence (loại M)**. Chỉ có cân tiểu ly 0.1g là chưa đủ để cấu thành bằng chứng mật độ; quy trình bắt buộc phải ghi nhận đầy đủ 7 tiêu chí: SKU thương mại chính xác, thìa 5 ml chuẩn, thao tác level spoon, tare/calibration, $\ge 3$ lần đo lặp lại, mean + range, và người đo cụ thể.
+     - Theo ADR-009 (§2.3) và Issue #72, **nghiêm cấm tuyệt đối quy đổi Spoon sang Gram khi thiếu Density Evidence (loại M)**. Chỉ có cân tiểu ly 0.1g là chưa đủ để cấu thành bằng chứng mật độ; quy trình bắt buộc phải ghi nhận đầy đủ 7 tiêu chí: SKU thương mại chính xác, thìa 5 ml chuẩn, kỹ thuật đong được ghi rõ, tare/calibration, $\ge 3$ lần đo lặp lại, mean + observed range, và người đo cụ thể. Tuy nhiên M chỉ cho biết khối lượng của lượng vật chất đo bằng thìa 5 ml đã định nghĩa; nếu nguồn không có S evidence rằng `tsp` của họ là thìa đong chuẩn 5 ml, kết quả này chỉ hỗ trợ biến thể P của dự án chứ không normalize trực tiếp semantics của nguồn.
      - Lượng dầu ăn ghi "ít" là từ ngữ định tính, theo ADR-009 (§2.4) bị cấm ước lượng thành "10–15 ml". Lượng dầu đo từ cook-test là dữ liệu của biến thể dự án **P (Project Variant Data)**, không chứng minh ý định gốc của tác giả nguồn.
   3. *Hao hụt & Dạng vật lý:*
      - Tỷ lệ hao hụt nhặt rau (trimming/yield) của cải ngọt nếu chưa đo thì Schema v1 vẫn hỗ trợ hoàn toàn hợp lệ qua `edibleYield.kind = "unknown"`. Không bắt buộc ép phải đo yield nếu luồng tính toán chưa cần conversion.
@@ -140,7 +140,8 @@ Mọi hoạt động tháo gỡ trạng thái HOLD cho Batch 1 bắt buộc ph�
      * *Liên kết biến thể duy nhất:* Biên bản chỉ áp dụng cho mẻ luộc trứng gà nguyên vỏ biến thể #01.
    - Thử nghiệm lượng muối và chanh thêm vào nước luộc để ghi nhận định lượng ổn định cho biến thể của dự án (loại P).
 3. **Minh chứng loại M (Measurement Evidence):**
-   - Nếu dự án biểu diễn muối trong nước luộc bằng đơn vị gram, bắt buộc thực hiện đo mật độ muối theo đúng giao thức đo lường M quy định tại Issue #72.
+   - Nếu muốn biểu diễn **lượng thìa của nguồn** bằng gram, ngoài M evidence còn phải có S evidence xác nhận nguồn dùng thìa đong chuẩn tương ứng. Nếu không có S evidence về semantics dụng cụ, phép cân bằng thìa 5 ml chỉ được dùng để định nghĩa **biến thể P của dự án**, không phải để tuyên bố lượng gram tương đương của nguồn.
+   - Mọi phép đo mật độ phải tuân thủ đúng giao thức M quy định tại Issue #72.
 4. **AGY:**
    - Khảo sát và chuẩn bị mã ứng viên dự thảo (*draft candidate*) `egg-chicken-raw-whole` để thẩm định độc lập.
 
@@ -167,9 +168,9 @@ Mọi hoạt động tháo gỡ trạng thái HOLD cho Batch 1 bắt buộc ph�
      3. *Phương pháp đong:* Ghi rõ kỹ thuật gạt phẳng miệng thìa (*level spoon*) hay nén chặt (*packed*).
      4. *Quy trình cân:* Biên bản tare cân về $0.0\text{g}$, kiểm tra hiệu chuẩn (*calibration verification*).
      5. *Dữ liệu thô lặp lại:* Tối thiểu **3 lần đo độc lập** (*raw trials* $m_1, m_2, m_3$).
-     6. *Kết quả thống kê:* Tính giá trị trung bình (*mean*) kèm khoảng dao động (*range* / sai số).
+     6. *Kết quả thống kê:* Tính giá trị trung bình (*mean*) kèm **khoảng dao động quan sát được** (*observed range*). Không gọi đây là “sai số/uncertainty” nếu chưa có phân tích bất định đo lường riêng.
      7. *Biên bản thực hiện:* Danh tính người thao tác đo và ngày thực hiện (`YYYY-MM-DD`).
-   - Biên bản đo lường được lưu trữ tại `docs/research/` hoặc `docs/qa/` làm căn cứ Measurement Evidence M hợp lệ để mở khóa quy đổi Spoon $\rightarrow$ Gram theo ADR-009 (§2.3).
+   - Biên bản đo lường được lưu trữ tại `docs/research/` hoặc `docs/qa/` làm Measurement Evidence M cho đúng SKU/form/kỹ thuật. Để dùng M nhằm normalize **lượng thìa của nguồn**, phải có thêm S evidence xác nhận nguồn dùng thìa đong chuẩn tương ứng; nếu không, kết quả chỉ được dùng trong biến thể P do dự án định nghĩa.
 2. **Minh chứng loại P (Project Cook-Test Data):**
    - Đo thể tích dầu ăn thực tế (bằng ml) cần thiết để phi tỏi và xào chín 500 g cải ngọt trong buổi cook-test của dự án. Ghi nhận đây là dữ liệu biến thể dự án (P), không chứng minh ý định của tác giả nguồn.
    - Về tỷ lệ hao hụt nhặt rau (trimming): Schema v1 cho phép khai báo `edibleYield.kind = "unknown"` một cách hoàn toàn hợp lệ. Không bắt buộc phải đo yield nếu luồng tính toán chưa đòi hỏi quy đổi khối lượng ăn được.
