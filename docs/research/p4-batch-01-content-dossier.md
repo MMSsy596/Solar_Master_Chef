@@ -94,7 +94,8 @@
 - **Dữ kiện nguyên bản:**
   - Khẩu phần: 2 người ăn (Cách 2; loại trừ Cách 1 dùng 1 kg cải).
   - Nguyên liệu: 500 g cải ngọt, 5 tép tỏi, 1 tsp dầu hào, 1/2 tsp muối, 1/4 tsp MSG (bột ngọt), 1 tsp hạt nêm, dầu ăn ghi "ít".
-  - Bước thực hiện: Phi tỏi với dầu, xào cải trên lửa lớn 2–3 phút, nêm gia vị, đảo đều 1 phút rồi tắt bếp.
+  - Bước thực hiện (**source re-check 2026-09-26**): bản primary hiện truy cập mô tả phi thơm tỏi với một ít dầu, sau đó cho cải cùng 1/2 tsp muối, 1/4 tsp bột ngọt, 1 tsp hạt nêm và 1 tsp dầu hào; xào **lửa vừa đến khi rau chín hoàn toàn**, rồi rắc ít tiêu. Bản hiện tại **không có** chuỗi thời gian “2–3 phút + 1 phút”.
+  - **Source-drift note:** `docs/research/batch-B.md` trên `main` chỉ lưu các dữ kiện ổn định của cách 2 (2 người, 500 g cải, 5 tép tỏi, dầu ăn “ít”) và không lưu chuỗi nhiệt/thời gian nêu trên. Chưa có snapshot/archived S evidence chứng minh một phiên bản lịch sử khác, vì vậy dossier không coi “lửa lớn 2–3 phút + 1 phút” là dữ kiện nguồn.
 - **Các điểm bất định & Blocker dữ liệu qua ADR-009, ADR-010 & Issue #72:**
   1. *Khẩu phần (`baseServings`):* ĐẠT tiêu chí ADR-010 vì nguồn có số suất xác định (2 người ăn).
   2. *Quy đổi mật độ gia vị khô — Bị chặn trực tiếp bởi ADR-009 & Giao thức M của Issue #72:*
