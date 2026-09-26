@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput, type StepSidecarAnnotation } from '../../domain/schedule';
-import { RatingComponent } from '../ratings/RatingComponent';
+import { RatingComponent, RatingBackupControls, getRecipeContentRevision } from '../ratings';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
 import { localDateTimeToUtc } from '../../lib/dateUtils';
 import {
@@ -41,6 +41,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   const [activeTab, setActiveTab] = useState<'shopping' | 'cooking' | 'rating'>('shopping');
   const [expandedTipIds, setExpandedTipIds] = useState<Set<string>>(new Set());
   const [importedSharedItems, setImportedSharedItems] = useState<SharedShoppingItem[]>([]);
+  const [ratingsRefreshKey, setRatingsRefreshKey] = useState<number>(0);
 
   // Nhóm phân công mua sắm (Group Shopping)
   const [members, setMembers] = useState<string[]>(['Bản thân']);
@@ -556,13 +557,16 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
           >
-            <div className="mb-6">
-              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Star size={20} className="text-amber-500 fill-amber-500"/> Đánh giá món ăn
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Lưu lại cảm nhận và kinh nghiệm nấu cho từng món trong thực đơn.
-              </p>
+            <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <Star size={20} className="text-amber-500 fill-amber-500"/> Đánh giá món ăn
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Lưu lại cảm nhận và kinh nghiệm nấu cho từng món trong thực đơn.
+                </p>
+              </div>
+              <RatingBackupControls onImportSuccess={() => setRatingsRefreshKey((k) => k + 1)} />
             </div>
 
             {selections.length === 0 ? (
@@ -578,10 +582,10 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                   const title = r?.titleVi ?? sel.recipeId;
                   return (
                     <RatingComponent
-                      key={sel.selectionId}
+                      key={`${sel.selectionId}-${ratingsRefreshKey}`}
                       recipeId={sel.recipeId}
                       recipeTitle={title}
-                      recipeRevision={r ? `v${r.schemaVersion}` : 'v1'}
+                      recipeRevision={r ? getRecipeContentRevision(r) : 'v1'}
                     />
                   );
                 })}

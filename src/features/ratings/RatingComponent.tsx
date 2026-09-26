@@ -9,12 +9,14 @@ import {
   type ValidRatingValue,
 } from './types';
 import { createRatingRepository } from './ratingRepository';
+import { RatingBackupControls } from './RatingBackupControls';
 
 export interface RatingComponentProps {
   recipeId: string;
   recipeTitle: string;
   recipeRevision?: string;
   repository?: RatingRepository;
+  showBackupControls?: boolean;
 }
 
 const defaultRepository = createRatingRepository();
@@ -24,6 +26,7 @@ export const RatingComponent: React.FC<RatingComponentProps> = ({
   recipeTitle,
   recipeRevision = 'v1',
   repository = defaultRepository,
+  showBackupControls = false,
 }) => {
   const [currentRating, setCurrentRating] = useState<number>(0);
   const [notes, setNotes] = useState<string>('');
@@ -135,15 +138,23 @@ export const RatingComponent: React.FC<RatingComponentProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => loadRating(true)}
-          disabled={isLoading}
-          aria-label="Tải lại đánh giá"
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 p-1.5 rounded-lg border border-border/40 hover:bg-muted/50 transition-colors"
-        >
-          <RefreshCw size={12} className={cn(isLoading && "animate-spin")} /> Tải lại
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {showBackupControls && (
+            <RatingBackupControls
+              repository={repository}
+              onImportSuccess={() => loadRating(true)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => loadRating(true)}
+            disabled={isLoading}
+            aria-label="Tải lại đánh giá"
+            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 p-1.5 rounded-lg border border-border/40 hover:bg-muted/50 transition-colors"
+          >
+            <RefreshCw size={12} className={cn(isLoading && "animate-spin")} /> Tải lại
+          </button>
+        </div>
       </div>
 
       <p className="text-sm text-muted-foreground/80 mb-4 italic border-b border-border/50 pb-3">

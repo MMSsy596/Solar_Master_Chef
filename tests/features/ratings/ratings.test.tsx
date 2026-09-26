@@ -309,3 +309,34 @@ describe('Catalog & JSON-LD Zero Leakage Invariants', () => {
     expect((window as unknown as Record<string, unknown>).personalRatings).toBeUndefined();
   });
 });
+
+describe('Legacy Module Removal & Single Canonical Implementation (BLOCKER P0)', () => {
+  it('không còn tồn tại thư mục legacy src/features/rating trong codebase', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const legacyDir = path.resolve(__dirname, '../../../src/features/rating');
+    const legacyComp = path.resolve(legacyDir, 'RatingComponent.tsx');
+    const legacyStorage = path.resolve(legacyDir, 'ratingStorage.ts');
+
+    expect(fs.existsSync(legacyDir)).toBe(false);
+    expect(fs.existsSync(legacyComp)).toBe(false);
+    expect(fs.existsSync(legacyStorage)).toBe(false);
+  });
+
+  it('RatingComponent hỗ trợ hiển thị RatingBackupControls khi showBackupControls=true', () => {
+    const { repo } = createMockRepository();
+    render(
+      <RatingComponent
+        recipeId="recipe-pho-bo"
+        recipeTitle="Phở Bò Nam Định"
+        recipeRevision="v1"
+        repository={repo}
+        showBackupControls={true}
+      />
+    );
+
+    expect(screen.getByTestId('rating-backup-controls')).toBeInTheDocument();
+    expect(screen.getByTestId('export-ratings-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('import-ratings-btn')).toBeInTheDocument();
+  });
+});
