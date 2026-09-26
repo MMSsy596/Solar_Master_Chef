@@ -207,6 +207,86 @@ describe('T13 - ChecklistPage component', () => {
     fireEvent.click(closeBtn);
     expect(screen.queryByText(/Liên kết chia sẻ danh sách/i)).not.toBeInTheDocument();
   });
+
+  it('không cho phép đánh giá hoặc lưu rating khi công thức bị thiếu khỏi danh mục hiện tại (fail-closed missing-recipe)', () => {
+    const onNavigateToMenu = vi.fn();
+    const staleSelections: MenuSelection[] = [
+      {
+        schemaVersion: 1,
+        selectionId: 'sel-removed-1',
+        recipeId: 'removed-recipe',
+        servings: 2,
+      },
+    ];
+
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={staleSelections}
+        recipes={[fixtureRecipe]} // recipes does not contain 'removed-recipe'
+        ingredients={[fixtureIng]}
+        onNavigateToMenu={onNavigateToMenu}
+      />
+    );
+
+    // Chuyển sang tab Đánh giá
+    const ratingTabBtn = screen.getByRole('button', { name: /Đánh Giá/i });
+    fireEvent.click(ratingTabBtn);
+
+    // 1 & 2 & 3: Hiển thị cảnh báo món ăn không khả dụng và cần được đánh giá lại
+    const warning = screen.getByTestId('rating-unavailable-removed-recipe');
+    expect(warning).toBeInTheDocument();
+    expect(warning).toHaveTextContent(/Món ăn không khả dụng trong danh mục hiện tại/i);
+    expect(warning).toHaveTextContent(/removed-recipe/);
+    expect(warning).toHaveTextContent(/cần được đánh giá lại \(re-evaluate\) tại trang Thực đơn/i);
+
+    // 4: Không hiển thị form đánh giá / RatingComponent / nút lưu cho công thức bị thiếu
+    expect(screen.queryByRole('button', { name: /Lưu đánh giá/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tải lại/i })).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Ghi chú cá nhân/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/1 sao|2 sao|3 sao|4 sao|5 sao/i)).not.toBeInTheDocument();
+
+    // 5: Nút chuyển về Thực đơn hoạt động
+    const reevaluateBtn = screen.getByRole('button', { name: /Đến trang Thực đơn để đánh giá lại/i });
+    fireEvent.click(reevaluateBtn);
+    expect(onNavigateToMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it('giữ nguyên form đánh giá bình thường cho món có trong danh mục trong thực đơn hỗn hợp', () => {
+    const mixedSelections: MenuSelection[] = [
+      {
+        schemaVersion: 1,
+        selectionId: 'sel-valid',
+        recipeId: fixtureRecipe.id,
+        servings: 4,
+      },
+      {
+        schemaVersion: 1,
+        selectionId: 'sel-removed',
+        recipeId: 'removed-recipe',
+        servings: 2,
+      },
+    ];
+
+    render(
+      <ChecklistPage
+        allocation={fixtureAlloc}
+        selections={mixedSelections}
+        recipes={[fixtureRecipe]}
+        ingredients={[fixtureIng]}
+      />
+    );
+
+    const ratingTabBtn = screen.getByRole('button', { name: /Đánh Giá/i });
+    fireEvent.click(ratingTabBtn);
+
+    // Món hợp lệ hiển thị bình thường với tiêu đề và nút lưu
+    expect(screen.getByText(fixtureRecipe.titleVi)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Lưu đánh giá/i })).toBeInTheDocument();
+
+    // Món bị thiếu hiển thị cảnh báo, không có form đánh giá riêng
+    expect(screen.getByTestId('rating-unavailable-removed-recipe')).toBeInTheDocument();
+  });
 });
 
 

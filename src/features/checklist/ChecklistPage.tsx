@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput, type StepSidecarAnnotation } from '../../domain/schedule';
-import { RatingComponent } from '../rating/RatingComponent';
+import { RatingComponent, RatingBackupControls, getRecipeContentRevision } from '../ratings';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
 import { localDateTimeToUtc } from '../../lib/dateUtils';
 import {
@@ -41,6 +41,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
   const [activeTab, setActiveTab] = useState<'shopping' | 'cooking' | 'rating'>('shopping');
   const [expandedTipIds, setExpandedTipIds] = useState<Set<string>>(new Set());
   const [importedSharedItems, setImportedSharedItems] = useState<SharedShoppingItem[]>([]);
+  const [ratingsRefreshKey, setRatingsRefreshKey] = useState<number>(0);
 
   // Nhóm phân công mua sắm (Group Shopping)
   const [members, setMembers] = useState<string[]>(['Bản thân']);
@@ -556,13 +557,16 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
           >
-            <div className="mb-6">
-              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Star size={20} className="text-amber-500 fill-amber-500"/> Đánh giá món ăn
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Lưu lại cảm nhận và kinh nghiệm nấu cho từng món trong thực đơn.
-              </p>
+            <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <Star size={20} className="text-amber-500 fill-amber-500"/> Đánh giá món ăn
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Lưu lại cảm nhận và kinh nghiệm nấu cho từng món trong thực đơn.
+                </p>
+              </div>
+              <RatingBackupControls onImportSuccess={() => setRatingsRefreshKey((k) => k + 1)} />
             </div>
 
             {selections.length === 0 ? (
@@ -575,12 +579,41 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
               <div className="flex flex-col gap-5">
                 {selections.map((sel) => {
                   const r = recipeMap.get(sel.recipeId);
-                  const title = r?.titleVi ?? sel.recipeId;
+                  if (!r) {
+                    return (
+                      <div
+                        key={sel.selectionId}
+                        data-testid={`rating-unavailable-${sel.recipeId}`}
+                        className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 flex flex-col gap-2"
+                      >
+                        <div className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-300">
+                          <AlertTriangle size={18} className="text-amber-600 shrink-0" />
+                          <span>Món ăn không khả dụng trong danh mục hiện tại</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Công thức <strong className="font-mono text-foreground">{sel.recipeId}</strong> không còn tồn tại trong danh mục công thức hiện tại. Phiên đã lưu cần được đánh giá lại (re-evaluate) tại trang Thực đơn trước khi có thể đánh giá món ăn.
+                        </p>
+                        {onNavigateToMenu && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={onNavigateToMenu}
+                              className="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
+                            >
+                              Đến trang Thực đơn để đánh giá lại
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
                   return (
                     <RatingComponent
-                      key={sel.selectionId}
+                      key={`${sel.selectionId}-${ratingsRefreshKey}`}
                       recipeId={sel.recipeId}
-                      recipeTitle={title}
+                      recipeTitle={r.titleVi}
+                      recipeRevision={getRecipeContentRevision(r)}
                     />
                   );
                 })}
