@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import type { AllocationResult, MenuSelection, Recipe, Ingredient } from '../../domain/types';
 import type { PurchasePlan } from '../../domain/shopping';
 import { scheduleCooking, type ScheduleOutput, type StepSidecarAnnotation } from '../../domain/schedule';
-import { RatingComponent } from '../rating/RatingComponent';
+import { RatingComponent } from '../ratings/RatingComponent';
 import { getIngredientSelectionTip } from '../../data/defaultCatalog';
 import { localDateTimeToUtc } from '../../lib/dateUtils';
 import {
@@ -581,6 +581,7 @@ export const ChecklistPage: React.FC<ChecklistPageProps> = ({
                       key={sel.selectionId}
                       recipeId={sel.recipeId}
                       recipeTitle={title}
+                      recipeRevision={r ? `v${r.schemaVersion}` : 'v1'}
                     />
                   );
                 })}
