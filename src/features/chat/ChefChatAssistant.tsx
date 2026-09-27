@@ -145,13 +145,17 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
                       <div key={recipe.id} className="chef-recipe-card">
                         <div className="card-top">
                           <h4 className="recipe-card-name">{recipe.titleVi}</h4>
-                          <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+                          <span className="recipe-card-time">
+                            {(recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) > 0
+                              ? `⏱️ ${(recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)}p`
+                              : '⏱️ Chưa xác định'}
+                          </span>
                         </div>
                         <p className="recipe-card-desc">
-                          {recipe.steps?.[0]?.instructionVi || 'Món ăn gia đình chuẩn vị truyền thống.'}
+                          {recipe.steps?.[0]?.instructionVi || 'Xem chi tiết hướng dẫn nấu trong công thức.'}
                         </p>
                         <div className="card-bottom">
-                          <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 4} nguyên liệu</span>
+                          <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 0} nguyên liệu</span>
                           <button
                             type="button"
                             className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
@@ -179,13 +183,17 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
                       <div key={recipe.id} className="chef-recipe-card">
                         <div className="card-top">
                           <h4 className="recipe-card-name">{recipe.titleVi}</h4>
-                          <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+                          <span className="recipe-card-time">
+                            {(recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) > 0
+                              ? `⏱️ ${(recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)}p`
+                              : '⏱️ Chưa xác định'}
+                          </span>
                         </div>
                         <p className="recipe-card-desc">
-                          {recipe.steps?.[0]?.instructionVi || 'Món ăn gia đình chuẩn vị thanh nhẹ.'}
+                          {recipe.steps?.[0]?.instructionVi || 'Xem chi tiết hướng dẫn nấu trong công thức.'}
                         </p>
                         <div className="card-bottom">
-                          <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 3} nguyên liệu</span>
+                          <span className="recipe-card-meta">🥘 {recipe.ingredients?.length ?? 0} nguyên liệu</span>
                           <button
                             type="button"
                             className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
@@ -213,13 +221,17 @@ export const ChefChatAssistant: React.FC<ChefChatAssistantProps> = ({
                       <div key={recipe.id} className="chef-recipe-card">
                         <div className="card-top">
                           <h4 className="recipe-card-name">{recipe.titleVi}</h4>
-                          <span className="recipe-card-time">⏱️ {(recipe.prepMinutes ?? 10) + (recipe.cookMinutes ?? 15)}p</span>
+                          <span className="recipe-card-time">
+                            {(recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) > 0
+                              ? `⏱️ ${(recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)}p`
+                              : '⏱️ Chưa xác định'}
+                          </span>
                         </div>
                         <p className="recipe-card-desc">
-                          {recipe.steps?.[0]?.instructionVi || 'Thức uống thanh mát tự nhiên.'}
+                          {recipe.steps?.[0]?.instructionVi || 'Xem chi tiết hướng dẫn pha chế trong công thức.'}
                         </p>
                         <div className="card-bottom">
-                          <span className="recipe-card-meta">🥤 Đồ uống kèm</span>
+                          <span className="recipe-card-meta">🥤 {recipe.ingredients?.length ?? 0} nguyên liệu</span>
                           <button
                             type="button"
                             className={`btn btn-secondary btn-sm ${addedIds.has(recipe.id) ? 'btn-action-added' : ''}`}
