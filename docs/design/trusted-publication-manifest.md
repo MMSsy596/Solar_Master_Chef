@@ -34,7 +34,7 @@ Thiết kế khẳng định một nguyên tắc bất biến: **Không có bấ
 3. **CI xanh (`green CI`)**: CI xanh chứng minh code vượt qua unit tests và linter; CI không thể thay thế quyết định pháp lý và kiểm định nghiệp vụ.
 4. **Sự hiện diện của URL nguồn (`source URLs`)**: Có đường dẫn nguồn không đồng nghĩa với việc đã đối chiếu sai lệch, thẩm định an toàn nhiệt độ/thời gian, hay được phép sao chép/tái sử dụng nội dung.
 5. **Allowlist ID do phía gọi (caller) tự cung cấp**: Một danh sách `['dish-01', 'dish-02']` do UI hay client query string truyền vào không có giá trị cấp phép nếu không có hồ sơ chứng thực.
-6. **Trạng thái nghiên cứu trong hồ sơ (`dossier status: researched/reviewed`)**: Các tài liệu `docs/research/batch-*.md` hay `p4-batch-01-content-dossier.md` chỉ là nhật ký nghiên cứu và đối soát kỹ thuật, không phải quyết định phát hành.
+6. **Trạng thái nghiên cứu trong hồ sơ và tài liệu thô (`raw docs/research / docs/qa`)**: Các tài liệu `docs/research/batch-*.md`, `docs/qa/`, hay `p4-batch-01-content-dossier.md` chỉ là nhật ký nghiên cứu, đối soát kỹ thuật và ngữ cảnh kiểm định của con người, tuyệt đối **không phải thẩm quyền phát hành của máy móc (not machine publication authority)**. Thẩm quyền máy móc duy nhất là Publication Manifest đã được kiểm thực.
 7. **Sự chuẩn hóa của AGY (`AGY normalization`)**: Việc AGY chuẩn hóa đơn vị gram/ml, làm sạch tên nguyên liệu, hay lập bảng đối soát là điều kiện cần, nhưng không phải điều kiện đủ.
 
 ### 2.2. Chín điều kiện ràng buộc bắt buộc (Authoritative Binding)
@@ -43,11 +43,11 @@ Một công thức nấu ăn **chỉ và chỉ khi** đủ điều kiện chiế
 1. **Exact `recipeId`**: Định danh công thức duy nhất, bất biến trong toàn bộ hệ thống.
 2. **Exact content identity / digest / revision**: Mã băm nội dung xác định của công thức tại thời điểm được duyệt (`sha256-canonical-json-v1:<64hex>`).
 3. **Exact source variant(s)**: Danh sách định danh biến thể nguồn cụ thể đã được kiểm chứng đối soát, không chấp nhận nguồn chung chung.
-4. **Independent QA reviewer identity + decision + date/evidence**: Danh tính kiểm định viên độc lập (không phải tác giả biên tập), ngày kiểm định, tham chiếu bằng chứng kiểm tra, và quyết định rõ ràng là `approved`.
+4. **Independent QA reviewer identity + decision + date/evidence**: Danh tính kiểm định viên độc lập (không phải tác giả biên tập), ngày kiểm định, tham chiếu bằng chứng kiểm tra, và quyết định rõ ràng là `approved`. Bằng chứng thẩm định bắt buộc phải liên kết (`bind`) chính xác bộ ba: `recipeId`, `recipeContentDigest`, cùng quyết định biến thể nguồn (`sourceVariantIds`) và bản quyền liên quan. Một phê duyệt QA chung chung không chỉ rõ mã băm và ID bị coi là vô hiệu.
 5. **Rights status for recipe text / editorial material**: Trạng thái bản quyền của phần văn bản hướng dẫn/biên tập (xác nhận diễn đạt độc lập, không sao chép nguyên văn vi phạm bản quyền).
 6. **Separate image/media rights status**: Trạng thái bản quyền hình ảnh riêng biệt (được cấp phép rõ ràng hoặc xác nhận không dùng ảnh).
 7. **Safety & quantity review evidence**: Bằng chứng thẩm định an toàn thực phẩm (nhiệt độ tâm, sơ chế sống/chín, nguy cơ dị ứng) và định lượng thực tế theo đúng chính sách ADR-009 và ADR-010.
-8. **Project Owner publication sign-off**: Phê duyệt xuất bản rõ ràng của Chủ dự án (định danh người duyệt, ngày duyệt, tham chiếu quyết định).
+8. **Project Owner publication sign-off**: Phê duyệt xuất bản rõ ràng của Chủ dự án (định danh người duyệt, ngày duyệt, tham chiếu quyết định). Tương tự QA, phê duyệt của Owner bắt buộc phải liên kết (`bind`) chính xác `recipeId` và `recipeContentDigest` cụ thể cùng quyết định bản quyền được duyệt.
 9. **Non-revoked status**: Bản ghi không ở trạng thái bị thu hồi (`revoked: false`).
 
 ### 2.3. Tách bạch Hai Cổng Thẩm Quyền: Máy kiểm tra (CI) và Con người kiểm chứng (Governance)
@@ -165,6 +165,21 @@ export interface TrustedPublicationManifest {
    - **Bước 5 — Tính SHA-256**: Tính toán mã băm SHA-256 trên chuỗi byte UTF-8 và định dạng chuỗi kết quả: `sha256-canonical-json-v1:<64hex>`.
    - Lưu ý: `sourceIds` đã được ràng buộc trực tiếp vì nằm trong Recipe object. `sourceVariantIds` trong `PublicationEntry` ràng buộc riêng rẽ các biến thể nguồn bên ngoài đã qua QA thẩm định.
    - Phiên bản chuẩn hóa được cố định là `canonical-json-v1`. Mọi thay đổi về thuật toán hoặc cách chuẩn hóa trong tương lai đều đòi hỏi migration manifest và phê duyệt lại.
+
+3. **Ma trận Phân biệt Biến đổi Ngữ nghĩa và Biến đổi Định dạng/Trật tự Tập hợp**:
+   Quy trình tính digest cần phân định rõ ràng giữa các biến đổi vô hại về định dạng và các biến đổi ngữ nghĩa cốt lõi:
+   - **Trường hợp giữ nguyên mã băm (`same digest`)**:
+     - Hoán đổi thứ tự các khóa object ở bất kỳ cấp lồng nhau nào (`key ordering`).
+     - Thay đổi khoảng trắng, thụt đầu dòng, ký tự xuống dòng (`whitespace / formatting-only`).
+     - Hoán đổi thứ tự phần tử trong các mảng tập hợp (`set-like arrays`): `mealTypes`, `requiredEquipment`, `sourceIds`, và trong từng step: `step.dependsOn`, `step.equipment`, `step.foodSafetyNotes`, `step.ingredientsUsed`.
+   - **Trường hợp bắt buộc thay đổi mã băm (`changed digest`)**:
+     - Hoán đổi thứ tự các nguyên liệu trong mảng `ingredients` (mảng tuần tự mang ngữ nghĩa công thức).
+     - Hoán đổi thứ tự các bước trong mảng `steps` (mảng tuần tự quy trình chế biến).
+     - Thay đổi bất kỳ trường định lượng nào: `quantity.value`, `quantity.unit`.
+     - Thay đổi thuộc tính nguyên liệu: `role`, `required`, `scaling`.
+     - Thay đổi văn bản hướng dẫn hay tiêu đề: `titleVi`, `step.titleVi`, `step.instructionVi`.
+     - Thay đổi thời gian hoặc khẩu phần: `baseServings`, `minServings`, `maxServings`, `prepMinutes`, `cookMinutes`, `activeMinutes`, `passiveMinutes`.
+     - Thêm hoặc bớt định danh nguồn trong `sourceIds`.
 
 ### 3.3. Hợp Đồng Định Danh Tham Chiếu Bằng Chứng (Evidence-Ref Contract)
 Mọi trường `evidenceRefs` và `evidenceRef` trong manifest phải tuân thủ cú pháp định danh GitHub ổn định, cụ thể:
@@ -344,7 +359,10 @@ Các bài test này chạy tự động trong luồng CI để bảo đảm tín
 | Mã Test | Mô tả kịch bản kiểm thử | Kết quả kỳ vọng |
 |---|---|---|
 | `TEST-CI-01` | Manifest chứa `recipeId` không tồn tại trong `content/recipes/` | Build fail / Lỗi xác thực manifest |
-| `TEST-CI-02` | Nội dung file recipe bị thay đổi (SHA-256 digest không khớp tuyệt đối với `recipeContentDigest`) | Loại khỏi catalog / Build fail |
+| `TEST-CI-02A` | Hoán đổi thứ tự key object hoặc thay đổi khoảng trắng vô hại trong file recipe | Cùng SHA-256 digest (`same digest`) |
+| `TEST-CI-02B` | Hoán đổi thứ tự trong mảng tập hợp (`mealTypes`, `sourceIds`, `equipment`, `dependsOn`) | Cùng SHA-256 digest (`same digest`) |
+| `TEST-CI-02C` | Hoán đổi thứ tự `ingredients` hoặc `steps` (mảng tuần tự có ngữ nghĩa) | Khác SHA-256 digest (`changed digest`) |
+| `TEST-CI-02D` | Sửa đổi nội dung định lượng, hướng dẫn, thời gian (`quantity`, `instructionVi`, v.v.) | Khác SHA-256 digest, build fail nếu digest không khớp |
 | `TEST-CI-03` | Manifest chứa 2 bản ghi có cùng `recipeId` | Lập tức báo lỗi duplicate entry |
 | `TEST-CI-04` | Cú pháp `evidenceRefs` sai định dạng chuẩn (không đúng định dạng `github:...`) | Báo lỗi schema validation |
 | `TEST-CI-05` | Mảng `evidenceRefs` bị để trống | Báo lỗi schema validation |
