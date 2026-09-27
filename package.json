@@ -8,13 +8,14 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run validate:content && tsc -b && vite build && node scripts/assert-public-dist.mjs",
+    "build": "npm run validate:content && npm run validate:publication-manifest && npm run build:public-catalog && tsc -b && vite build && node scripts/assert-public-dist.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint .",
     "test": "vitest",
     "validate:content": "node --experimental-strip-types scripts/validate-content.ts",
     "validate:publication-manifest": "node --experimental-strip-types scripts/validate-publication-manifest.ts",
+    "build:public-catalog": "node --experimental-strip-types scripts/build-public-catalog.ts",
     "research:dish": "node --experimental-strip-types scripts/research-dish.ts"
   },
   "dependencies": {

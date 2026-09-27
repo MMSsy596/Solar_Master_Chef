@@ -10,6 +10,7 @@ import mustardGreens from '../../content/ingredients/mustard-greens-fresh.json' 
 import riceGlutinous from '../../content/ingredients/rice-glutinous-dry.json' with { type: 'json' };
 import riceRegular from '../../content/ingredients/rice-regular-dry.json' with { type: 'json' };
 import tomato from '../../content/ingredients/tomato-fresh-raw.json' with { type: 'json' };
+import { publicRecipes, publicSources } from './generated/publicCatalog.generated.ts';
 
 /**
  * Production/public catalog.
@@ -31,13 +32,13 @@ export const defaultIngredients: Ingredient[] = [
   tomato as Ingredient,
 ];
 
-export const defaultSources: Source[] = [];
+export const defaultSources: Source[] = publicSources;
 
 /** Kept as an empty compatibility export; fixtures live outside production data. */
 export const fixtureRecipes: Recipe[] = [];
 
 export const allIngredients: Ingredient[] = defaultIngredients;
-export const allRecipes: Recipe[] = [];
+export const allRecipes: Recipe[] = publicRecipes;
 
 export const defaultCatalogBundle: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'> = {
   ingredients: allIngredients,
