@@ -13,7 +13,8 @@
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint .",
     "test": "vitest",
-    "validate:content": "node --experimental-strip-types scripts/validate-content.ts"
+    "validate:content": "node --experimental-strip-types scripts/validate-content.ts",
+    "research:dish": "node --experimental-strip-types scripts/research-dish.ts"
   },
   "dependencies": {
     "ajv": "^8.17.1",

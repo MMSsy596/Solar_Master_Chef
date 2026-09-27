@@ -1,0 +1,44 @@
+[
+  {
+    "sourceId": "src-4135f923",
+    "canonicalUrl": "https://bepgiadinh.vn/mon-an/trung-chien-hanh",
+    "originalUrl": "https://bepgiadinh.vn/mon-an/trung-chien-hanh",
+    "title": "Bí quyết làm trứng chiên hành xốp mềm",
+    "publisher": "bepgiadinh.vn",
+    "author": null,
+    "sourceKind": "recipe",
+    "language": "vi",
+    "accessedAt": "2026-09-27T00:00:00Z",
+    "rights": {
+      "status": "unknown",
+      "license": null,
+      "evidence": null
+    },
+    "extraction": {
+      "textAvailable": true,
+      "excerptCount": 1,
+      "truncated": false
+    }
+  },
+  {
+    "sourceId": "src-18aadbd4",
+    "canonicalUrl": "https://monngonmoingay.com/trung-ran-thom-ngon",
+    "originalUrl": "https://monngonmoingay.com/trung-ran-thom-ngon",
+    "title": "Cách rán trứng ngon không bị khô",
+    "publisher": "monngonmoingay.com",
+    "author": null,
+    "sourceKind": "recipe",
+    "language": "vi",
+    "accessedAt": "2026-09-27T00:00:00Z",
+    "rights": {
+      "status": "unknown",
+      "license": null,
+      "evidence": null
+    },
+    "extraction": {
+      "textAvailable": true,
+      "excerptCount": 1,
+      "truncated": false
+    }
+  }
+]

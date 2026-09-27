@@ -11,9 +11,13 @@ export class ManualProvider implements SearchProvider, SourceFetchProvider {
   }
 
   async search(input: SearchRequest): Promise<SearchResult[]> {
-    const q = input.query.toLowerCase().trim();
+    const qTokens = input.query.toLowerCase().trim().split(/\s+/).filter((t) => t.length > 1);
     return this.pack.sources
-      .filter((src) => !q || (src.title?.toLowerCase().includes(q) ?? true) || src.excerpt.toLowerCase().includes(q))
+      .filter((src) => {
+        if (!qTokens.length) return true;
+        const text = `${src.title ?? ''} ${src.excerpt}`.toLowerCase();
+        return qTokens.some((token) => text.includes(token));
+      })
       .map((src) => {
         const canonical = canonicalizeUrl(src.url);
         return {
