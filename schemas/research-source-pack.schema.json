@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://solar-master-chef.invalid/schemas/research-source-pack.schema.json",
+  "title": "ResearchSourcePack v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "query",
+    "generatedAt",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PackSource"
+      }
+    }
+  },
+  "$defs": {
+    "PackSource": {
+      "type": "object",
+      "required": ["url", "excerpt"],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "title": { "type": "string" },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceKind": {
+          "type": "string",
+          "enum": [
+            "recipe",
+            "official-safety",
+            "nutrition",
+            "manufacturer",
+            "editorial",
+            "unknown"
+          ]
+        },
+        "publisher": { "type": "string" },
+        "author": { "type": "string" },
+        "rightsStatus": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "link-only",
+            "permission-granted",
+            "open-license",
+            "public-domain"
+          ]
+        },
+        "license": { "type": "string" }
+      }
+    }
+  }
+}
