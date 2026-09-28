@@ -108,28 +108,34 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
       const canonical = canonicalizeUrl(item.url);
       const sourceId = generateDeterministicSourceId(canonical);
 
-      // Check maxSourceBytes budget (BUDGET-R03, BUDGET-R04, BUDGET-R05)
+      // Check maxSourceBytes budget as one shared UTF-8 extraction-payload budget (BUDGET-R03..R06)
       const maxSourceBytes = params.budget?.maxSourceBytes;
       if (maxSourceBytes !== undefined && maxSourceBytes >= 0) {
         const encoder = new TextEncoder();
         let isTruncated = false;
 
+        // 1. textContent consumes first
         const textRes = truncateUtf8(doc.textContent, maxSourceBytes);
         if (textRes.truncated) {
           doc.textContent = textRes.text;
           isTruncated = true;
         }
 
+        const textBytesUsed = encoder.encode(doc.textContent).length;
+        const remainingBytesForExcerpts = Math.max(0, maxSourceBytes - textBytesUsed);
+
+        // 2. excerpts consume only remaining bytes cumulatively
+        const originalExcerptCount = doc.excerpts.length;
         const cappedExcerpts: string[] = [];
         let excerptBytesUsed = 0;
         for (const ex of doc.excerpts) {
           const exByteLen = encoder.encode(ex).length;
-          if (excerptBytesUsed + exByteLen <= maxSourceBytes) {
+          if (excerptBytesUsed + exByteLen <= remainingBytesForExcerpts) {
             cappedExcerpts.push(ex);
             excerptBytesUsed += exByteLen;
           } else {
             isTruncated = true;
-            const available = maxSourceBytes - excerptBytesUsed;
+            const available = remainingBytesForExcerpts - excerptBytesUsed;
             if (available > 0) {
               const exRes = truncateUtf8(ex, available);
               if (exRes.text.length > 0) {
@@ -141,7 +147,7 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
           }
         }
 
-        if (doc.excerpts.length !== cappedExcerpts.length || isTruncated) {
+        if (originalExcerptCount !== cappedExcerpts.length || isTruncated || doc.truncated) {
           doc.excerpts = cappedExcerpts;
           doc.truncated = true;
         }

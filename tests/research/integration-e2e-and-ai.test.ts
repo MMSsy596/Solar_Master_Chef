@@ -7,6 +7,7 @@ import {
   DeterministicClaimExtractor,
   StructuredAiClaimExtractor,
   StructuredManualClaimExtractor,
+  type ClaimExtractionProvider,
 } from '../../src/research/claimExtractor.ts';
 import { handleResearchApiRequest } from '../../src/research/apiHandler.ts';
 import { ClaimGraph } from '../../src/research/claimGraph.ts';
@@ -22,7 +23,7 @@ import type {
   ResearchSource,
   SourceDocument,
 } from '../../src/research/types.ts';
-import type { StructuredAiProvider } from '../../src/research/providers/types.ts';
+import type { SourceFetchProvider, StructuredAiProvider } from '../../src/research/providers/types.ts';
 import { ResearchError } from '../../src/research/errors.ts';
 
 describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
@@ -956,8 +957,8 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
     });
   });
 
-  // BUDGET-R01 .. BUDGET-R05
-  describe('Budget Control Invariants (BUDGET-R01..R05)', () => {
+  // BUDGET-R01 .. BUDGET-R06
+  describe('Budget Control Invariants (BUDGET-R01..R06)', () => {
     it('BUDGET-R01 & BUDGET-R02: maxAiCalls exhausts AI budget and marks dossier partial with warning', async () => {
       let aiCalls = 0;
       const countingAi: StructuredAiProvider = {
@@ -1012,40 +1013,165 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
       expect(truncated.truncated).toBe(true);
     });
 
-    it('BUDGET-R05: excerpts cannot bypass maxSourceBytes and are cumulatively capped', async () => {
-      const packWithLongExcerpts: ManualSourcePack = {
+    it('BUDGET-R05: combined textContent + excerpts <= maxSourceBytes', async () => {
+      let capturedDoc: SourceDocument | null = null;
+      const spyExtractor: ClaimExtractionProvider = {
+        name: 'spy-extractor',
+        extract: async ({ source, document }) => {
+          capturedDoc = document;
+          return {
+            sourceId: source.sourceId,
+            claims: [],
+            variantHints: [],
+            warnings: [],
+          };
+        },
+      };
+
+      const manualSearch = new ManualProvider({
         schemaVersion: 1,
         query: 'trứng chiên',
         generatedAt: '2026-09-28T00:00:00Z',
         sources: [
           {
-            url: 'https://example.com/long-excerpt',
-            title: 'Món trứng chiên rất dài',
-            excerpt: 'Một đoạn trích rất dài có nhiều ký tự tiếng Việt nhằm kiểm tra rằng trích đoạn không thể vượt qua giới hạn byte tối đa của nguồn tài liệu trong nghiên cứu.',
+            url: 'https://example.com/shared-budget-test',
+            title: 'Món trứng chiên',
+            excerpt: 'Đoạn trích dẫn ban đầu',
             sourceKind: 'recipe',
             publisher: 'example.com',
             rightsStatus: 'link-only',
           },
         ],
+      });
+
+      const mockFetch: SourceFetchProvider = {
+        name: 'mock-fetch-custom',
+        fetchSource: async (url) => ({
+          url,
+          finalUrl: url,
+          statusCode: 200,
+          contentType: 'text/plain; charset=utf-8',
+          title: 'Tiêu đề bài viết',
+          textContent: 'Nội dung bài viết đầy đủ về cách chiên trứng vàng giòn thơm xốp.',
+          excerpts: [
+            'Trích đoạn 1: Đánh tan 2 quả trứng gà cùng nước mắm.',
+            'Trích đoạn 2: Đun sôi dầu ăn và rán trứng lửa vừa.',
+          ],
+          fetchedAt: '2026-09-28T00:00:00Z',
+          truncated: false,
+        }),
       };
-      const manual = new ManualProvider(packWithLongExcerpts);
-      const byteLimit = 35;
+
+      const byteLimit = 50;
       const { dossier } = await runResearchPipeline({
         request: sampleRequest,
-        providerRegistry: { search: manual, sourceFetch: manual },
+        providerRegistry: { search: manualSearch, sourceFetch: mockFetch },
+        claimExtractor: spyExtractor,
         budget: {
           maxSourceBytes: byteLimit,
         },
       });
 
-      expect(dossier.sources).toHaveLength(1);
-      const src = dossier.sources[0];
-      expect(src.extraction.truncated).toBe(true);
+      expect(capturedDoc).not.toBeNull();
+      const encoder = new TextEncoder();
+      const textBytes = encoder.encode(capturedDoc!.textContent).length;
+      const excerptBytes = capturedDoc!.excerpts.reduce((sum, ex) => sum + encoder.encode(ex).length, 0);
+      const combinedBytes = textBytes + excerptBytes;
+
+      // Must assert actual combined byte count <= maxSourceBytes
+      expect(combinedBytes).toBeLessThanOrEqual(byteLimit);
+      expect(capturedDoc!.truncated).toBe(true);
+      expect(dossier.sources[0].extraction.truncated).toBe(true);
+    });
+
+    it('BUDGET-R06: multibyte combined payload remains valid UTF-8 without broken codepoints', async () => {
+      let capturedDoc: SourceDocument | null = null;
+      const spyExtractor: ClaimExtractionProvider = {
+        name: 'spy-extractor-multibyte',
+        extract: async ({ source, document }) => {
+          capturedDoc = document;
+          return {
+            sourceId: source.sourceId,
+            claims: [],
+            variantHints: [],
+            warnings: [],
+          };
+        },
+      };
+
+      const manualSearch = new ManualProvider({
+        schemaVersion: 1,
+        query: 'trứng chiên',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://example.com/multibyte-test',
+            title: 'Trứng chiên',
+            excerpt: 'Trứng gà tươi ngon',
+            sourceKind: 'recipe',
+            publisher: 'example.com',
+            rightsStatus: 'link-only',
+          },
+        ],
+      });
+
+      const mockFetch: SourceFetchProvider = {
+        name: 'mock-fetch-multibyte',
+        fetchSource: async (url) => ({
+          url,
+          finalUrl: url,
+          statusCode: 200,
+          contentType: 'text/plain; charset=utf-8',
+          title: 'Tiêu đề bài viết',
+          textContent: 'Trứng gà xào nấm đùi gà thơm lừng béo ngậy.',
+          excerpts: [
+            'Hành lá xắt nhỏ, nước mắm ngon truyền thống đậm đà.',
+            'Chiên trên chảo chống dính với dầu thực vật chất lượng cao.',
+          ],
+          fetchedAt: '2026-09-28T00:00:00Z',
+          truncated: false,
+        }),
+      };
+
+      const byteLimit = 37;
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manualSearch, sourceFetch: mockFetch },
+        claimExtractor: spyExtractor,
+        budget: {
+          maxSourceBytes: byteLimit,
+        },
+      });
+
+      expect(capturedDoc).not.toBeNull();
+      const encoder = new TextEncoder();
+      const textBytes = encoder.encode(capturedDoc!.textContent).length;
+      const excerptBytes = capturedDoc!.excerpts.reduce((sum, ex) => sum + encoder.encode(ex).length, 0);
+      const combinedBytes = textBytes + excerptBytes;
+
+      // 1. Combined bytes strictly <= budget
+      expect(combinedBytes).toBeLessThanOrEqual(byteLimit);
+
+      // 2. Text and excerpts have zero replacement characters (\uFFFD)
+      expect(capturedDoc!.textContent).not.toContain('\uFFFD');
+      for (const ex of capturedDoc!.excerpts) {
+        expect(ex).not.toContain('\uFFFD');
+      }
+
+      // 3. Strict UTF-8 fatal decode succeeds
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      expect(() => decoder.decode(encoder.encode(capturedDoc!.textContent))).not.toThrow();
+      for (const ex of capturedDoc!.excerpts) {
+        expect(() => decoder.decode(encoder.encode(ex))).not.toThrow();
+      }
+
+      expect(capturedDoc!.truncated).toBe(true);
+      expect(dossier.sources[0].extraction.truncated).toBe(true);
     });
   });
 
-  // Recipe Candidate Timing & Scaling Invariants (CAND-R01..R05)
-  describe('Recipe Candidate Timing & Scaling Invariants (CAND-R01..R05)', () => {
+  // Recipe Candidate Timing & Scaling Invariants (CAND-R01..R07)
+  describe('Recipe Candidate Timing & Scaling Invariants (CAND-R01..R07)', () => {
     const createMockCandidateDossier = (
       variantOverrides?: Partial<DishVariantResearch>,
     ): { dossier: DishResearchDossier; variant: DishVariantResearch } => {
@@ -1222,6 +1348,30 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
         expect(res.recipe.prepMinutes).not.toBe(10);
         expect(res.recipe.cookMinutes).not.toBe(15);
         expect(res.recipe.steps[0].activeMinutes).not.toBe(5);
+      }
+    });
+
+    it('CAND-R06: unsourced ingredient scaling defaults to review', () => {
+      const { dossier, variant } = createMockCandidateDossier();
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.recipe.ingredients.length).toBeGreaterThan(0);
+        for (const ing of res.recipe.ingredients) {
+          expect(ing.scaling).toBe('review');
+        }
+      }
+    });
+
+    it('CAND-R07: unsourced ingredient never becomes linear', () => {
+      const { dossier, variant } = createMockCandidateDossier();
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.recipe.ingredients.length).toBeGreaterThan(0);
+        for (const ing of res.recipe.ingredients) {
+          expect(ing.scaling).not.toBe('linear');
+        }
       }
     });
   });

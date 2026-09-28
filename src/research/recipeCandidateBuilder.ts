@@ -118,7 +118,7 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
         },
         role: line.role as RecipeIngredient['role'],
         required: line.required === true,
-        scaling: 'linear',
+        scaling: 'review',
       });
     }
   }
