@@ -3,7 +3,9 @@
 Hệ thống wiki ẩm thực và trợ lý nấu ăn tiếng Việt thông minh (Vietnamese Cooking Assistant & Recipe Wiki).
 Dự án được xây dựng với kiến trúc Client-First trên nền React 19, TypeScript và Vite, tuân thủ nguyên tắc an toàn dữ liệu, tính toán xác định (deterministic) và lưu trữ cục bộ (IndexedDB).
 
-## Tính năng MVP đã hoàn thiện
+## Tính năng code MVP đã triển khai
+
+> **Trạng thái hiện tại:** phần lớn luồng code Web MVP đã được tích hợp và CI xác nhận, nhưng **Web MVP chưa được tuyên bố hoàn tất/phát hành**. T14 real-browser QA, kiểm duyệt 30 công thức thật, quyền sử dụng nội dung, trusted publication manifest, SEO/PWA acceptance và production release vẫn là các gate độc lập. Khi chưa có recipe được phê duyệt, public catalog tiếp tục fail-closed/safe-empty.
 
 1. **Quản lý kho nguyên liệu & Chọn món (Menu & Pantry - T12, T06, T10):**
    - Nhập nguyên liệu tồn kho với hạn sử dụng và trạng thái an toàn.
