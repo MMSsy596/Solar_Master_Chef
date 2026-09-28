@@ -50,6 +50,19 @@ export interface ResearchPipelineResult {
   primaryRecipeCandidate: RecipeCandidateResult;
 }
 
+export function truncateUtf8(str: string, maxBytes: number): { text: string; truncated: boolean } {
+  const encoder = new TextEncoder();
+  const bytes = encoder.encode(str);
+  if (bytes.length <= maxBytes) {
+    return { text: str, truncated: false };
+  }
+  const slice = bytes.slice(0, maxBytes);
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  let decoded = decoder.decode(slice);
+  decoded = decoded.replace(/\uFFFD+$/, '');
+  return { text: decoded, truncated: true };
+}
+
 export async function runResearchPipeline(params: ResearchPipelineParams): Promise<ResearchPipelineResult> {
   const { request, providerRegistry, catalogIngredients = defaultIngredients } = params;
 
@@ -95,16 +108,48 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
       const canonical = canonicalizeUrl(item.url);
       const sourceId = generateDeterministicSourceId(canonical);
 
-      // Check maxSourceBytes budget (BUDGET-R03)
+      // Check maxSourceBytes budget (BUDGET-R03, BUDGET-R04, BUDGET-R05)
       const maxSourceBytes = params.budget?.maxSourceBytes;
-      if (maxSourceBytes && doc.textContent.length > maxSourceBytes) {
-        doc.textContent = doc.textContent.slice(0, maxSourceBytes);
-        doc.truncated = true;
+      if (maxSourceBytes !== undefined && maxSourceBytes >= 0) {
+        const encoder = new TextEncoder();
+        let isTruncated = false;
+
+        const textRes = truncateUtf8(doc.textContent, maxSourceBytes);
+        if (textRes.truncated) {
+          doc.textContent = textRes.text;
+          isTruncated = true;
+        }
+
+        const cappedExcerpts: string[] = [];
+        let excerptBytesUsed = 0;
+        for (const ex of doc.excerpts) {
+          const exByteLen = encoder.encode(ex).length;
+          if (excerptBytesUsed + exByteLen <= maxSourceBytes) {
+            cappedExcerpts.push(ex);
+            excerptBytesUsed += exByteLen;
+          } else {
+            isTruncated = true;
+            const available = maxSourceBytes - excerptBytesUsed;
+            if (available > 0) {
+              const exRes = truncateUtf8(ex, available);
+              if (exRes.text.length > 0) {
+                cappedExcerpts.push(exRes.text);
+                excerptBytesUsed += encoder.encode(exRes.text).length;
+              }
+            }
+            break;
+          }
+        }
+
+        if (doc.excerpts.length !== cappedExcerpts.length || isTruncated) {
+          doc.excerpts = cappedExcerpts;
+          doc.truncated = true;
+        }
       }
 
-      // Preserve source metadata end-to-end (META-R01..R03, SEM-R06..R09)
+      // Preserve source metadata end-to-end (META-R01..R04, SEM-R06..R09)
       const meta = metaProvider?.getSourceMetadata(item.url) ?? metaProvider?.getSourceMetadata(canonical);
-      const sourceKind = meta?.sourceKind ?? 'recipe';
+      const sourceKind = meta?.sourceKind ?? 'unknown';
       const publisher = meta?.publisher ?? extractDomain(canonical);
       const author = meta?.author ?? null;
       const rightsStatus = meta?.rightsStatus ?? 'unknown';

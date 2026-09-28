@@ -152,6 +152,7 @@ describe('C04: Quantity Normalizer, Ingredient Resolver & Recipe Candidate Build
           stepIndex: 0,
           titleVi: 'Đánh trứng',
           instructionVi: 'Đánh tan 2 quả trứng với hành và gia vị.',
+          activeMinutes: 3,
           equipment: ['bát'],
           foodSafetyNotes: [],
           sourceRefs: ['src-01'],

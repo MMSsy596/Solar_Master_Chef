@@ -123,6 +123,33 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
     }
   }
 
+  // Timing validation (CAND-R01 & CAND-R02)
+  if (
+    variant.timing.prepMinutes.value === null ||
+    variant.timing.prepMinutes.value === undefined ||
+    variant.timing.prepMinutes.value <= 0
+  ) {
+    gaps.push({
+      gapId: 'gap-missing-prep-minutes',
+      field: 'prepMinutes',
+      description: 'Thời gian chuẩn bị (prepMinutes) chưa được xác định có nguồn từ tài liệu nghiên cứu.',
+      impact: 'blocking',
+    });
+  }
+
+  if (
+    variant.timing.cookMinutes.value === null ||
+    variant.timing.cookMinutes.value === undefined ||
+    variant.timing.cookMinutes.value <= 0
+  ) {
+    gaps.push({
+      gapId: 'gap-missing-cook-minutes',
+      field: 'cookMinutes',
+      description: 'Thời gian nấu (cookMinutes) chưa được xác định có nguồn từ tài liệu nghiên cứu.',
+      impact: 'blocking',
+    });
+  }
+
   // Steps validation
   const cookingSteps: CookingStep[] = [];
   if (variant.steps.length === 0) {
@@ -136,12 +163,21 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
 
   for (let i = 0; i < variant.steps.length; i++) {
     const s = variant.steps[i];
+    if (s.activeMinutes === null || s.activeMinutes === undefined || s.activeMinutes <= 0) {
+      gaps.push({
+        gapId: `gap-missing-active-minutes-${i}`,
+        field: `steps[${i}].activeMinutes`,
+        description: `Bước ${i + 1} ('${s.titleVi}') thiếu thời gian thực hiện chủ động (activeMinutes) có chứng thực.`,
+        impact: 'blocking',
+      });
+    }
+
     cookingSteps.push({
       id: `step-${i + 1}`,
       titleVi: s.titleVi || `Bước ${i + 1}`,
       instructionVi: s.instructionVi,
       dependsOn: i > 0 ? [`step-${i}`] : [],
-      activeMinutes: s.activeMinutes ?? 5,
+      activeMinutes: s.activeMinutes ?? 0,
       passiveMinutes: s.passiveMinutes ?? 0,
       equipment: s.equipment,
       foodSafetyNotes: s.foodSafetyNotes,
@@ -171,8 +207,12 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
   }
 
   const baseServings = variant.servings.value!;
-  const prepMinutes = variant.timing.prepMinutes.value ?? 10;
-  const cookMinutes = variant.timing.cookMinutes.value ?? 15;
+  const prepMinutes = variant.timing.prepMinutes.value!;
+  const cookMinutes = variant.timing.cookMinutes.value!;
+
+  const minServings = baseServings;
+  const maxServings = baseServings;
+  const scalingNotes = 'Khả năng thay đổi khẩu phần chưa được xác minh; chỉ dùng baseServings đã có bằng chứng.';
 
   const recipeId = `recipe-${slugifyVietnamese(variant.nameVi)}`;
 
@@ -185,8 +225,8 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
     sourceIds: variant.sourceRefs,
     mealTypes: validMealTypes,
     baseServings,
-    minServings: Math.max(1, Math.floor(baseServings / 2)),
-    maxServings: Math.max(baseServings * 2, baseServings + 2),
+    minServings,
+    maxServings,
     prepMinutes,
     cookMinutes,
     requiredEquipment: variant.equipment.value,
@@ -200,7 +240,7 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
     reviewedBy: null,
     reviewedAt: null,
     safetyReview: null,
-    scalingNotes: 'Tỷ lệ định lượng tự động tính toán từ hồ sơ nghiên cứu.',
+    scalingNotes,
   };
 
   warnings.push('Công thức được tạo ở trạng thái draft. Cần thẩm định QA độc lập và phê duyệt Owner trước khi xuất bản.');

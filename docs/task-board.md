@@ -26,7 +26,7 @@
 
 | Task / PR | Trạng thái | Branch / Commit | Kiểm thử & Phạm vi nghiệm thu |
 |---|---|---|---|
-| **#77 / PR #78 (AGY-CODE-FINAL)**: Automated Research Engine & Publication Gate | **review** (Maintainer review packet addressed) | `feat/AGY-CODE-FINAL-research-publication` | 98 research, publication & integration tests PASS (tổng cộng 341 tests toàn repo). Bóc tách claim thực không bịa đặt, ClaimGraph, ConflictDetector (trứng chiên 3 vs 2 quả, 10ml vs 5ml), chuẩn hóa nguyên liệu, SSRF DNS guard, manifest publication gate với digest canonical `sha256-canonical-json-v1`, hermetic dist audit, checkpoints/resume CLI. |
+| **#77 / PR #78 (AGY-CODE-FINAL)**: Automated Research Engine & Publication Gate | **review** (Maintainer review packet addressed) | `feat/AGY-CODE-FINAL-research-publication` | 136 research, publication & integration tests PASS (tổng cộng 377 tests across 49 files toàn repo). Bóc tách claim thực không bịa đặt, ClaimGraph, ConflictDetector (trứng chiên 3 vs 2 quả, 10ml vs 5ml), chuẩn hóa nguyên liệu, SSRF DNS guard, UTF-8 byte budget cap (BUDGET-R04/R05), cấm fallbacks timing và scaling range bịa đặt (CAND-R01..R05), manifest publication gate với digest canonical `sha256-canonical-json-v1`, hermetic dist audit, checkpoints/resume CLI. |
 
 ## B. Trạng thái Reconcile PR & Issue cũ (Không merge lại, đóng dưới dạng superseded)
 
@@ -53,7 +53,7 @@
 - [ ] **P4-CODE: Hoàn thành mã nguồn Issue #77 / PR #78 (AGY-CODE-FINAL: Automated Dish Research Engine & Publication Gate)** — Trạng thái: **review** (đã giải quyết toàn diện Maintainer review packet, sẵn sàng re-review):
   - Pipeline nghiên cứu món tự động, phân tích biến thể, bảng xung đột định lượng, chuẩn hóa nguyên liệu, SSRF DNS guard, API handler trung lập, checkpoints/resume CLI.
   - Manifest phát hành đáng tin cậy với mã băm SHA-256 canonical recipe v1 (`sha256-canonical-json-v1`), kiểm tra 4/4 tiêu chuẩn an toàn, chữ ký QA & Owner, safe-empty fail-closed.
-  - Public catalog projection tự động trong build và kiểm toán rò rỉ dist bundle hermetic (cấm tuyệt đối sentinels/secrets). 98 publication/research tests PASS.
+  - Public catalog projection tự động trong build và kiểm toán rò rỉ dist bundle hermetic (cấm tuyệt đối sentinels/secrets). 136 publication/research tests PASS (tổng cộng 377 tests toàn repo).
 - [ ] **P3: T14 Real-Browser QA** — Kiểm thử trên trình duyệt thật (Chrome + Firefox, desktop 1280px + mobile 360px):
   - IndexedDB persistence, import/export tệp JSON, offline service worker/manifest, deep-link navigation, keyboard accessibility. Ghi nhận rõ từng case `PASS`, `FAIL`, `NOT_RUN`.
 - [ ] **P4 Content: QA & Đối soát 30 công thức thực tế (Editorial & Safety Verification)** —

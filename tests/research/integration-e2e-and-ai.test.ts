@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runResearchPipeline } from '../../src/research/pipeline.ts';
+import { runResearchPipeline, truncateUtf8 } from '../../src/research/pipeline.ts';
+import { buildRecipeCandidate } from '../../src/research/recipeCandidateBuilder.ts';
 import { ManualProvider } from '../../src/research/providers/manualProvider.ts';
 import { MockSearchProvider, MockSourceFetchProvider } from '../../src/research/providers/mockProvider.ts';
 import {
@@ -14,7 +15,9 @@ import { RemoteSearchProvider } from '../../src/research/providers/remoteSearchP
 import { RemoteLlmProvider } from '../../src/research/providers/remoteLlmProvider.ts';
 import { generateDeterministicSourceId, canonicalizeUrl } from '../../src/research/sourceDedupe.ts';
 import type {
+  DishResearchDossier,
   DishResearchRequest,
+  DishVariantResearch,
   ManualSourcePack,
   ResearchSource,
   SourceDocument,
@@ -554,6 +557,20 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
         expect(s.rights.status).toBe('unknown');
       }
     });
+
+    it('META-R04: remote / mock sources without metadata strictly default to sourceKind unknown', async () => {
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: {
+          search: new MockSearchProvider(),
+          sourceFetch: new MockSourceFetchProvider(),
+        },
+      });
+
+      for (const s of dossier.sources) {
+        expect(s.sourceKind).toBe('unknown');
+      }
+    });
   });
 
   // RIGHTS-R01 .. RIGHTS-R04
@@ -939,8 +956,8 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
     });
   });
 
-  // BUDGET-R01 .. BUDGET-R03
-  describe('Budget Control Invariants (BUDGET-R01..R03)', () => {
+  // BUDGET-R01 .. BUDGET-R05
+  describe('Budget Control Invariants (BUDGET-R01..R05)', () => {
     it('BUDGET-R01 & BUDGET-R02: maxAiCalls exhausts AI budget and marks dossier partial with warning', async () => {
       let aiCalls = 0;
       const countingAi: StructuredAiProvider = {
@@ -981,6 +998,230 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
 
       for (const s of dossier.sources) {
         expect(s.extraction.truncated).toBe(true);
+      }
+    });
+
+    it('BUDGET-R04: multibyte Vietnamese text respects exact UTF-8 byte cap without broken codepoints', () => {
+      const vietnameseText = 'Trứng gà tươi chiên nước mắm thơm ngon đậm đà';
+      const maxBytes = 15;
+      const truncated = truncateUtf8(vietnameseText, maxBytes);
+      const encoded = new TextEncoder().encode(truncated.text);
+      expect(encoded.length).toBeLessThanOrEqual(maxBytes);
+      expect(truncated.text).not.toContain('\uFFFD');
+      expect(vietnameseText.startsWith(truncated.text)).toBe(true);
+      expect(truncated.truncated).toBe(true);
+    });
+
+    it('BUDGET-R05: excerpts cannot bypass maxSourceBytes and are cumulatively capped', async () => {
+      const packWithLongExcerpts: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'trứng chiên',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://example.com/long-excerpt',
+            title: 'Món trứng chiên rất dài',
+            excerpt: 'Một đoạn trích rất dài có nhiều ký tự tiếng Việt nhằm kiểm tra rằng trích đoạn không thể vượt qua giới hạn byte tối đa của nguồn tài liệu trong nghiên cứu.',
+            sourceKind: 'recipe',
+            publisher: 'example.com',
+            rightsStatus: 'link-only',
+          },
+        ],
+      };
+      const manual = new ManualProvider(packWithLongExcerpts);
+      const byteLimit = 35;
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+        budget: {
+          maxSourceBytes: byteLimit,
+        },
+      });
+
+      expect(dossier.sources).toHaveLength(1);
+      const src = dossier.sources[0];
+      expect(src.extraction.truncated).toBe(true);
+    });
+  });
+
+  // Recipe Candidate Timing & Scaling Invariants (CAND-R01..R05)
+  describe('Recipe Candidate Timing & Scaling Invariants (CAND-R01..R05)', () => {
+    const createMockCandidateDossier = (
+      variantOverrides?: Partial<DishVariantResearch>,
+    ): { dossier: DishResearchDossier; variant: DishVariantResearch } => {
+      const variant: DishVariantResearch = {
+        variantId: 'var-test-01',
+        nameVi: 'Trứng chiên thử nghiệm',
+        aliases: [],
+        status: 'supported',
+        sourceRefs: ['src-01'],
+        mealTypes: ['breakfast', 'lunch'],
+        servings: { value: 3, sourceRefs: ['src-01'], conflicts: [] },
+        ingredients: [
+          {
+            rawText: '3 quả trứng gà',
+            nameVi: 'Trứng gà',
+            quantity: { rawValue: '3', normalizedValue: 3, unit: 'piece' },
+            role: 'main',
+            required: true,
+            resolvedIngredientId: 'egg-chicken-raw',
+            sourceRefs: ['src-01'],
+          },
+        ],
+        equipment: { value: ['chảo'], sourceRefs: ['src-01'] },
+        timing: {
+          prepMinutes: { value: 7, sourceRefs: ['src-01'] },
+          cookMinutes: { value: 8, sourceRefs: ['src-01'] },
+        },
+        steps: [
+          {
+            stepIndex: 0,
+            titleVi: 'Chuẩn bị và rán trứng',
+            instructionVi: 'Đánh đều trứng và chiên vàng trên chảo.',
+            activeMinutes: 6,
+            equipment: ['chảo'],
+            foodSafetyNotes: [],
+            sourceRefs: ['src-01'],
+          },
+        ],
+        outcome: {
+          appearance: { value: ['Vàng đều'], sourceRefs: ['src-01'] },
+          texture: { value: ['Xốp mềm'], sourceRefs: ['src-01'] },
+          aroma: { value: ['Thơm'], sourceRefs: ['src-01'] },
+          donenessCues: { value: ['Chín'], sourceRefs: ['src-01'] },
+          servingNotes: { value: ['Ăn nóng'], sourceRefs: ['src-01'] },
+        },
+        safety: { value: ['Nấu chín'], sourceRefs: ['src-01'] },
+        nutrition: { status: 'unknown', sourceRefs: [] },
+        ...variantOverrides,
+      };
+
+      const dossier: DishResearchDossier = {
+        schemaVersion: 1,
+        dossierId: 'dossier-cand-test',
+        request: sampleRequest,
+        dish: { canonicalNameVi: 'Trứng chiên', aliases: [] },
+        status: 'researched',
+        sources: [],
+        variants: [variant],
+        conflicts: [],
+        unresolved: [],
+        ingredientResolution: [],
+        safety: { status: 'sourced', summaryVi: 'Ok', items: [], sourceRefs: ['src-01'] },
+        nutrition: { status: 'unknown', summaryVi: '', items: [], sourceRefs: [] },
+        rights: { status: 'sourced', summaryVi: 'Ok', items: [], sourceRefs: ['src-01'] },
+        quality: {
+          coverage: { identity: 1, servings: 1, quantities: 1, steps: 1, timing: 1, ingredients: 1, safety: 1, nutrition: 0, rights: 1, outcome: 1 },
+          sourceCount: 1,
+          independentDomainCount: 1,
+          conflictCount: 0,
+          unresolvedCount: 0,
+          blockers: [],
+          warnings: [],
+        },
+        generatedAt: '2026-09-28T00:00:00Z',
+        generator: { engineVersion: '0.1.0', providerInfo: ['test'] },
+      };
+
+      return { dossier, variant };
+    };
+
+    it('CAND-R01: missing prepMinutes (null or <= 0) blocks candidate recipe generation', () => {
+      const { dossier, variant } = createMockCandidateDossier({
+        timing: {
+          prepMinutes: { value: null, sourceRefs: [] },
+          cookMinutes: { value: 8, sourceRefs: ['src-01'] },
+        },
+      });
+
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.gaps.some((g) => g.field === 'prepMinutes' && g.impact === 'blocking')).toBe(true);
+      }
+    });
+
+    it('CAND-R02: missing cookMinutes (null or <= 0) blocks candidate recipe generation', () => {
+      const { dossier, variant } = createMockCandidateDossier({
+        timing: {
+          prepMinutes: { value: 7, sourceRefs: ['src-01'] },
+          cookMinutes: { value: 0, sourceRefs: [] },
+        },
+      });
+
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.gaps.some((g) => g.field === 'cookMinutes' && g.impact === 'blocking')).toBe(true);
+      }
+    });
+
+    it('CAND-R03: step missing activeMinutes blocks candidate recipe generation', () => {
+      const { dossier, variant } = createMockCandidateDossier({
+        steps: [
+          {
+            stepIndex: 0,
+            titleVi: 'Đánh trứng',
+            instructionVi: 'Đánh đều trứng trong tô.',
+            activeMinutes: null as unknown as number,
+            equipment: ['tô'],
+            foodSafetyNotes: [],
+            sourceRefs: ['src-01'],
+          },
+        ],
+      });
+
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.gaps.some((g) => g.field === 'steps[0].activeMinutes' && g.impact === 'blocking')).toBe(true);
+      }
+    });
+
+    it('CAND-R04: without scaling evidence, minServings = maxServings = baseServings with conservative note', () => {
+      const { dossier, variant } = createMockCandidateDossier();
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.recipe.baseServings).toBe(3);
+        expect(res.recipe.minServings).toBe(3);
+        expect(res.recipe.maxServings).toBe(3);
+        expect(res.recipe.scalingNotes).toContain(
+          'Khả năng thay đổi khẩu phần chưa được xác minh; chỉ dùng baseServings đã có bằng chứng.',
+        );
+      }
+    });
+
+    it('CAND-R05: no invented 5/10/15 fallback values appear in emitted candidate recipe', () => {
+      const { dossier, variant } = createMockCandidateDossier({
+        timing: {
+          prepMinutes: { value: 7, sourceRefs: ['src-01'] },
+          cookMinutes: { value: 8, sourceRefs: ['src-01'] },
+        },
+        steps: [
+          {
+            stepIndex: 0,
+            titleVi: 'Bước 1',
+            instructionVi: 'Làm việc 1',
+            activeMinutes: 6,
+            equipment: [],
+            foodSafetyNotes: [],
+            sourceRefs: ['src-01'],
+          },
+        ],
+      });
+
+      const res = buildRecipeCandidate(dossier, variant.variantId);
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.recipe.prepMinutes).toBe(7);
+        expect(res.recipe.cookMinutes).toBe(8);
+        expect(res.recipe.steps[0].activeMinutes).toBe(6);
+        // Ensure no legacy fallbacks (10, 15, 5) were injected
+        expect(res.recipe.prepMinutes).not.toBe(10);
+        expect(res.recipe.cookMinutes).not.toBe(15);
+        expect(res.recipe.steps[0].activeMinutes).not.toBe(5);
       }
     });
   });
