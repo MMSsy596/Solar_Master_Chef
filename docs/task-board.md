@@ -50,7 +50,7 @@
 - [x] **C0: Merge AGY-CODE-FINAL #77/#78** — merge `d0066be3`, post-main CI #250 SUCCESS; code scope closed.
 - [x] **C0: Reconcile backlog engineering cũ** — Issues #38/#39/#43/#44/#46/#47/#51 đóng completed/superseded; PR #74 đóng superseded, không merge board cũ.
 - [ ] **C1: Governance truthfulness (#79/#80)** — merge README/board/stage packets; không claim Web MVP/release complete.
-- [ ] **C2: Code technical closure** — giao duy nhất qua `CODE_TASKS_WEB_MVP_CLOSURE_20260928.md`: PWA/offline, trusted-projection SEO, T14 harness, asset integration code và defect lane.
+- [ ] **C2: Code technical closure** — CODE-01 PWA is **review / changes_requested** at PR #84 (`1c15035c`), follow-up `CODE_01_PWA_OFFLINE_R1_20260928.md`; remaining CODE-02/03/04/defect work stays in `CODE_TASKS_WEB_MVP_CLOSURE_20260928.md`.
 - [ ] **C3: T14 real-browser QA (#45)** — Chrome + Firefox khi khả dụng, desktop 1280 + mobile 360, IndexedDB, import/export, deep-link/back-forward/404/share, keyboard/focus, offline/PWA, Research Lab gating; PASS/FAIL/NOT_RUN có browser/version/SHA thật.
 - [ ] **C4: Content evidence & normalization (#72/#12/#3/#4)** — **Maintainer trực tiếp thực hiện** source audit, provenance, normalization và QA ledger. Batch 1 #01/#02/#19 trước; physical P/M evidence phải do người thật thực hiện. 30 recipe vẫn HOLD cho tới khi đạt gate riêng từng món.
 - [ ] **C5: Trusted publication / #62** — Maintainer chuẩn bị/kiểm candidate content + evidence; Owner approval cuối trước manifest allowlist. `approvedCount=0` là trạng thái hợp lệ và public phải safe-empty.
