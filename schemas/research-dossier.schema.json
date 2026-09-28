@@ -1,0 +1,424 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://solar-master-chef.invalid/schemas/research-dossier.schema.json",
+  "title": "DishResearchDossier v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "dossierId",
+    "request",
+    "dish",
+    "status",
+    "sources",
+    "variants",
+    "conflicts",
+    "unresolved",
+    "ingredientResolution",
+    "safety",
+    "nutrition",
+    "rights",
+    "quality",
+    "generatedAt",
+    "generator"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "dossierId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request": {
+      "$ref": "research-request.schema.json"
+    },
+    "dish": {
+      "type": "object",
+      "required": ["canonicalNameVi", "aliases"],
+      "additionalProperties": false,
+      "properties": {
+        "canonicalNameVi": { "type": "string", "minLength": 1 },
+        "aliases": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "researched", "needs_review", "partial"]
+    },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ResearchSource" }
+    },
+    "variants": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/DishVariantResearch" }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ResearchConflict" }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ResearchGap" }
+    },
+    "ingredientResolution": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/IngredientResolutionRecord" }
+    },
+    "safety": {
+      "$ref": "#/$defs/ResearchSection"
+    },
+    "nutrition": {
+      "$ref": "#/$defs/ResearchSection"
+    },
+    "rights": {
+      "$ref": "#/$defs/ResearchSection"
+    },
+    "quality": {
+      "$ref": "#/$defs/ResearchQualityReport"
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "generator": {
+      "type": "object",
+      "required": ["engineVersion", "providerInfo"],
+      "additionalProperties": false,
+      "properties": {
+        "engineVersion": { "type": "string" },
+        "providerInfo": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "ResearchSource": {
+      "type": "object",
+      "required": [
+        "sourceId",
+        "canonicalUrl",
+        "originalUrl",
+        "title",
+        "publisher",
+        "author",
+        "sourceKind",
+        "language",
+        "accessedAt",
+        "rights",
+        "extraction"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": { "type": "string" },
+        "canonicalUrl": { "type": "string" },
+        "originalUrl": { "type": "string" },
+        "title": { "type": ["string", "null"] },
+        "publisher": { "type": ["string", "null"] },
+        "author": { "type": ["string", "null"] },
+        "sourceKind": {
+          "type": "string",
+          "enum": [
+            "recipe",
+            "official-safety",
+            "nutrition",
+            "manufacturer",
+            "editorial",
+            "unknown"
+          ]
+        },
+        "language": { "type": ["string", "null"] },
+        "accessedAt": { "type": "string" },
+        "rights": {
+          "type": "object",
+          "required": ["status", "license", "evidence"],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "unknown",
+                "link-only",
+                "permission-granted",
+                "open-license",
+                "public-domain"
+              ]
+            },
+            "license": { "type": ["string", "null"] },
+            "evidence": { "type": ["string", "null"] }
+          }
+        },
+        "extraction": {
+          "type": "object",
+          "required": ["textAvailable", "excerptCount", "truncated"],
+          "additionalProperties": false,
+          "properties": {
+            "textAvailable": { "type": "boolean" },
+            "excerptCount": { "type": "integer", "minimum": 0 },
+            "truncated": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "ResearchEvidenceValue": {
+      "type": "object",
+      "required": ["value", "sourceRefs"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {},
+        "sourceRefs": { "type": "array", "items": { "type": "string" } },
+        "confidence": {
+          "type": "string",
+          "enum": ["single-source", "multi-source", "inferred", "unknown"]
+        }
+      }
+    },
+    "ResearchIngredientLine": {
+      "type": "object",
+      "required": ["rawText", "nameVi", "quantity", "role", "required", "sourceRefs"],
+      "additionalProperties": false,
+      "properties": {
+        "rawText": { "type": "string" },
+        "nameVi": { "type": "string" },
+        "quantity": {
+          "type": ["object", "null"],
+          "required": ["rawValue", "normalizedValue", "unit"],
+          "additionalProperties": false,
+          "properties": {
+            "rawValue": { "type": ["string", "null"] },
+            "normalizedValue": { "type": ["number", "null"] },
+            "unit": { "type": ["string", "null"] }
+          }
+        },
+        "role": {
+          "type": "string",
+          "enum": ["main", "secondary", "seasoning", "garnish", "unknown"]
+        },
+        "required": {
+          "type": ["boolean", "string"],
+          "enum": [true, false, "unknown"]
+        },
+        "resolvedIngredientId": { "type": ["string", "null"] },
+        "sourceRefs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ResearchStep": {
+      "type": "object",
+      "required": ["stepIndex", "titleVi", "instructionVi", "equipment", "foodSafetyNotes", "sourceRefs"],
+      "additionalProperties": false,
+      "properties": {
+        "stepIndex": { "type": "integer", "minimum": 0 },
+        "titleVi": { "type": "string" },
+        "instructionVi": { "type": "string" },
+        "activeMinutes": { "type": ["number", "null"] },
+        "passiveMinutes": { "type": ["number", "null"] },
+        "equipment": { "type": "array", "items": { "type": "string" } },
+        "foodSafetyNotes": { "type": "array", "items": { "type": "string" } },
+        "sourceRefs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "DishVariantResearch": {
+      "type": "object",
+      "required": [
+        "variantId",
+        "nameVi",
+        "aliases",
+        "status",
+        "sourceRefs",
+        "mealTypes",
+        "servings",
+        "ingredients",
+        "equipment",
+        "timing",
+        "steps",
+        "outcome",
+        "safety",
+        "nutrition"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "variantId": { "type": "string" },
+        "nameVi": { "type": "string" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "status": {
+          "type": "string",
+          "enum": ["supported", "conflicting", "incomplete"]
+        },
+        "sourceRefs": { "type": "array", "items": { "type": "string" } },
+        "mealTypes": { "type": "array", "items": { "type": "string" } },
+        "servings": {
+          "type": "object",
+          "required": ["value", "sourceRefs", "conflicts"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": ["number", "null"] },
+            "sourceRefs": { "type": "array", "items": { "type": "string" } },
+            "conflicts": { "type": "array" }
+          }
+        },
+        "ingredients": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ResearchIngredientLine" }
+        },
+        "equipment": {
+          "$ref": "#/$defs/ResearchEvidenceValue"
+        },
+        "timing": {
+          "type": "object",
+          "required": ["prepMinutes", "cookMinutes"],
+          "additionalProperties": false,
+          "properties": {
+            "prepMinutes": { "$ref": "#/$defs/ResearchEvidenceValue" },
+            "cookMinutes": { "$ref": "#/$defs/ResearchEvidenceValue" }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ResearchStep" }
+        },
+        "outcome": {
+          "type": "object",
+          "required": ["appearance", "texture", "aroma", "donenessCues", "servingNotes"],
+          "additionalProperties": false,
+          "properties": {
+            "appearance": { "$ref": "#/$defs/ResearchEvidenceValue" },
+            "texture": { "$ref": "#/$defs/ResearchEvidenceValue" },
+            "aroma": { "$ref": "#/$defs/ResearchEvidenceValue" },
+            "donenessCues": { "$ref": "#/$defs/ResearchEvidenceValue" },
+            "servingNotes": { "$ref": "#/$defs/ResearchEvidenceValue" }
+          }
+        },
+        "safety": {
+          "$ref": "#/$defs/ResearchEvidenceValue"
+        },
+        "nutrition": {
+          "type": "object",
+          "required": ["status", "sourceRefs"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "type": "string", "enum": ["known", "unknown"] },
+            "calories": { "type": ["number", "null"] },
+            "notes": { "type": "array", "items": { "type": "string" } },
+            "sourceRefs": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "ResearchConflict": {
+      "type": "object",
+      "required": ["conflictId", "path", "description", "status", "candidates"],
+      "additionalProperties": false,
+      "properties": {
+        "conflictId": { "type": "string" },
+        "path": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["conflict", "resolved"] },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["value", "sourceRefs"],
+            "additionalProperties": false,
+            "properties": {
+              "value": {},
+              "sourceRefs": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "ResearchGap": {
+      "type": "object",
+      "required": ["gapId", "field", "description", "impact"],
+      "additionalProperties": false,
+      "properties": {
+        "gapId": { "type": "string" },
+        "field": { "type": "string" },
+        "description": { "type": "string" },
+        "impact": { "type": "string", "enum": ["blocking", "warning"] }
+      }
+    },
+    "IngredientResolutionRecord": {
+      "type": "object",
+      "required": ["rawName", "sourceRefs", "resolution"],
+      "additionalProperties": false,
+      "properties": {
+        "rawName": { "type": "string" },
+        "sourceRefs": { "type": "array", "items": { "type": "string" } },
+        "resolution": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["resolved", "candidate", "ambiguous", "unresolved"]
+            }
+          }
+        }
+      }
+    },
+    "ResearchSection": {
+      "type": "object",
+      "required": ["status", "summaryVi", "items", "sourceRefs"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["sourced", "partial", "unknown"]
+        },
+        "summaryVi": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "string" } },
+        "sourceRefs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ResearchQualityReport": {
+      "type": "object",
+      "required": [
+        "coverage",
+        "sourceCount",
+        "independentDomainCount",
+        "conflictCount",
+        "unresolvedCount",
+        "blockers",
+        "warnings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "coverage": {
+          "type": "object",
+          "required": [
+            "identity",
+            "servings",
+            "quantities",
+            "steps",
+            "timing",
+            "ingredients",
+            "safety",
+            "nutrition",
+            "rights",
+            "outcome"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "identity": { "type": "number", "minimum": 0, "maximum": 1 },
+            "servings": { "type": "number", "minimum": 0, "maximum": 1 },
+            "quantities": { "type": "number", "minimum": 0, "maximum": 1 },
+            "steps": { "type": "number", "minimum": 0, "maximum": 1 },
+            "timing": { "type": "number", "minimum": 0, "maximum": 1 },
+            "ingredients": { "type": "number", "minimum": 0, "maximum": 1 },
+            "safety": { "type": "number", "minimum": 0, "maximum": 1 },
+            "nutrition": { "type": "number", "minimum": 0, "maximum": 1 },
+            "rights": { "type": "number", "minimum": 0, "maximum": 1 },
+            "outcome": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "sourceCount": { "type": "integer", "minimum": 0 },
+        "independentDomainCount": { "type": "integer", "minimum": 0 },
+        "conflictCount": { "type": "integer", "minimum": 0 },
+        "unresolvedCount": { "type": "integer", "minimum": 0 },
+        "blockers": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

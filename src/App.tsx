@@ -18,6 +18,7 @@ import { useAppRouter } from './router/useAppRouter';
 import { APP_PATHS } from './router/routeContract';
 import { NotFoundPage } from './router/NotFoundPage';
 import { RecipeRouteDetail } from './router/RecipeRouteDetail';
+import { ResearchLabPage } from './features/research/ResearchLabPage';
 import './style.css';
 
 const pageTransition = {
@@ -319,6 +320,7 @@ export function App() {
     activeTab === 'recommend' ? 'Gợi ý món ăn' :
     activeTab === 'checklist' ? 'Mua sắm và nấu nướng' :
     activeTab === 'wiki' ? (route.id === 'wiki-detail' ? 'Chi tiết công thức' : 'Từ điển món ăn') :
+    activeTab === 'research' ? 'Phòng nghiên cứu món ăn' :
     'Không tìm thấy trang';
 
   const detailRecipe = route.id === 'wiki-detail'
@@ -468,6 +470,11 @@ export function App() {
                 sources={catalog.sources}
                 onSelectRecipeForMenu={handleSelectRecipeForMenu}
               />
+            </motion.div>
+          )}
+          {activeTab === 'research' && (
+            <motion.div key="research" {...pageTransition} className="h-full">
+              <ResearchLabPage />
             </motion.div>
           )}
           </AnimatePresence>

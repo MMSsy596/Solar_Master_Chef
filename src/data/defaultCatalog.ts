@@ -1,15 +1,16 @@
 import type { Ingredient, Recipe, Source, ContractBundle } from '../domain/types';
 
-import choySum from '../../content/ingredients/choy-sum-fresh.json';
-import eggChicken from '../../content/ingredients/egg-chicken-raw.json';
-import eggDuck from '../../content/ingredients/egg-duck-raw.json';
-import ginger from '../../content/ingredients/ginger-fresh.json';
-import lemongrass from '../../content/ingredients/lemongrass-fresh.json';
-import mungBean from '../../content/ingredients/mung-bean-whole-dry.json';
-import mustardGreens from '../../content/ingredients/mustard-greens-fresh.json';
-import riceGlutinous from '../../content/ingredients/rice-glutinous-dry.json';
-import riceRegular from '../../content/ingredients/rice-regular-dry.json';
-import tomato from '../../content/ingredients/tomato-fresh-raw.json';
+import choySum from '../../content/ingredients/choy-sum-fresh.json' with { type: 'json' };
+import eggChicken from '../../content/ingredients/egg-chicken-raw.json' with { type: 'json' };
+import eggDuck from '../../content/ingredients/egg-duck-raw.json' with { type: 'json' };
+import ginger from '../../content/ingredients/ginger-fresh.json' with { type: 'json' };
+import lemongrass from '../../content/ingredients/lemongrass-fresh.json' with { type: 'json' };
+import mungBean from '../../content/ingredients/mung-bean-whole-dry.json' with { type: 'json' };
+import mustardGreens from '../../content/ingredients/mustard-greens-fresh.json' with { type: 'json' };
+import riceGlutinous from '../../content/ingredients/rice-glutinous-dry.json' with { type: 'json' };
+import riceRegular from '../../content/ingredients/rice-regular-dry.json' with { type: 'json' };
+import tomato from '../../content/ingredients/tomato-fresh-raw.json' with { type: 'json' };
+import { publicRecipes, publicSources } from './generated/publicCatalog.generated.ts';
 
 /**
  * Production/public catalog.
@@ -31,13 +32,13 @@ export const defaultIngredients: Ingredient[] = [
   tomato as Ingredient,
 ];
 
-export const defaultSources: Source[] = [];
+export const defaultSources: Source[] = publicSources;
 
 /** Kept as an empty compatibility export; fixtures live outside production data. */
 export const fixtureRecipes: Recipe[] = [];
 
 export const allIngredients: Ingredient[] = defaultIngredients;
-export const allRecipes: Recipe[] = [];
+export const allRecipes: Recipe[] = publicRecipes;
 
 export const defaultCatalogBundle: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'> = {
   ingredients: allIngredients,

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "query": "trứng chiên",
+  "generatedAt": "2026-09-27T00:00:00Z",
+  "sources": [
+    {
+      "url": "https://bepgiadinh.vn/mon-an/trung-chien-hanh",
+      "title": "Bí quyết làm trứng chiên hành xốp mềm",
+      "excerpt": "Dùng 3 quả trứng gà, 5g hành lá, 10ml nước mắm. Đánh tan trứng rồi chiên lửa vừa trong 5 phút. Khẩu phần 2 người ăn.",
+      "sourceKind": "recipe",
+      "publisher": "bepgiadinh.vn",
+      "rightsStatus": "link-only"
+    },
+    {
+      "url": "https://monngonmoingay.com/trung-ran-thom-ngon",
+      "title": "Cách rán trứng ngon không bị khô",
+      "excerpt": "Nguyên liệu gồm 2 quả trứng gà và 1 thìa cà phê nước mắm. Chiên vàng 2 mặt, dùng nóng. Khẩu phần 2 người ăn.",
+      "sourceKind": "recipe",
+      "publisher": "monngonmoingay.com",
+      "rightsStatus": "link-only"
+    }
+  ]
+}

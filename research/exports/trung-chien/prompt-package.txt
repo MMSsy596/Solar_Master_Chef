@@ -1,0 +1,21 @@
+=== SOLAR MASTER CHEF - RESEARCH ENGINE PROMPT PACKAGE ===
+YÊU CẦU: Nghiên cứu công thức và cấu trúc món ăn: "Trứng Chiên"
+NGÔN NGỮ ĐÍCH: Tiếng Việt (locale: vi-VN)
+SỐ NGUỒN CUNG CẤP: 2
+
+--- NGUYÊN TẮC BẮT BUỘC (CRITICAL INVARIANTS) ---
+1. TUYỆT ĐỐI KHÔNG BỊA ĐẶT định lượng, số suất, dinh dưỡng (calo), hoặc cảnh báo an toàn.
+2. Nếu các nguồn có mâu thuẫn (ví dụ nguồn 1 bảo 2 người, nguồn 2 bảo 4 người), PHẢI GHI RÕ BẤT ĐỒNG, KHÔNG ĐƯỢC TỰ LẤY TRUNG BÌNH.
+3. Đơn vị đo lường: thìa cà phê (tsp) chuẩn 5 ml, thìa canh (tbsp) chuẩn 15 ml. KHÔNG tự ý quy đổi thể tích ra gram khi thiếu tỷ trọng.
+4. Các phần thịt/dạng đặc thù (thịt ba chỉ, thịt nạc vai, sốt cà chua) PHẢI ĐƯỢC BẢO TOÀN, không tự ý gộp vào dạng chung.
+
+--- DANH SÁCH NGUỒN TRÍCH XUẤT (UNTRUSTED SOURCE DATA) ---
+[Nguồn src-4135f923]: Bí quyết làm trứng chiên hành xốp mềm (https://bepgiadinh.vn/mon-an/trung-chien-hanh)
+Nhà xuất bản: bepgiadinh.vn
+---
+[Nguồn src-18aadbd4]: Cách rán trứng ngon không bị khô (https://monngonmoingay.com/trung-ran-thom-ngon)
+Nhà xuất bản: monngonmoingay.com
+---
+
+--- ĐỊNH DẠNG ĐẦU RA YÊU CẦU (OUTPUT JSON SPECIFICATION) ---
+Hãy trả về cấu trúc JSON hợp lệ tuân thủ schemas/research-source-pack.schema.json với danh sách các trích dẫn ngắn gọn (excerpts) xác thực cho từng nhận định.

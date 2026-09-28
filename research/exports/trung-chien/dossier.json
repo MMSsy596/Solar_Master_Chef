@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "dossierId": "dossier-trung-chien-req-trung-chien-mukp0z8z",
+  "request": {
+    "schemaVersion": 1,
+    "requestId": "req-trung-chien-mukp0z8z",
+    "query": "Trứng Chiên",
+    "locale": "vi-VN",
+    "variantPolicy": {
+      "mode": "discover",
+      "maxVariants": 8
+    },
+    "sourcePolicy": {
+      "maxSources": 20,
+      "maxSourcesPerVariant": 5,
+      "preferredLanguages": [
+        "vi"
+      ],
+      "allowedSourceKinds": [
+        "recipe",
+        "official-safety",
+        "nutrition"
+      ]
+    },
+    "include": {
+      "variants": true,
+      "nutrition": true,
+      "safety": true,
+      "rights": true,
+      "outcome": true
+    }
+  },
+  "dish": {
+    "canonicalNameVi": "Trứng Chiên",
+    "aliases": []
+  },
+  "status": "needs_review",
+  "sources": [
+    {
+      "sourceId": "src-4135f923",
+      "canonicalUrl": "https://bepgiadinh.vn/mon-an/trung-chien-hanh",
+      "originalUrl": "https://bepgiadinh.vn/mon-an/trung-chien-hanh",
+      "title": "Bí quyết làm trứng chiên hành xốp mềm",
+      "publisher": "bepgiadinh.vn",
+      "author": null,
+      "sourceKind": "recipe",
+      "language": "vi",
+      "accessedAt": "2026-09-27T00:00:00Z",
+      "rights": {
+        "status": "link-only",
+        "license": null,
+        "evidence": null
+      },
+      "extraction": {
+        "textAvailable": true,
+        "excerptCount": 1,
+        "truncated": false
+      }
+    },
+    {
+      "sourceId": "src-18aadbd4",
+      "canonicalUrl": "https://monngonmoingay.com/trung-ran-thom-ngon",
+      "originalUrl": "https://monngonmoingay.com/trung-ran-thom-ngon",
+      "title": "Cách rán trứng ngon không bị khô",
+      "publisher": "monngonmoingay.com",
+      "author": null,
+      "sourceKind": "recipe",
+      "language": "vi",
+      "accessedAt": "2026-09-27T00:00:00Z",
+      "rights": {
+        "status": "link-only",
+        "license": null,
+        "evidence": null
+      },
+      "extraction": {
+        "textAvailable": true,
+        "excerptCount": 1,
+        "truncated": false
+      }
+    }
+  ],
+  "variants": [
+    {
+      "variantId": "var-trung-chien-trung-chien",
+      "nameVi": "Trứng Chiên",
+      "aliases": [],
+      "status": "supported",
+      "sourceRefs": [
+        "src-18aadbd4",
+        "src-4135f923"
+      ],
+      "mealTypes": [],
+      "servings": {
+        "value": 2,
+        "sourceRefs": [
+          "src-18aadbd4",
+          "src-4135f923"
+        ],
+        "conflicts": []
+      },
+      "ingredients": [
+        {
+          "rawText": "Bất đồng giữa các nguồn piece Trứng gà",
+          "nameVi": "Trứng gà",
+          "quantity": {
+            "rawValue": "Bất đồng giữa các nguồn",
+            "normalizedValue": null,
+            "unit": "piece"
+          },
+          "role": "unknown",
+          "required": "unknown",
+          "resolvedIngredientId": null,
+          "sourceRefs": [
+            "src-4135f923",
+            "src-18aadbd4"
+          ]
+        },
+        {
+          "rawText": "Bất đồng giữa các nguồn ml Nước mắm",
+          "nameVi": "Nước mắm",
+          "quantity": {
+            "rawValue": "Bất đồng giữa các nguồn",
+            "normalizedValue": null,
+            "unit": "ml"
+          },
+          "role": "unknown",
+          "required": "unknown",
+          "resolvedIngredientId": null,
+          "sourceRefs": [
+            "src-4135f923",
+            "src-18aadbd4"
+          ]
+        }
+      ],
+      "equipment": {
+        "value": [],
+        "sourceRefs": [
+          "src-18aadbd4",
+          "src-4135f923"
+        ],
+        "confidence": "multi-source"
+      },
+      "timing": {
+        "prepMinutes": {
+          "value": null,
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        },
+        "cookMinutes": {
+          "value": null,
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        }
+      },
+      "steps": [],
+      "outcome": {
+        "appearance": {
+          "value": [],
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        },
+        "texture": {
+          "value": [],
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        },
+        "aroma": {
+          "value": [],
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        },
+        "donenessCues": {
+          "value": [],
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        },
+        "servingNotes": {
+          "value": [],
+          "sourceRefs": [
+            "src-18aadbd4",
+            "src-4135f923"
+          ],
+          "confidence": "multi-source"
+        }
+      },
+      "safety": {
+        "value": [],
+        "sourceRefs": [
+          "src-18aadbd4",
+          "src-4135f923"
+        ],
+        "confidence": "multi-source"
+      },
+      "nutrition": {
+        "status": "unknown",
+        "calories": null,
+        "notes": [],
+        "sourceRefs": []
+      }
+    }
+  ],
+  "conflicts": [
+    {
+      "conflictId": "conflict-1",
+      "path": "ingredient:egg-chicken-raw:quantity",
+      "description": "Bất đồng dữ liệu tại 'ingredient:egg-chicken-raw:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "status": "conflict",
+      "candidates": [
+        {
+          "value": 3,
+          "sourceRefs": [
+            "src-4135f923"
+          ]
+        },
+        {
+          "value": 2,
+          "sourceRefs": [
+            "src-18aadbd4"
+          ]
+        }
+      ]
+    },
+    {
+      "conflictId": "conflict-2",
+      "path": "ingredient:fish-sauce:quantity",
+      "description": "Bất đồng dữ liệu tại 'ingredient:fish-sauce:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "status": "conflict",
+      "candidates": [
+        {
+          "value": 10,
+          "sourceRefs": [
+            "src-4135f923"
+          ]
+        },
+        {
+          "value": 5,
+          "sourceRefs": [
+            "src-18aadbd4"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [],
+  "ingredientResolution": [
+    {
+      "rawName": "Trứng gà",
+      "sourceRefs": [
+        "src-4135f923",
+        "src-18aadbd4"
+      ],
+      "resolution": {
+        "kind": "candidate",
+        "suggestedId": "ing-trung-ga",
+        "nameVi": "Trứng gà",
+        "form": null,
+        "reason": "Tìm thấy nguyên liệu gần giống 'Trứng gà sống nguyên vỏ' (egg-chicken-raw) nhưng có sai khác về độ chi tiết. Đề xuất xem xét tạo candidate riêng."
+      }
+    },
+    {
+      "rawName": "Nước mắm",
+      "sourceRefs": [
+        "src-4135f923",
+        "src-18aadbd4"
+      ],
+      "resolution": {
+        "kind": "unresolved",
+        "rawName": "Nước mắm"
+      }
+    }
+  ],
+  "safety": {
+    "status": "unknown",
+    "summaryVi": "Chưa có tài liệu an toàn thực phẩm chuyên biệt",
+    "items": [],
+    "sourceRefs": []
+  },
+  "nutrition": {
+    "status": "unknown",
+    "summaryVi": "Chưa có dữ liệu phân tích dinh dưỡng có bằng chứng",
+    "items": [],
+    "sourceRefs": []
+  },
+  "rights": {
+    "status": "partial",
+    "summaryVi": "Đã ghi nhận metadata quyền nguồn; chưa đủ bằng chứng cấp quyền tái sử dụng công khai.",
+    "items": [
+      "bepgiadinh.vn: link-only",
+      "monngonmoingay.com: link-only"
+    ],
+    "sourceRefs": [
+      "src-4135f923",
+      "src-18aadbd4"
+    ]
+  },
+  "quality": {
+    "coverage": {
+      "identity": 1,
+      "servings": 1,
+      "quantities": 0,
+      "steps": 0,
+      "timing": 0,
+      "ingredients": 0,
+      "safety": 0,
+      "nutrition": 0,
+      "rights": 1,
+      "outcome": 0
+    },
+    "sourceCount": 2,
+    "independentDomainCount": 2,
+    "conflictCount": 2,
+    "unresolvedCount": 0,
+    "blockers": [],
+    "warnings": [
+      "Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient:egg-chicken-raw:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient:fish-sauce:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "Thông tin dinh dưỡng / calo chưa có nguồn kiểm chứng độc lập (R22: ghi nhận unknown).",
+      "Thông tin an toàn thực phẩm chưa có nguồn thẩm định."
+    ]
+  },
+  "generatedAt": "2026-09-28T03:33:59.822Z",
+  "generator": {
+    "engineVersion": "0.1.0",
+    "providerInfo": [
+      "manual-source-pack",
+      "manual-source-pack"
+    ]
+  }
+}

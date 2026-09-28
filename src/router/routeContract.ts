@@ -5,6 +5,7 @@ export type AppRouteId =
   | 'checklist'
   | 'wiki'
   | 'wiki-detail'
+  | 'research'
   | 'not-found';
 
 export type RouterMode = 'path' | 'hash';
@@ -31,6 +32,7 @@ export const APP_PATHS = {
   recommend: '/goi-y',
   checklist: '/mua-sam',
   wiki: '/tu-dien',
+  research: '/nghien-cuu',
 } as const;
 
 const stripTrailingSlash = (value: string): string =>
@@ -103,6 +105,9 @@ export function resolveAppRoute(location: LocationLike): AppRoute {
   }
   if (rawPath === '/tu-dien' || rawPath === '/cong-thuc') {
     return routeResult('wiki', mode, rawPath, APP_PATHS.wiki, search);
+  }
+  if (rawPath === '/nghien-cuu') {
+    return routeResult('research', mode, rawPath, APP_PATHS.research, search);
   }
 
   const detailMatch = rawPath.match(/^\/(?:tu-dien|cong-thuc)\/([^/]+)$/);
