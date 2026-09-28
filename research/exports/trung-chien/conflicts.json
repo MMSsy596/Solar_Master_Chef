@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "conflictId": "conflict-1",
+    "path": "ingredient",
+    "description": "Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+    "status": "conflict",
+    "candidates": [
+      {
+        "value": 3,
+        "sourceRefs": [
+          "src-4135f923"
+        ]
+      },
+      {
+        "value": 2,
+        "sourceRefs": [
+          "src-18aadbd4"
+        ]
+      }
+    ]
+  },
+  {
+    "conflictId": "conflict-2",
+    "path": "ingredient",
+    "description": "Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+    "status": "conflict",
+    "candidates": [
+      {
+        "value": 10,
+        "sourceRefs": [
+          "src-4135f923"
+        ]
+      },
+      {
+        "value": 5,
+        "sourceRefs": [
+          "src-18aadbd4"
+        ]
+      }
+    ]
+  }
+]

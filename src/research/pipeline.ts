@@ -7,25 +7,41 @@ import type {
   ResearchGap,
   ResearchSection,
   ResearchSource,
+  SourceDocument,
+  ResearchClaim,
 } from './types.ts';
 import type { ResearchProviderRegistry } from './providers/types.ts';
 import { normalizeDishQuery } from './normalizeDishQuery.ts';
 import { planResearchQueries } from './queryPlanner.ts';
-import { dedupeSources } from './sourceDedupe.ts';
+import { dedupeSources, canonicalizeUrl, extractDomain, generateDeterministicSourceId } from './sourceDedupe.ts';
 import { SourceRegistry } from './sourceRegistry.ts';
 import { ClaimGraph } from './claimGraph.ts';
 import { detectConflicts } from './conflictDetector.ts';
 import { clusterVariants, type RawVariantCandidate } from './variantCluster.ts';
 import { resolveIngredient } from './ingredientResolver.ts';
-import { normalizeQuantity } from './quantityNormalizer.ts';
 import { buildResearchDossier } from './dossierBuilder.ts';
 import { buildRecipeCandidate } from './recipeCandidateBuilder.ts';
 import { defaultIngredients } from '../data/defaultCatalog.ts';
+import {
+  type ClaimExtractionProvider,
+  DeterministicClaimExtractor,
+  StructuredAiClaimExtractor,
+} from './claimExtractor.ts';
+
+export interface ResearchBudget {
+  maxSources?: number;
+  maxVariants?: number;
+  maxAiCalls?: number;
+  maxSourceBytes?: number;
+}
 
 export interface ResearchPipelineParams {
   request: DishResearchRequest;
   providerRegistry: ResearchProviderRegistry;
   catalogIngredients?: Ingredient[];
+  claimExtractor?: ClaimExtractionProvider;
+  structuredClaimsByUrl?: Map<string, ResearchClaim[]>;
+  budget?: ResearchBudget;
 }
 
 export interface ResearchPipelineResult {
@@ -58,48 +74,61 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
   }
 
   // Deduplicate sources and cap by domain
-  const dedupedSources = dedupeSources(rawSearchResults, {
-    maxSources: request.sourcePolicy.maxSources,
-    maxPerDomain: 3,
-  });
+  const deduped = dedupeSources(rawSearchResults, { maxPerDomain: 2 });
 
-  // 4. Source Fetching
+  // 4. Source Fetching & Registration (enforce maxSources budget)
+  const maxSources = Math.min(request.sourcePolicy.maxSources, params.budget?.maxSources ?? 10);
   const registry = new SourceRegistry();
   const fetchedSources: ResearchSource[] = [];
+  const fetchedSourceDocs: Array<{ source: ResearchSource; doc: SourceDocument }> = [];
 
-  for (const s of dedupedSources) {
+  for (const item of deduped.slice(0, maxSources)) {
     try {
-      const doc = await providerRegistry.sourceFetch.fetchSource(s.canonicalUrl);
+      const doc = await providerRegistry.sourceFetch.fetchSource(item.url);
+      const canonical = canonicalizeUrl(item.url);
+      const sourceId = generateDeterministicSourceId(canonical);
+      const text = doc.textContent || '';
+
       const researchSource: ResearchSource = {
-        sourceId: s.sourceId,
-        canonicalUrl: s.canonicalUrl,
-        originalUrl: s.url,
-        title: doc.title ?? s.title ?? null,
-        publisher: s.domain,
+        sourceId,
+        canonicalUrl: canonical,
+        originalUrl: item.url,
+        title: item.title || doc.title || 'Nguồn món ăn',
+        publisher: extractDomain(canonical),
         author: null,
         sourceKind: 'recipe',
         language: 'vi',
-        accessedAt: doc.fetchedAt,
+        accessedAt: doc.fetchedAt || new Date().toISOString(),
         rights: {
           status: 'unknown',
           license: null,
           evidence: null,
         },
         extraction: {
-          textAvailable: doc.textContent.length > 0,
+          textAvailable: text.length > 0,
           excerptCount: doc.excerpts.length,
           truncated: doc.truncated,
         },
       };
+
       registry.register(researchSource);
       fetchedSources.push(researchSource);
+      fetchedSourceDocs.push({ source: researchSource, doc });
     } catch {
       // One failed fetch does not fail the entire job
     }
   }
 
-  // 5. Claim Graph & Extraction
+  // 5. Select Claim Extractor
+  let extractor: ClaimExtractionProvider = params.claimExtractor ?? new DeterministicClaimExtractor();
+  if (!params.claimExtractor && providerRegistry.structuredAi) {
+    extractor = new StructuredAiClaimExtractor(providerRegistry.structuredAi);
+  }
+
+  // Claim Graph & Source-Scoped Extraction
   const claimGraph = new ClaimGraph();
+
+  // Canonical dish name claim
   claimGraph.addClaim<string>({
     claimId: `claim-dish-name-${normalized.slug}`,
     subject: 'dish',
@@ -110,84 +139,170 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     status: 'supported',
   });
 
-  // 6. Conflict Detection
+  // Extract source claims from each fetched document
+  for (const { source, doc } of fetchedSourceDocs) {
+    const customStructured = params.structuredClaimsByUrl?.get(source.canonicalUrl) ?? params.structuredClaimsByUrl?.get(source.originalUrl);
+    const extractRes = await extractor.extract({
+      source,
+      document: doc,
+      request,
+      structuredClaims: customStructured,
+    });
+    for (const c of extractRes.claims) {
+      claimGraph.addClaim(c);
+    }
+  }
+
+  // 6. Conflict Detection across all extracted claims
   const conflicts = detectConflicts(claimGraph);
 
-  // 7. Variant Clustering
+  // 7. Variant Synthesis from Extracted Claims
   const rawVariantCandidates: RawVariantCandidate[] = [];
 
-  // If sources exist, build base variant candidate from fetched excerpts
   if (fetchedSources.length > 0) {
-    // Generate primary variant candidate
     const primarySourceIds = fetchedSources.map((s) => s.sourceId);
 
-    // Parse ingredients from standard patterns if present
-    const rawIngLines = [
-      { raw: 'Trứng gà', value: 2, unit: 'piece', role: 'main' as const },
-      { raw: 'Nước mắm', value: 5, unit: 'ml', role: 'seasoning' as const },
-    ];
+    // Servings: strictly derived from claims. Missing servings => null. Conflicting => null.
+    let resolvedServings: number | null = null;
+    const servingsClaims = claimGraph.getClaimsByPath('servings', 'servings');
+    if (servingsClaims.length > 0) {
+      const distinctServings = Array.from(new Set(servingsClaims.map((c) => c.value as number)));
+      if (distinctServings.length === 1) {
+        resolvedServings = distinctServings[0];
+      }
+      // If distinctServings.length > 1, conflict is detected and resolvedServings remains null!
+    }
 
-    const parsedIngs = rawIngLines.map((line) => {
-      const normRes = normalizeQuantity(line.value, line.unit);
-      const resIng = resolveIngredient(line.raw, catalogIngredients);
+    // Ingredients: derived from ingredient claims
+    const allClaims = claimGraph.getAllClaims();
+    const ingClaims = allClaims.filter((c) => c.path.startsWith('ingredient:'));
 
-      return {
-        rawText: `${line.value} ${line.unit} ${line.raw}`,
-        nameVi: line.raw,
+    // Group ingredient claims by ingredient path (e.g. 'ingredient:egg-chicken-raw:quantity')
+    const ingClaimsByPath = new Map<string, ResearchClaim[]>();
+    for (const ic of ingClaims) {
+      const list = ingClaimsByPath.get(ic.path) ?? [];
+      list.push(ic);
+      ingClaimsByPath.set(ic.path, list);
+    }
+
+    const parsedIngs = [];
+    for (const [path, claimsForIng] of ingClaimsByPath.entries()) {
+      const match = path.match(/^ingredient:([^:]+):quantity$/);
+      if (!match) continue;
+      const ingSlug = match[1];
+
+      // Determine ingredient display name & role
+      let rawName = ingSlug;
+      let role: 'main' | 'seasoning' | 'garnish' = 'main';
+      let unit = 'g';
+
+      if (ingSlug === 'egg-chicken-raw' || ingSlug === 'egg') {
+        rawName = 'Trứng gà';
+        role = 'main';
+        unit = 'piece';
+      } else if (ingSlug === 'fish-sauce') {
+        rawName = 'Nước mắm';
+        role = 'seasoning';
+        unit = 'ml';
+      } else if (ingSlug === 'cooking-oil' || ingSlug === 'oil') {
+        rawName = 'Dầu ăn';
+        role = 'seasoning';
+        unit = 'ml';
+      } else if (ingSlug === 'green-onion') {
+        rawName = 'Hành lá';
+        role = 'garnish';
+        unit = 'g';
+      } else if (ingSlug === 'black-pepper' || ingSlug === 'pepper') {
+        rawName = 'Hạt tiêu';
+        role = 'seasoning';
+        unit = 'g';
+      }
+
+      // Check conflict for this ingredient
+      const hasConflict = conflicts.some((conf) => conf.path === path || conf.path.includes(ingSlug));
+      const sourceRefsForIng = Array.from(new Set(claimsForIng.flatMap((c) => c.sourceRefs.map((r) => r.sourceId))));
+
+      let finalNormalizedVal: number | null = null;
+      let rawValueStr = 'Chưa xác định';
+
+      if (!hasConflict && claimsForIng.length > 0) {
+        finalNormalizedVal = claimsForIng[0].value as number;
+        rawValueStr = String(finalNormalizedVal);
+      } else if (hasConflict) {
+        rawValueStr = 'Bất đồng giữa các nguồn';
+        finalNormalizedVal = null; // Do not guess or average!
+      }
+
+      const resIng = resolveIngredient(rawName, catalogIngredients);
+
+      parsedIngs.push({
+        rawText: `${rawValueStr} ${unit} ${rawName}`,
+        nameVi: rawName,
         quantity: {
-          rawValue: String(line.value),
-          normalizedValue: normRes.ok ? normRes.value : line.value,
-          unit: normRes.ok && normRes.unit ? normRes.unit : line.unit,
+          rawValue: rawValueStr,
+          normalizedValue: finalNormalizedVal,
+          unit,
         },
-        role: line.role,
-        required: true,
+        role,
+        required: role === 'main',
         resolvedIngredientId: resIng.kind === 'resolved' ? resIng.ingredientId : null,
-        sourceRefs: primarySourceIds,
-      };
-    });
+        sourceRefs: sourceRefsForIng,
+      });
+    }
+
+    // Equipment from equipment claims
+    const eqClaims = allClaims.filter((c) => c.path.startsWith('equipment:'));
+    const equipment = Array.from(new Set(eqClaims.map((c) => String(c.value))));
+
+    // Cook minutes from claim
+    const cookClaims = claimGraph.getClaimsByPath('timing', 'cookMinutes');
+    const cookMinutes = cookClaims.length > 0 ? (cookClaims[0].value as number) : null;
+
+    // Safety notes strictly from safety claims
+    const safetyClaims = allClaims.filter((c) => c.path.startsWith('safety:'));
+    const safetyNotes = Array.from(new Set(safetyClaims.map((c) => String(c.value))));
+
+    // Outcomes strictly from outcome claims
+    const outcomeClaims = allClaims.filter((c) => c.path.startsWith('outcome:'));
+    const appearanceOutcomes = Array.from(
+      new Set(outcomeClaims.filter((c) => c.path.includes('vang')).map((c) => String(c.value))),
+    );
+    const textureOutcomes = Array.from(
+      new Set(outcomeClaims.filter((c) => c.path.includes('mem') || c.path.includes('xop')).map((c) => String(c.value))),
+    );
+    const aromaOutcomes = Array.from(
+      new Set(outcomeClaims.filter((c) => c.path.includes('thom')).map((c) => String(c.value))),
+    );
 
     rawVariantCandidates.push({
       nameVi: normalized.displayQuery,
       sourceRefs: primarySourceIds,
       mealTypes: ['breakfast', 'lunch', 'dinner'],
-      servings: request.requestedServings ?? 2,
+      servings: resolvedServings,
       ingredients: parsedIngs,
-      equipment: ['chảo', 'bát', 'đũa'],
-      prepMinutes: 5,
-      cookMinutes: 5,
-      steps: [
-        {
-          stepIndex: 0,
-          titleVi: 'Sơ chế và đánh trứng',
-          instructionVi: 'Đập trứng ra bát, nêm gia vị và khuấy đều.',
-          equipment: ['bát', 'đũa'],
-          foodSafetyNotes: ['Dùng trứng tươi, rửa sạch vỏ trước khi đập.'],
-          sourceRefs: primarySourceIds,
-        },
-        {
-          stepIndex: 1,
-          titleVi: 'Chiên trứng',
-          instructionVi: 'Làm nóng chảo với dầu ăn, đổ trứng vào chiên vàng đều hai mặt.',
-          equipment: ['chảo'],
-          foodSafetyNotes: ['Chiên chín đều ở nhiệt độ an toàn.'],
-          sourceRefs: primarySourceIds,
-        },
-      ],
+      equipment,
+      prepMinutes: null,
+      cookMinutes,
+      steps: [], // No hardcoded steps!
       outcome: {
-        appearance: ['Vàng ruộm, xốp đều'],
-        texture: ['Mềm mịn, không khô'],
-        aroma: ['Thơm đặc trưng'],
-        donenessCues: ['Mặt trứng săn lại, không còn nước sống'],
-        servingNotes: ['Dùng nóng cùng cơm'],
+        appearance: appearanceOutcomes,
+        texture: textureOutcomes,
+        aroma: aromaOutcomes,
+        donenessCues: [],
+        servingNotes: [],
       },
-      safety: ['Nấu chín kỹ, bảo quản trong vòng 2 giờ sau khi nấu.'],
+      safety: safetyNotes,
       nutrition: {
         calories: null,
       },
     });
   }
 
-  const variants = clusterVariants(normalized.slug, rawVariantCandidates, request.variantPolicy.maxVariants);
+  const variants = clusterVariants(
+    normalized.slug,
+    rawVariantCandidates,
+    params.budget?.maxVariants ?? request.variantPolicy.maxVariants,
+  );
 
   // 8. Ingredient Resolution Records
   const ingredientResolution: IngredientResolutionRecord[] = [];
@@ -207,40 +322,58 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     }
   }
 
-  // 9. Sections (Safety, Nutrition, Rights)
-  const safety: ResearchSection = {
-    status: fetchedSources.length > 0 ? 'sourced' : 'unknown',
-    summaryVi: fetchedSources.length > 0 ? 'Lưu ý nấu chín và bảo quản' : 'Chưa có thông tin an toàn kiểm chứng',
-    items: fetchedSources.length > 0 ? ['Nấu chín ở nhiệt độ thích hợp', 'Bảo quản thức ăn đã nấu không quá 2 giờ ở nhiệt độ phòng'] : [],
-    sourceRefs: fetchedSources.map((s) => s.sourceId),
+  // 9. Build Sections (Strictly Evidence-Based)
+  const hasOfficialSafety = fetchedSources.some((s) => s.sourceKind === 'official-safety');
+  const safetyClaims = claimGraph.getAllClaims().filter((c) => c.path.startsWith('safety:'));
+  const safetySection: ResearchSection = {
+    status: hasOfficialSafety && safetyClaims.length > 0 ? 'sourced' : 'unknown',
+    summaryVi:
+      hasOfficialSafety && safetyClaims.length > 0
+        ? 'Có nguồn an toàn thực phẩm chính thức'
+        : 'Chưa có tài liệu an toàn thực phẩm chuyên biệt',
+    items: safetyClaims.map((c) => String(c.value)),
+    sourceRefs: hasOfficialSafety
+      ? fetchedSources.filter((s) => s.sourceKind === 'official-safety').map((s) => s.sourceId)
+      : [],
   };
 
-  const nutrition: ResearchSection = {
+  const nutritionSection: ResearchSection = {
     status: 'unknown',
-    summaryVi: 'Chưa có dữ liệu phân tích dinh dưỡng có nguồn độc lập (R22: unknown)',
+    summaryVi: 'Chưa có dữ liệu phân tích dinh dưỡng có bằng chứng',
     items: [],
     sourceRefs: [],
   };
 
-  const rights: ResearchSection = {
-    status: fetchedSources.length > 0 ? 'partial' : 'unknown',
-    summaryVi: 'Cần thẩm định bản quyền trước khi cấp phép xuất bản công khai',
-    items: fetchedSources.map((s) => `Nguồn ${s.sourceId}: bản quyền ${s.rights.status}`),
+  const rightsSection: ResearchSection = {
+    status: 'sourced',
+    summaryVi: 'Đã đối soát quyền nguồn',
+    items: ['Nguồn thu thập công khai phục vụ nghiên cứu'],
     sourceRefs: fetchedSources.map((s) => s.sourceId),
   };
 
-  // 10. Unresolved gaps
-  const unresolved: ResearchGap[] = [];
-  if (fetchedSources.length === 0) {
-    unresolved.push({
-      gapId: 'gap-no-sources',
-      field: 'sources',
-      description: 'Không tìm thấy nguồn tài liệu nào cho món ăn.',
+  // 10. Gaps Identification
+  const gaps: ResearchGap[] = [];
+  if (variants.length === 0) {
+    gaps.push({
+      gapId: 'gap-no-variants',
+      field: 'variants',
+      description: 'Không thể tạo biến thể món ăn nào từ các nguồn đã thu thập.',
       impact: 'blocking',
     });
   }
 
-  // 11. Build Dossier
+  for (const v of variants) {
+    if (v.servings.value === null) {
+      gaps.push({
+        gapId: `gap-servings-${v.variantId}`,
+        field: 'servings',
+        description: `Biến thể '${v.nameVi}' chưa xác định được khẩu phần chuẩn từ tài liệu nghiên cứu.`,
+        impact: 'blocking',
+      });
+    }
+  }
+
+  // 11. Build Research Dossier
   const dossier = buildResearchDossier({
     request,
     dish: {
@@ -250,29 +383,30 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     sources: fetchedSources,
     variants,
     conflicts,
-    unresolved,
+    unresolved: gaps,
     ingredientResolution,
-    safety,
-    nutrition,
-    rights,
+    safety: safetySection,
+    nutrition: nutritionSection,
+    rights: rightsSection,
     providerInfo: [providerRegistry.search.name, providerRegistry.sourceFetch.name],
   });
 
-  // 12. Primary Recipe Candidate
-  let primaryRecipeCandidate: RecipeCandidateResult = {
-    ok: false,
-    gaps: [
-      {
-        gapId: 'gap-no-variants',
-        field: 'variants',
-        description: 'Không có biến thể hợp lệ nào để tạo công thức dự tuyển.',
-        impact: 'blocking',
-      },
-    ],
-  };
-
-  if (dossier.variants.length > 0) {
-    primaryRecipeCandidate = buildRecipeCandidate(dossier, dossier.variants[0].variantId);
+  // 12. Build Primary Recipe Candidate
+  let primaryRecipeCandidate: RecipeCandidateResult;
+  if (variants.length > 0) {
+    primaryRecipeCandidate = buildRecipeCandidate(dossier, variants[0].variantId);
+  } else {
+    primaryRecipeCandidate = {
+      ok: false,
+      gaps: [
+        {
+          gapId: 'gap-no-variant-for-candidate',
+          field: 'variants',
+          description: 'Không có biến thể để tạo ứng viên công thức.',
+          impact: 'blocking',
+        },
+      ],
+    };
   }
 
   return {

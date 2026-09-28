@@ -20,8 +20,8 @@ describe('C07: Research Lab UI', () => {
       expect(screen.getByText(/Chỉ số bao phủ bằng chứng/i)).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Biến thể/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nguồn tài liệu/i)).toBeInTheDocument();
-    expect(screen.getByText(/Xuất dữ liệu \/ AI Prompt/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Biến thể/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nguồn tài liệu/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Xuất dữ liệu \/ AI Prompt/i })).toBeInTheDocument();
   });
 });

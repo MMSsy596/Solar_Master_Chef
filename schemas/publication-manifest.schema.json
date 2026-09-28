@@ -64,6 +64,8 @@
         },
         "sourceVariantIds": {
           "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": {
             "type": "string",
             "minLength": 1
@@ -93,7 +95,7 @@
               "minItems": 1,
               "items": {
                 "type": "string",
-                "pattern": "^github:"
+                "pattern": "^(?:github:issue-comment:[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+#\\d+:\\d+|github:pr-review:[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+#\\d+:\\d+|github:commit:[a-f0-9]{40})$"
               }
             },
             "decision": {
@@ -110,10 +112,10 @@
               ],
               "additionalProperties": false,
               "properties": {
-                "temperatureVerified": { "type": "boolean" },
-                "allergenClearanceVerified": { "type": "boolean" },
-                "servingProtocolCompliant": { "type": "boolean" },
-                "measurementPolicyCompliant": { "type": "boolean" }
+                "temperatureVerified": { "type": "boolean", "const": true },
+                "allergenClearanceVerified": { "type": "boolean", "const": true },
+                "servingProtocolCompliant": { "type": "boolean", "const": true },
+                "measurementPolicyCompliant": { "type": "boolean", "const": true }
               }
             }
           }
@@ -148,7 +150,7 @@
               "minItems": 1,
               "items": {
                 "type": "string",
-                "pattern": "^github:"
+                "pattern": "^(?:github:issue-comment:[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+#\\d+:\\d+|github:pr-review:[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+#\\d+:\\d+|github:commit:[a-f0-9]{40})$"
               }
             }
           }
@@ -172,7 +174,7 @@
             },
             "evidenceRef": {
               "type": "string",
-              "pattern": "^github:"
+              "pattern": "^(?:github:issue-comment:[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+#\\d+:\\d+|github:pr-review:[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+#\\d+:\\d+|github:commit:[a-f0-9]{40})$"
             }
           }
         },

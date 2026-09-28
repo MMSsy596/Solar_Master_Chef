@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "dossierId": "dossier-trung-chien-req-trung-chien-muk0d84q",
+  "dossierId": "dossier-trung-chien-req-trung-chien-mukmyshp",
   "request": {
     "schemaVersion": 1,
-    "requestId": "req-trung-chien-muk0d84q",
+    "requestId": "req-trung-chien-mukmyshp",
     "query": "Trứng Chiên",
     "locale": "vi-VN",
     "variantPolicy": {
@@ -34,7 +34,7 @@
     "canonicalNameVi": "Trứng Chiên",
     "aliases": []
   },
-  "status": "researched",
+  "status": "needs_review",
   "sources": [
     {
       "sourceId": "src-4135f923",
@@ -104,11 +104,11 @@
       },
       "ingredients": [
         {
-          "rawText": "2 piece Trứng gà",
+          "rawText": "3 piece Trứng gà",
           "nameVi": "Trứng gà",
           "quantity": {
-            "rawValue": "2",
-            "normalizedValue": 2,
+            "rawValue": "3",
+            "normalizedValue": 3,
             "unit": "piece"
           },
           "role": "main",
@@ -120,15 +120,15 @@
           ]
         },
         {
-          "rawText": "5 ml Nước mắm",
+          "rawText": "10 ml Nước mắm",
           "nameVi": "Nước mắm",
           "quantity": {
-            "rawValue": "5",
-            "normalizedValue": 5,
+            "rawValue": "10",
+            "normalizedValue": 10,
             "unit": "ml"
           },
           "role": "seasoning",
-          "required": true,
+          "required": false,
           "resolvedIngredientId": null,
           "sourceRefs": [
             "src-4135f923",
@@ -137,11 +137,7 @@
         }
       ],
       "equipment": {
-        "value": [
-          "bát",
-          "chảo",
-          "đũa"
-        ],
+        "value": [],
         "sourceRefs": [
           "src-18aadbd4",
           "src-4135f923"
@@ -150,7 +146,7 @@
       },
       "timing": {
         "prepMinutes": {
-          "value": 5,
+          "value": null,
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -158,7 +154,7 @@
           "confidence": "multi-source"
         },
         "cookMinutes": {
-          "value": 5,
+          "value": null,
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -166,44 +162,10 @@
           "confidence": "multi-source"
         }
       },
-      "steps": [
-        {
-          "stepIndex": 0,
-          "titleVi": "Sơ chế và đánh trứng",
-          "instructionVi": "Đập trứng ra bát, nêm gia vị và khuấy đều.",
-          "equipment": [
-            "bát",
-            "đũa"
-          ],
-          "foodSafetyNotes": [
-            "Dùng trứng tươi, rửa sạch vỏ trước khi đập."
-          ],
-          "sourceRefs": [
-            "src-4135f923",
-            "src-18aadbd4"
-          ]
-        },
-        {
-          "stepIndex": 1,
-          "titleVi": "Chiên trứng",
-          "instructionVi": "Làm nóng chảo với dầu ăn, đổ trứng vào chiên vàng đều hai mặt.",
-          "equipment": [
-            "chảo"
-          ],
-          "foodSafetyNotes": [
-            "Chiên chín đều ở nhiệt độ an toàn."
-          ],
-          "sourceRefs": [
-            "src-4135f923",
-            "src-18aadbd4"
-          ]
-        }
-      ],
+      "steps": [],
       "outcome": {
         "appearance": {
-          "value": [
-            "Vàng ruộm, xốp đều"
-          ],
+          "value": [],
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -211,9 +173,7 @@
           "confidence": "multi-source"
         },
         "texture": {
-          "value": [
-            "Mềm mịn, không khô"
-          ],
+          "value": [],
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -221,9 +181,7 @@
           "confidence": "multi-source"
         },
         "aroma": {
-          "value": [
-            "Thơm đặc trưng"
-          ],
+          "value": [],
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -231,9 +189,7 @@
           "confidence": "multi-source"
         },
         "donenessCues": {
-          "value": [
-            "Mặt trứng săn lại, không còn nước sống"
-          ],
+          "value": [],
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -241,9 +197,7 @@
           "confidence": "multi-source"
         },
         "servingNotes": {
-          "value": [
-            "Dùng nóng cùng cơm"
-          ],
+          "value": [],
           "sourceRefs": [
             "src-18aadbd4",
             "src-4135f923"
@@ -252,9 +206,7 @@
         }
       },
       "safety": {
-        "value": [
-          "Nấu chín kỹ, bảo quản trong vòng 2 giờ sau khi nấu."
-        ],
+        "value": [],
         "sourceRefs": [
           "src-18aadbd4",
           "src-4135f923"
@@ -269,7 +221,48 @@
       }
     }
   ],
-  "conflicts": [],
+  "conflicts": [
+    {
+      "conflictId": "conflict-1",
+      "path": "ingredient",
+      "description": "Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "status": "conflict",
+      "candidates": [
+        {
+          "value": 3,
+          "sourceRefs": [
+            "src-4135f923"
+          ]
+        },
+        {
+          "value": 2,
+          "sourceRefs": [
+            "src-18aadbd4"
+          ]
+        }
+      ]
+    },
+    {
+      "conflictId": "conflict-2",
+      "path": "ingredient",
+      "description": "Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "status": "conflict",
+      "candidates": [
+        {
+          "value": 10,
+          "sourceRefs": [
+            "src-4135f923"
+          ]
+        },
+        {
+          "value": 5,
+          "sourceRefs": [
+            "src-18aadbd4"
+          ]
+        }
+      ]
+    }
+  ],
   "unresolved": [],
   "ingredientResolution": [
     {
@@ -299,29 +292,22 @@
     }
   ],
   "safety": {
-    "status": "sourced",
-    "summaryVi": "Lưu ý nấu chín và bảo quản",
-    "items": [
-      "Nấu chín ở nhiệt độ thích hợp",
-      "Bảo quản thức ăn đã nấu không quá 2 giờ ở nhiệt độ phòng"
-    ],
-    "sourceRefs": [
-      "src-4135f923",
-      "src-18aadbd4"
-    ]
+    "status": "unknown",
+    "summaryVi": "Chưa có tài liệu an toàn thực phẩm chuyên biệt",
+    "items": [],
+    "sourceRefs": []
   },
   "nutrition": {
     "status": "unknown",
-    "summaryVi": "Chưa có dữ liệu phân tích dinh dưỡng có nguồn độc lập (R22: unknown)",
+    "summaryVi": "Chưa có dữ liệu phân tích dinh dưỡng có bằng chứng",
     "items": [],
     "sourceRefs": []
   },
   "rights": {
-    "status": "partial",
-    "summaryVi": "Cần thẩm định bản quyền trước khi cấp phép xuất bản công khai",
+    "status": "sourced",
+    "summaryVi": "Đã đối soát quyền nguồn",
     "items": [
-      "Nguồn src-4135f923: bản quyền unknown",
-      "Nguồn src-18aadbd4: bản quyền unknown"
+      "Nguồn thu thập công khai phục vụ nghiên cứu"
     ],
     "sourceRefs": [
       "src-4135f923",
@@ -333,24 +319,27 @@
       "identity": 1,
       "servings": 1,
       "quantities": 1,
-      "steps": 1,
-      "timing": 1,
+      "steps": 0,
+      "timing": 0,
       "ingredients": 0,
-      "safety": 1,
+      "safety": 0,
       "nutrition": 0,
       "rights": 0,
-      "outcome": 1
+      "outcome": 0
     },
     "sourceCount": 2,
     "independentDomainCount": 2,
-    "conflictCount": 0,
+    "conflictCount": 2,
     "unresolvedCount": 0,
     "blockers": [],
     "warnings": [
-      "Thông tin dinh dưỡng / calo chưa có nguồn kiểm chứng độc lập (R22: ghi nhận unknown)."
+      "Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+      "Thông tin dinh dưỡng / calo chưa có nguồn kiểm chứng độc lập (R22: ghi nhận unknown).",
+      "Thông tin an toàn thực phẩm chưa có nguồn thẩm định."
     ]
   },
-  "generatedAt": "2026-09-27T16:03:40.785Z",
+  "generatedAt": "2026-09-28T02:36:18.506Z",
   "generator": {
     "engineVersion": "0.1.0",
     "providerInfo": [

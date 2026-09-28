@@ -16,4 +16,6 @@ export * from './recipeCandidateBuilder.ts';
 export * from './serializers.ts';
 export * from './securityGuard.ts';
 export * from './pipeline.ts';
+export * from './claimExtractor.ts';
 export * from './providers/index.ts';
+export * from './apiHandler.ts';

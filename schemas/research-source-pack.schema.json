@@ -67,7 +67,13 @@
             "public-domain"
           ]
         },
-        "license": { "type": "string" }
+        "license": { "type": "string" },
+        "structuredClaims": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
       }
     }
   }

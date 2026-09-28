@@ -135,4 +135,92 @@ describe('C05: Providers and Security Matrix', () => {
       ).rejects.toThrowError(/Dịch vụ AI cấu trúc từ xa \(LLM API\) chưa được cấu hình/);
     });
   });
+
+  describe('Comprehensive SSRF Guard and safeFetch (NET-R01..R05)', () => {
+    it('NET-R01: blocks public to private redirect', async () => {
+      const { safeFetch } = await import('../../src/research/securityGuard.ts');
+      const fakeFetch: typeof fetch = async (url) => {
+        if (url.toString() === 'https://example.com/redirect-to-private') {
+          return new Response(null, {
+            status: 302,
+            headers: { location: 'http://192.168.1.1/admin' },
+          });
+        }
+        return new Response('ok');
+      };
+
+      await expect(
+        safeFetch('https://example.com/redirect-to-private', {
+          fetchFn: fakeFetch,
+          dnsLookup: async () => ['93.184.216.34'], // public IP for example.com
+        }),
+      ).rejects.toThrowError(/Truy cập vào IP riêng tư \/ link-local \/ loopback bị chặn/);
+    });
+
+    it('NET-R02: blocks hostname whose DNS resolves to private IPv4', async () => {
+      const { safeFetch } = await import('../../src/research/securityGuard.ts');
+      const fakeDns = async (hostname: string) => {
+        if (hostname === 'innocent-looking-public.com') {
+          return ['10.0.0.5']; // Private IPv4!
+        }
+        return ['93.184.216.34'];
+      };
+
+      await expect(
+        safeFetch('https://innocent-looking-public.com/recipe', {
+          dnsLookup: fakeDns,
+          fetchFn: async () => new Response('ok'),
+        }),
+      ).rejects.toThrowError(/phân giải sang địa chỉ IP nội bộ bị chặn: '10.0.0.5'/);
+    });
+
+    it('NET-R03: blocks hostname whose DNS resolves to private IPv6 (e.g. ::1 or fc00::/7)', async () => {
+      const { safeFetch } = await import('../../src/research/securityGuard.ts');
+      const fakeDns = async () => ['fd12:3456:789a::1']; // fc00::/7 ULA!
+
+      await expect(
+        safeFetch('https://ipv6-internal.example.org/recipe', {
+          dnsLookup: fakeDns,
+          fetchFn: async () => new Response('ok'),
+        }),
+      ).rejects.toThrowError(/phân giải sang địa chỉ IP nội bộ bị chặn: 'fd12:3456:789a::1'/);
+    });
+
+    it('NET-R04: allows public resolution and fetches successfully', async () => {
+      const { safeFetch } = await import('../../src/research/securityGuard.ts');
+      const fakeDns = async () => ['93.184.216.34']; // Public IP
+      const fakeFetch: typeof fetch = async () => new Response('<html><title>Món ngon</title></html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      });
+
+      const { response, finalUrl } = await safeFetch('https://example.com/mon-ngon', {
+        dnsLookup: fakeDns,
+        fetchFn: fakeFetch,
+      });
+
+      expect(response.status).toBe(200);
+      expect(finalUrl).toBe('https://example.com/mon-ngon');
+    });
+
+    it('NET-R05: enforces redirect cap and rejects when exceeded', async () => {
+      const { safeFetch } = await import('../../src/research/securityGuard.ts');
+      let redirectIndex = 0;
+      const fakeFetch: typeof fetch = async () => {
+        redirectIndex++;
+        return new Response(null, {
+          status: 302,
+          headers: { location: `https://example.com/step-${redirectIndex}` },
+        });
+      };
+
+      await expect(
+        safeFetch('https://example.com/infinite-loop', {
+          dnsLookup: async () => ['93.184.216.34'],
+          fetchFn: fakeFetch,
+          maxRedirects: 3,
+        }),
+      ).rejects.toThrowError(/Vượt quá giới hạn chuyển hướng \(redirect cap: 3\)/);
+    });
+  });
 });

@@ -1,8 +1,9 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { readdir, readFile, stat, writeFile, mkdir } from 'node:fs/promises';
+import { resolve, join, dirname } from 'node:path';
+import process from 'node:process';
 import { validatePublicationManifest } from '../src/research/validators.ts';
+import { validateRecipe, validateSource } from '../src/domain/contract.ts';
 import { sha256RecipeDigest } from '../src/publication/canonicalRecipe.ts';
-import { validateRecipe } from '../src/domain/contract.ts';
 import type { Recipe, Source } from '../src/domain/types.ts';
 import type { TrustedPublicationManifest } from '../src/research/types.ts';
 
@@ -10,7 +11,9 @@ const MAX_JSON_BYTES = 2_000_000;
 
 async function readJson<T>(file: string): Promise<T> {
   const metadata = await stat(file);
-  if (metadata.size > MAX_JSON_BYTES) throw new Error(`${file}: JSON vượt quá giới hạn 2 MB`);
+  if (metadata.size > MAX_JSON_BYTES) {
+    throw new Error(`${file}: JSON vượt quá giới hạn 2 MB`);
+  }
   return JSON.parse(await readFile(file, 'utf8')) as T;
 }
 
@@ -46,10 +49,21 @@ export async function buildPublicCatalog(options?: BuildPublicCatalogOptions): P
 
   const manifest: TrustedPublicationManifest = manifestValidation.value;
 
-  // 2. Read Sources
+  // 2. Read Sources (support file or directory)
   let allSources: Source[] = [];
   try {
-    allSources = await readJson<Source[]>(sourcesPath);
+    const sStat = await stat(sourcesPath);
+    if (sStat.isDirectory()) {
+      const files = await readdir(sourcesPath);
+      for (const f of files) {
+        if (f.endsWith('.json')) {
+          const s = await readJson<Source>(join(sourcesPath, f));
+          allSources.push(s);
+        }
+      }
+    } else {
+      allSources = await readJson<Source[]>(sourcesPath);
+    }
   } catch {
     allSources = [];
   }
@@ -67,9 +81,39 @@ export async function buildPublicCatalog(options?: BuildPublicCatalogOptions): P
       continue;
     }
 
+    // Require approved QA decision
+    if (entry.qa.decision !== 'approved') {
+      throw new Error(`Công thức '${entry.recipeId}' có quyết định QA không phải 'approved'!`);
+    }
+
+    // Strict safety check verification (PUB-R01)
+    const safety = entry.qa.safetyCheck;
+    if (
+      !safety ||
+      safety.temperatureVerified !== true ||
+      safety.allergenClearanceVerified !== true ||
+      safety.servingProtocolCompliant !== true ||
+      safety.measurementPolicyCompliant !== true
+    ) {
+      throw new Error(`Công thức '${entry.recipeId}' có kiểm tra an toàn QA chưa hoàn tất hoặc không đạt tiêu chuẩn!`);
+    }
+
     // Require approved recipe text rights
     if (entry.rights.recipeText !== 'approved') {
-      continue;
+      throw new Error(`Công thức '${entry.recipeId}' chưa được cấp phép bản quyền văn bản!`);
+    }
+
+    // Require owner approval
+    if (!entry.ownerApproval || !entry.ownerApproval.approvedBy || !entry.ownerApproval.approvedAt || !entry.ownerApproval.evidenceRef) {
+      throw new Error(`Công thức '${entry.recipeId}' thiếu phê duyệt chính thức từ Project Owner!`);
+    }
+
+    // Require non-empty and unique sourceVariantIds (PUB-R02, PUB-R03)
+    if (!entry.sourceVariantIds || entry.sourceVariantIds.length === 0) {
+      throw new Error(`Công thức '${entry.recipeId}' có danh sách sourceVariantIds rỗng!`);
+    }
+    if (new Set(entry.sourceVariantIds).size !== entry.sourceVariantIds.length) {
+      throw new Error(`Công thức '${entry.recipeId}' chứa sourceVariantIds bị trùng lặp!`);
     }
 
     // Check recipe file
@@ -106,13 +150,18 @@ export async function buildPublicCatalog(options?: BuildPublicCatalogOptions): P
     }
   }
 
-  // 4. Project Associated Sources
+  // 4. Project Associated Sources & Enforce Referential Integrity (PUB-R04, PUB-R05)
   const projectedSources: Source[] = [];
   for (const sId of requiredSourceIds) {
     const found = sourcesById.get(sId);
-    if (found) {
-      projectedSources.push(found);
+    if (!found) {
+      throw new Error(`Nguồn tham chiếu '${sId}' trong công thức đã duyệt không tìm thấy trong danh mục nguồn ('${sourcesPath}')!`);
     }
+    const sourceValidation = validateSource(found);
+    if (!sourceValidation.ok) {
+      throw new Error(`Nguồn tham chiếu '${sId}' không hợp lệ theo Source schema v1: ${sourceValidation.errors.join('; ')}`);
+    }
+    projectedSources.push(sourceValidation.value);
   }
 
   // 5. Generate Output Module

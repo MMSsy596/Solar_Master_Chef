@@ -269,6 +269,7 @@ export interface ManualSourcePackItem {
   author?: string;
   rightsStatus?: RightsStatus;
   license?: string;
+  structuredClaims?: ResearchClaim[];
 }
 
 export interface ManualSourcePack {

@@ -42,10 +42,16 @@ async function run(): Promise<void> {
   );
 
   const errors: string[] = [];
+  let nonRevokedApprovedCount = 0;
 
   for (let i = 0; i < manifest.entries.length; i++) {
     const entry = manifest.entries[i];
     const pathPrefix = `entries[${i}] (${entry.recipeId})`;
+
+    if (entry.revoked) {
+      continue;
+    }
+    nonRevokedApprovedCount++;
 
     // Check recipe file existence in content/recipes
     const recipePath = resolve('content', 'recipes', `${entry.recipeId}.json`);
@@ -72,10 +78,38 @@ async function run(): Promise<void> {
       errors.push(`${pathPrefix}: Quyết định QA phải là 'approved'`);
     }
 
+    // Check strict safety booleans
+    const safety = entry.qa.safetyCheck;
+    if (
+      !safety ||
+      safety.temperatureVerified !== true ||
+      safety.allergenClearanceVerified !== true ||
+      safety.servingProtocolCompliant !== true ||
+      safety.measurementPolicyCompliant !== true
+    ) {
+      errors.push(`${pathPrefix}: Toàn bộ 4 tiêu chí an toàn (safetyCheck) phải đạt true`);
+    }
+
     // Check Rights decision
     if (entry.rights.recipeText !== 'approved') {
       errors.push(`${pathPrefix}: Quyền văn bản recipeText phải là 'approved'`);
     }
+
+    // Check Owner approval
+    if (!entry.ownerApproval?.approvedBy || !entry.ownerApproval?.approvedAt || !entry.ownerApproval?.evidenceRef) {
+      errors.push(`${pathPrefix}: Thiếu thông tin phê duyệt của Owner`);
+    }
+
+    // Check sourceVariantIds
+    if (!entry.sourceVariantIds || entry.sourceVariantIds.length === 0) {
+      errors.push(`${pathPrefix}: sourceVariantIds không được rỗng`);
+    } else if (new Set(entry.sourceVariantIds).size !== entry.sourceVariantIds.length) {
+      errors.push(`${pathPrefix}: sourceVariantIds không được chứa phần tử trùng lặp`);
+    }
+  }
+
+  if (manifest.approvedCount !== nonRevokedApprovedCount) {
+    errors.push(`approvedCount (${manifest.approvedCount}) không khớp với số bản ghi hợp lệ (${nonRevokedApprovedCount})`);
   }
 
   if (errors.length > 0) {

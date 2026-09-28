@@ -1,64 +1,59 @@
 import type { SourceDocument } from '../types.ts';
 import type { SourceFetchProvider } from './types.ts';
 import { ResearchError } from '../errors.ts';
-import { extractExcerpts, sanitizeHtmlToText, validateSafeUrl } from '../securityGuard.ts';
+import { extractExcerpts, sanitizeHtmlToText, safeFetch, type DnsLookupFn } from '../securityGuard.ts';
 
 export interface HttpFetchOptions {
   maxBytes?: number;
   timeoutMs?: number;
+  dnsLookup?: DnsLookupFn;
+  fetchFn?: typeof fetch;
+  maxRetries?: number;
+  backoffMs?: number;
 }
 
 export class HttpSourceFetchProvider implements SourceFetchProvider {
   readonly name = 'http-fetch';
   private readonly maxBytes: number;
   private readonly timeoutMs: number;
+  private readonly dnsLookup?: DnsLookupFn;
+  private readonly fetchFn?: typeof fetch;
+  private readonly maxRetries: number;
+  private readonly backoffMs: number;
 
   constructor(options?: HttpFetchOptions) {
     this.maxBytes = options?.maxBytes ?? 2_000_000; // 2 MB limit
     this.timeoutMs = options?.timeoutMs ?? 8_000; // 8 seconds
+    this.dnsLookup = options?.dnsLookup;
+    this.fetchFn = options?.fetchFn;
+    this.maxRetries = options?.maxRetries ?? 2;
+    this.backoffMs = options?.backoffMs ?? 300;
   }
 
   async fetchSource(urlStr: string): Promise<SourceDocument> {
-    const validatedUrl = validateSafeUrl(urlStr);
+    let lastError: unknown;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    let response: Response;
-    try {
-      response = await fetch(validatedUrl.toString(), {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'SolarMasterChef-ResearchBot/1.0 (+https://github.com/MMSsy596/Solar_Master_Chef)',
-          Accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.8',
-        },
-        redirect: 'follow',
-      });
-    } catch (err: unknown) {
-      clearTimeout(timer);
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw new ResearchError('FETCH_FAILED', `Quá thời gian kết nối tải nguồn (timeout ${this.timeoutMs}ms): '${urlStr}'`, {
-          isTransient: true,
+    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+      try {
+        const { response, finalUrl } = await safeFetch(urlStr, {
+          timeoutMs: this.timeoutMs,
+          dnsLookup: this.dnsLookup,
+          fetchFn: this.fetchFn,
+          maxRedirects: 5,
         });
-      }
-      throw new ResearchError('FETCH_FAILED', `Không thể tải trang: ${err instanceof Error ? err.message : String(err)}`, {
-        isTransient: true,
-      });
-    } finally {
-      clearTimeout(timer);
-    }
 
-    // Validate redirect target if redirected
-    if (response.url && response.url !== validatedUrl.toString()) {
-      validateSafeUrl(response.url);
-    }
-
-    if (!response.ok) {
-      throw new ResearchError('FETCH_FAILED', `Máy chủ trả về mã HTTP ${response.status}: '${urlStr}'`, {
-        details: { status: response.status },
-        isTransient: response.status >= 500 || response.status === 429,
-      });
-    }
+        if (!response.ok) {
+          const isTransient = response.status >= 500 || response.status === 429;
+          const err = new ResearchError('FETCH_FAILED', `Máy chủ trả về mã HTTP ${response.status}: '${urlStr}'`, {
+            details: { status: response.status },
+            isTransient,
+          });
+          if (isTransient && attempt < this.maxRetries) {
+            await new Promise((resolve) => setTimeout(resolve, this.backoffMs * Math.pow(2, attempt)));
+            continue;
+          }
+          throw err;
+        }
 
     const contentType = response.headers.get('content-type') ?? '';
     const isTextOrJson = contentType.includes('text/') || contentType.includes('application/json');
@@ -73,29 +68,39 @@ export class HttpSourceFetchProvider implements SourceFetchProvider {
 
     const rawText = await response.text();
     if (rawText.length > this.maxBytes) {
-      throw new ResearchError('SOURCE_TOO_LARGE', `Nội dung trang vượt quá giới hạn cho phép (${this.maxBytes} ký tự).`);
+      throw new ResearchError('SOURCE_TOO_LARGE', `Dung lượng nội dung tải về (${rawText.length} bytes) vượt quá giới hạn cho phép (${this.maxBytes} bytes).`);
     }
 
-    // Extract title from HTML
-    let title: string | null = null;
-    const titleMatch = rawText.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    if (titleMatch) {
-      title = sanitizeHtmlToText(titleMatch[1]);
+    const sanitized = sanitizeHtmlToText(rawText);
+    const excerpts = extractExcerpts(sanitized);
+
+    // Extract title from HTML <title> tag if available
+    const titleMatch = rawText.match(/<title\b[^>]*>(.*?)<\/title>/i);
+    const title = titleMatch ? sanitizeHtmlToText(titleMatch[1]) : new URL(finalUrl).hostname;
+
+        return {
+          url: urlStr,
+          finalUrl,
+          statusCode: response.status,
+          contentType,
+          title: title || 'Nguồn tài liệu món ăn',
+          textContent: sanitized,
+          excerpts,
+          fetchedAt: new Date().toISOString(),
+          truncated: false,
+        };
+      } catch (err: unknown) {
+        lastError = err;
+        if (err instanceof ResearchError && !err.isTransient) {
+          throw err;
+        }
+        if (attempt < this.maxRetries) {
+          await new Promise((resolve) => setTimeout(resolve, this.backoffMs * Math.pow(2, attempt)));
+          continue;
+        }
+      }
     }
 
-    const textContent = sanitizeHtmlToText(rawText);
-    const excerpts = extractExcerpts(textContent, 12);
-
-    return {
-      url: urlStr,
-      finalUrl: response.url || urlStr,
-      statusCode: response.status,
-      contentType,
-      title,
-      textContent: textContent.slice(0, 10_000), // Cap stored text
-      excerpts,
-      fetchedAt: new Date().toISOString(),
-      truncated: textContent.length > 10_000,
-    };
+    throw lastError;
   }
 }

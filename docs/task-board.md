@@ -19,12 +19,14 @@
 | **T11 Wiki UI** | Tích hợp trên `main` (`src/features/wiki/WikiPage.tsx`), merge `937acf61`, [main CI #213](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36025776378) SUCCESS | 4 component tests PASS. Đây là **recipe wiki shell**: public hiện hiển thị empty state vì catalog có 0 recipe; tìm kiếm/filter/detail chỉ hoạt động khi có recipe đủ eligibility. `defaultSources` hiện rỗng nên không claim provenance UI đã hoàn tất cho nội dung thật. **PR #53 đã đóng superseded**. |
 | **T12 Menu & Pantry UI** | Tích hợp trên `main` (`src/pages/Menu.tsx`), merge `937acf61`, [main CI #213](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36025776378) SUCCESS | 8 component tests PASS; quản lý lots, unknown/known stock, servings, T06 allocation, T08 derived shopping, reevaluation và Q02 confirmation. Đây là code-level acceptance; browser/mobile acceptance vẫn thuộc T14. **PR #42 đã đóng superseded**. |
 | **T13 Checklist UI & Group Sharing** | Tích hợp trên `main` (`src/features/checklist/ChecklistPage.tsx`), merge `937acf61`, [main CI #213](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36025776378) SUCCESS | 8 checklist tests + 9 groupShopping tests PASS; checklist mua/nấu, T09 schedule adapter, local group assignment/share payload validation. Public baseline chỉ hiển thị thông báo **chưa có hướng dẫn chọn mua đã được kiểm duyệt**; không claim “tươi ngon/an toàn”. Checkbox/group state chưa bền vững qua IndexedDB; muốn persist cần ADR/schema riêng. **PR #54 đã đóng superseded**. |
-| **App Router & Deep-linking (#58)** | Tích hợp trên `main` (`src/router/routeContract.ts`, `App.tsx`), [CI SUCCESS] | 8 router tests PASS; History API, deep-link share payload `/mua-sam?share=`, route canonicalization `/nghien-cuu`, sync header/mobile navigation. |
-| **Dish Research Engine (#77)** | Tích hợp (`src/research/`, UI `/nghien-cuu`, CLI `scripts/research-dish.ts`) | 54 research unit/provider/pipeline/UI tests PASS; query planner, source dedupe, claim graph, conflict detection, variant clustering, ingredient resolution, recipe candidate builder, SSRF guard, export AI prompt package. |
-| **Publication Manifest & Canonical Digest (#77)** | Tích hợp (`content/publication-manifest.json`, `src/publication/canonicalRecipe.ts`, `scripts/validate-publication-manifest.ts`) | 8 canonical digest tests PASS; SHA-256 digest RFC 8785 canonical recipe v1, QA/Owner approval binding, manifest schema validation, fail-closed khi digest mismatch hoặc revoked. |
-| **Catalog Projection & Dist Leak Audit (#77)** | Tích hợp (`scripts/build-public-catalog.ts`, `src/data/generated/publicCatalog.generated.ts`, `scripts/assert-public-dist.mjs`) | 8 projection & dist audit tests PASS; public catalog projection tự động trong build, quét toàn bộ text dist chống lọt synthetic/HOLD sentinels và secret token patterns. |
 | **Bundle Isolation & Dist Audit** | Tích hợp trên `main` (`scripts/assert-public-dist.mjs`), merge `937acf61`, [main CI #213](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36025776378) SUCCESS | Chạy tự động trong `npm run build`: quét toàn bộ artifact text trong `dist/`, cấm hoàn toàn synthetic/HOLD sentinels và API keys lọt vào production bundle. |
 | **T04 nghiên cứu 30 hồ sơ** | A [#7](https://github.com/MMSsy596/Solar_Master_Chef/pull/7) merge `f03e692b`, B [#10](https://github.com/MMSsy596/Solar_Master_Chef/pull/10) merge `ab117393`, C [#9](https://github.com/MMSsy596/Solar_Master_Chef/pull/9) merge `e028e5f4` [CI SUCCESS] | Tích hợp 3 hồ sơ Markdown; 6 blocked, 24 needs_review, 30 QA HOLD, ZERO recipe verified/published trên public. |
+
+## A1. PR đang mở và đang review (Chưa merge vào `main`)
+
+| Task / PR | Trạng thái | Branch / Commit | Kiểm thử & Phạm vi nghiệm thu |
+|---|---|---|---|
+| **#77 / PR #78 (AGY-CODE-FINAL)**: Automated Research Engine & Publication Gate | **review** (Maintainer review packet addressed) | `feat/AGY-CODE-FINAL-research-publication` | 98 research, publication & integration tests PASS (tổng cộng 341 tests toàn repo). Bóc tách claim thực không bịa đặt, ClaimGraph, ConflictDetector (trứng chiên 3 vs 2 quả, 10ml vs 5ml), chuẩn hóa nguyên liệu, SSRF DNS guard, manifest publication gate với digest canonical `sha256-canonical-json-v1`, hermetic dist audit, checkpoints/resume CLI. |
 
 ## B. Trạng thái Reconcile PR & Issue cũ (Không merge lại, đóng dưới dạng superseded)
 
@@ -48,10 +50,10 @@
 - [x] **P2: Hoàn thiện #58 App / Router** — **Đã tích hợp trên `main`**:
   - Định tuyến client-side: `/` (Trợ lý), `/menu` (Thực đơn & Kho), `/goi-y` (Gợi ý món), `/mua-sam` (Checklist mua sắm), `/tu-dien` (Từ điển món ăn), `/tu-dien/:id` (Chi tiết món), `/nghien-cuu` (Phòng Nghiên Cứu Món Ăn).
   - Deep-link chia sẻ nhóm (`/mua-sam?share=...`), reload/back-forward giữ đúng màn hình, 404 an toàn, đồng bộ desktop/mobile navigation. 8 router tests PASS.
-- [x] **P4-CODE: Hoàn thành mã nguồn Issue #77 (AGY-CODE-FINAL: Automated Dish Research Engine & Publication Gate)** —
-  - Pipeline nghiên cứu món tự động, phân tích biến thể, bảng xung đột định lượng, chuẩn hóa nguyên liệu và xuất gói hồ sơ AI.
-  - Manifest phát hành đáng tin cậy với mã băm SHA-256 canonical recipe v1, kiểm tra chữ ký QA & Owner, safe-empty fail-closed.
-  - Public catalog projection tự động trong build và kiểm toán rò rỉ dist bundle toàn diện (cấm tuyệt đối sentinels/secrets). 68 publication/research tests PASS.
+- [ ] **P4-CODE: Hoàn thành mã nguồn Issue #77 / PR #78 (AGY-CODE-FINAL: Automated Dish Research Engine & Publication Gate)** — Trạng thái: **review** (đã giải quyết toàn diện Maintainer review packet, sẵn sàng re-review):
+  - Pipeline nghiên cứu món tự động, phân tích biến thể, bảng xung đột định lượng, chuẩn hóa nguyên liệu, SSRF DNS guard, API handler trung lập, checkpoints/resume CLI.
+  - Manifest phát hành đáng tin cậy với mã băm SHA-256 canonical recipe v1 (`sha256-canonical-json-v1`), kiểm tra 4/4 tiêu chuẩn an toàn, chữ ký QA & Owner, safe-empty fail-closed.
+  - Public catalog projection tự động trong build và kiểm toán rò rỉ dist bundle hermetic (cấm tuyệt đối sentinels/secrets). 98 publication/research tests PASS.
 - [ ] **P3: T14 Real-Browser QA** — Kiểm thử trên trình duyệt thật (Chrome + Firefox, desktop 1280px + mobile 360px):
   - IndexedDB persistence, import/export tệp JSON, offline service worker/manifest, deep-link navigation, keyboard accessibility. Ghi nhận rõ từng case `PASS`, `FAIL`, `NOT_RUN`.
 - [ ] **P4 Content: QA & Đối soát 30 công thức thực tế (Editorial & Safety Verification)** —

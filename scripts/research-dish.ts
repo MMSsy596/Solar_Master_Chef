@@ -2,6 +2,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   type DishResearchRequest,
+  type DishResearchDossier,
+  type RecipeCandidateResult,
   type ManualSourcePack,
   type ResearchProviderRegistry,
   MockSearchProvider,
@@ -27,6 +29,17 @@ interface CliArgs {
   out?: string;
   format: 'json' | 'md' | 'both';
   promptPack: boolean;
+  resume: boolean;
+}
+
+interface ResearchCheckpoint {
+  slug: string;
+  query: string;
+  requestId: string;
+  savedAt: string;
+  stage: 'completed';
+  dossier: DishResearchDossier;
+  primaryRecipeCandidate: RecipeCandidateResult;
 }
 
 function parseArgs(args: string[]): CliArgs {
@@ -37,32 +50,55 @@ function parseArgs(args: string[]): CliArgs {
     provider: 'mock',
     format: 'both',
     promptPack: false,
+    resume: false,
   };
 
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === '--name' && i + 1 < args.length) {
-      result.name = args[++i];
-    } else if (arg === '--servings' && i + 1 < args.length) {
-      result.servings = Number(args[++i]);
-    } else if (arg === '--variant' && i + 1 < args.length) {
-      result.variant = args[++i];
-    } else if (arg === '--max-variants' && i + 1 < args.length) {
-      result.maxVariants = Number(args[++i]);
-    } else if (arg === '--max-sources' && i + 1 < args.length) {
-      result.maxSources = Number(args[++i]);
-    } else if (arg === '--provider' && i + 1 < args.length) {
-      const p = args[++i].toLowerCase();
+    const rawArg = args[i];
+    let key = rawArg;
+    let val: string | undefined = undefined;
+
+    if (rawArg.startsWith('--') && rawArg.includes('=')) {
+      const eqIdx = rawArg.indexOf('=');
+      key = rawArg.slice(0, eqIdx);
+      val = rawArg.slice(eqIdx + 1);
+    }
+
+    const nextVal = (): string => {
+      if (val !== undefined) return val;
+      if (i + 1 < args.length && !args[i + 1].startsWith('--')) {
+        return args[++i];
+      }
+      return '';
+    };
+
+    if (key === '--name' || key === '--dish') {
+      result.name = nextVal();
+    } else if (key === '--servings') {
+      const s = Number(nextVal());
+      if (!Number.isNaN(s)) result.servings = s;
+    } else if (key === '--variant') {
+      result.variant = nextVal();
+    } else if (key === '--max-variants') {
+      const mv = Number(nextVal());
+      if (!Number.isNaN(mv)) result.maxVariants = mv;
+    } else if (key === '--max-sources') {
+      const ms = Number(nextVal());
+      if (!Number.isNaN(ms)) result.maxSources = ms;
+    } else if (key === '--provider') {
+      const p = nextVal().toLowerCase();
       if (p === 'mock' || p === 'manual' || p === 'remote') result.provider = p;
-    } else if (arg === '--input' && i + 1 < args.length) {
-      result.input = args[++i];
-    } else if (arg === '--out' && i + 1 < args.length) {
-      result.out = args[++i];
-    } else if (arg === '--format' && i + 1 < args.length) {
-      const f = args[++i].toLowerCase();
+    } else if (key === '--input') {
+      result.input = nextVal();
+    } else if (key === '--out') {
+      result.out = nextVal();
+    } else if (key === '--format') {
+      const f = nextVal().toLowerCase();
       if (f === 'json' || f === 'md' || f === 'both') result.format = f;
-    } else if (arg === '--prompt-pack') {
+    } else if (key === '--prompt-pack') {
       result.promptPack = true;
+    } else if (key === '--resume') {
+      result.resume = true;
     }
   }
 
@@ -73,8 +109,8 @@ async function run(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
 
   if (!args.name) {
-    console.error('Lỗi: Cần cung cấp tên món ăn qua đối số --name <tên món>');
-    console.error('Ví dụ: npm run research:dish -- --name "trứng chiên" --provider mock');
+    console.error('Lỗi: Cần cung cấp tên món ăn qua đối số --name <tên món> hoặc --dish <tên món>');
+    console.error('Ví dụ: npm run research:dish -- --dish "trứng chiên" --provider mock');
     process.exit(1);
   }
 
@@ -142,10 +178,56 @@ async function run(): Promise<void> {
     };
   }
 
-  const { dossier, primaryRecipeCandidate } = await runResearchPipeline({
-    request,
-    providerRegistry: registry,
-  });
+  const checkpointDir = resolve(join('research', 'checkpoints'));
+  const checkpointPath = join(checkpointDir, `${normalized.slug}.checkpoint.json`);
+
+  let dossier: DishResearchDossier | null = null;
+  let primaryRecipeCandidate: RecipeCandidateResult | null = null;
+
+  if (args.resume) {
+    try {
+      const raw = await readFile(checkpointPath, 'utf8');
+      const checkpoint = JSON.parse(raw) as ResearchCheckpoint;
+      if (checkpoint.dossier && checkpoint.primaryRecipeCandidate) {
+        console.log(`[research] Đang tiếp tục từ điểm lưu (checkpoint): ${checkpointPath}`);
+        dossier = checkpoint.dossier;
+        primaryRecipeCandidate = checkpoint.primaryRecipeCandidate;
+      }
+    } catch {
+      console.log(`[research] Không tìm thấy điểm lưu trước đó hoặc không đọc được checkpoint, tiếp tục chạy mới.`);
+    }
+  }
+
+  if (!dossier || !primaryRecipeCandidate) {
+    const pipelineRes = await runResearchPipeline({
+      request,
+      providerRegistry: registry,
+      budget: {
+        maxSources: args.maxSources,
+        maxVariants: args.maxVariants,
+      },
+    });
+    dossier = pipelineRes.dossier;
+    primaryRecipeCandidate = pipelineRes.primaryRecipeCandidate;
+
+    // Save checkpoint for future resume
+    try {
+      await mkdir(checkpointDir, { recursive: true });
+      const checkpoint: ResearchCheckpoint = {
+        slug: normalized.slug,
+        query: request.query,
+        requestId: request.requestId,
+        savedAt: new Date().toISOString(),
+        stage: 'completed',
+        dossier,
+        primaryRecipeCandidate,
+      };
+      await writeFile(checkpointPath, JSON.stringify(checkpoint, null, 2), 'utf8');
+      console.log(`[checkpoint] Đã lưu tiến trình tại: ${checkpointPath}`);
+    } catch (checkpointErr) {
+      console.warn(`[checkpoint] Không thể lưu checkpoint:`, checkpointErr);
+    }
+  }
 
   console.log(`[research] Hoàn thành pipeline.`);
   console.log(`[research] Tìm thấy và xử lý: ${dossier.sources.length} nguồn`);

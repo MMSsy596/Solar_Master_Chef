@@ -411,5 +411,177 @@ describe('C01: Research schemas and validation contracts', () => {
       const result = validatePublicationManifest(manifest);
       expect(result.ok).toBe(false);
     });
+
+    it('PUB-R01: schema rejects manifest if any safety boolean is false', () => {
+      const manifest = {
+        schemaVersion: 1,
+        manifestId: 'pub-test-safety-false',
+        publishedAt: '2026-09-27T00:00:00Z',
+        approvedCount: 1,
+        entries: [
+          {
+            manifestVersion: 1,
+            recipeId: 'dish-trung-chien',
+            recipeContentDigest: 'sha256-canonical-json-v1:a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+            sourceVariantIds: ['src-var-01'],
+            qa: {
+              reviewer: 'qa-tester-01',
+              reviewedAt: '2026-09-27T00:00:00Z',
+              evidenceRefs: ['github:pr-review:MMSsy596/Solar_Master_Chef#75:123'],
+              decision: 'approved',
+              safetyCheck: {
+                temperatureVerified: false, // FALSE!
+                allergenClearanceVerified: true,
+                servingProtocolCompliant: true,
+                measurementPolicyCompliant: true,
+              },
+            },
+            rights: {
+              recipeText: 'approved',
+              images: 'none',
+              license: 'CC-BY-4.0',
+              evidenceRefs: ['github:commit:3189f0a4de05bab6f0181ae6f6c373ef15d14cb2'],
+            },
+            ownerApproval: {
+              approvedBy: 'owner',
+              approvedAt: '2026-09-27T00:00:00Z',
+              evidenceRef: 'github:issue-comment:MMSsy596/Solar_Master_Chef#12:5842710641',
+            },
+            revoked: false,
+          },
+        ],
+      };
+      const result = validatePublicationManifest(manifest);
+      expect(result.ok).toBe(false);
+    });
+
+    it('PUB-R02: schema rejects manifest if sourceVariantIds is empty', () => {
+      const manifest = {
+        schemaVersion: 1,
+        manifestId: 'pub-test-empty-variants',
+        publishedAt: '2026-09-27T00:00:00Z',
+        approvedCount: 1,
+        entries: [
+          {
+            manifestVersion: 1,
+            recipeId: 'dish-trung-chien',
+            recipeContentDigest: 'sha256-canonical-json-v1:a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+            sourceVariantIds: [], // EMPTY!
+            qa: {
+              reviewer: 'qa-tester-01',
+              reviewedAt: '2026-09-27T00:00:00Z',
+              evidenceRefs: ['github:pr-review:MMSsy596/Solar_Master_Chef#75:123'],
+              decision: 'approved',
+              safetyCheck: {
+                temperatureVerified: true,
+                allergenClearanceVerified: true,
+                servingProtocolCompliant: true,
+                measurementPolicyCompliant: true,
+              },
+            },
+            rights: {
+              recipeText: 'approved',
+              images: 'none',
+              license: 'CC-BY-4.0',
+              evidenceRefs: ['github:commit:3189f0a4de05bab6f0181ae6f6c373ef15d14cb2'],
+            },
+            ownerApproval: {
+              approvedBy: 'owner',
+              approvedAt: '2026-09-27T00:00:00Z',
+              evidenceRef: 'github:issue-comment:MMSsy596/Solar_Master_Chef#12:5842710641',
+            },
+            revoked: false,
+          },
+        ],
+      };
+      const result = validatePublicationManifest(manifest);
+      expect(result.ok).toBe(false);
+    });
+
+    it('PUB-R03: schema rejects manifest if sourceVariantIds contains duplicates', () => {
+      const manifest = {
+        schemaVersion: 1,
+        manifestId: 'pub-test-dup-variants',
+        publishedAt: '2026-09-27T00:00:00Z',
+        approvedCount: 1,
+        entries: [
+          {
+            manifestVersion: 1,
+            recipeId: 'dish-trung-chien',
+            recipeContentDigest: 'sha256-canonical-json-v1:a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+            sourceVariantIds: ['var-01', 'var-01'], // DUPLICATE!
+            qa: {
+              reviewer: 'qa-tester-01',
+              reviewedAt: '2026-09-27T00:00:00Z',
+              evidenceRefs: ['github:pr-review:MMSsy596/Solar_Master_Chef#75:123'],
+              decision: 'approved',
+              safetyCheck: {
+                temperatureVerified: true,
+                allergenClearanceVerified: true,
+                servingProtocolCompliant: true,
+                measurementPolicyCompliant: true,
+              },
+            },
+            rights: {
+              recipeText: 'approved',
+              images: 'none',
+              license: 'CC-BY-4.0',
+              evidenceRefs: ['github:commit:3189f0a4de05bab6f0181ae6f6c373ef15d14cb2'],
+            },
+            ownerApproval: {
+              approvedBy: 'owner',
+              approvedAt: '2026-09-27T00:00:00Z',
+              evidenceRef: 'github:issue-comment:MMSsy596/Solar_Master_Chef#12:5842710641',
+            },
+            revoked: false,
+          },
+        ],
+      };
+      const result = validatePublicationManifest(manifest);
+      expect(result.ok).toBe(false);
+    });
+
+    it('PUB-R06: schema rejects malformed evidence-ref sha syntax (e.g. non-40 hex chars)', () => {
+      const manifest = {
+        schemaVersion: 1,
+        manifestId: 'pub-test-malformed-evidence',
+        publishedAt: '2026-09-27T00:00:00Z',
+        approvedCount: 1,
+        entries: [
+          {
+            manifestVersion: 1,
+            recipeId: 'dish-trung-chien',
+            recipeContentDigest: 'sha256-canonical-json-v1:a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+            sourceVariantIds: ['src-var-01'],
+            qa: {
+              reviewer: 'qa-tester-01',
+              reviewedAt: '2026-09-27T00:00:00Z',
+              evidenceRefs: ['github:pr-review:MMSsy596/Solar_Master_Chef#75:123'],
+              decision: 'approved',
+              safetyCheck: {
+                temperatureVerified: true,
+                allergenClearanceVerified: true,
+                servingProtocolCompliant: true,
+                measurementPolicyCompliant: true,
+              },
+            },
+            rights: {
+              recipeText: 'approved',
+              images: 'none',
+              license: 'CC-BY-4.0',
+              evidenceRefs: ['github:commit:abc'], // MALFORMED (not 40 hex chars)
+            },
+            ownerApproval: {
+              approvedBy: 'owner',
+              approvedAt: '2026-09-27T00:00:00Z',
+              evidenceRef: 'github:issue-comment:MMSsy596/Solar_Master_Chef#12:5842710641',
+            },
+            revoked: false,
+          },
+        ],
+      };
+      const result = validatePublicationManifest(manifest);
+      expect(result.ok).toBe(false);
+    });
   });
 });
