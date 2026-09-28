@@ -28,11 +28,11 @@
 
 | Workstream | Owner | Trạng thái / nguồn giao việc |
 |---|---|---|
-| **Governance truthfulness / #79** | Maintainer | README + board refresh trong stage #80; không sửa code. |
+| **Governance truthfulness / #79** | Maintainer | **DONE**: #79 closed by PR #81, merge `43b73cb8`, post-main CI #252 SUCCESS. |
 | **Non-code content/data/research/QA/release** | Maintainer | Thực hiện trực tiếp; AGY non-code packet đã superseded. |
 | **Code/test/build/CI** | Code agent qua `.md` | [Unified code packet](governance/CODE_TASKS_WEB_MVP_CLOSURE_20260928.md). |
-| **PR #52 / T14** | Maintainer QA acceptance | **OPEN / STALE-DRAFT**, không merge nguyên trạng; cần fresh-main browser evidence. |
-| **PR #64 / ASSET-01** | Asset source owner → Codex integration sau gate | **OPEN / STALE-DRAFT**, cần refresh + accessibility/browser review trước integration. |
+| **PR #52 / T14** | Maintainer QA acceptance | **CLOSED / SUPERSEDED**; historical evidence only. Live acceptance gate remains Issue #45 on fresh main. |
+| **PR #64 / ASSET-01** | Maintainer non-code review | **OPEN / STALE-DRAFT**; Maintainer xử lý refresh/review asset. Chỉ UI integration code mới chuyển sang code packet. |
 
 ## B. Trạng thái Reconcile PR & Issue cũ (Không merge lại, đóng dưới dạng superseded)
 
@@ -42,7 +42,7 @@
 | **PR #42** | T12 Menu design | Thiết kế cũ không còn là merge candidate sau khi code UI đã tích hợp trên `main`; acceptance còn lại chuyển sang audit/browser QA. | **CLOSED / SUPERSEDED** ngày 2026-09-25, không merge. |
 | **PR #53** | T11 Wiki design | Recipe wiki shell đã tích hợp trên `main`; public vẫn 0 recipe và source publication metadata chưa mở. | **CLOSED / SUPERSEDED** ngày 2026-09-25, không merge. |
 | **PR #54** | T13 Checklist design | Checklist/group-sharing code đã tích hợp trên `main`; durable checklist/receipt persistence vẫn là ADR riêng. | **CLOSED / SUPERSEDED** ngày 2026-09-25, không merge. |
-| **PR #52** | T14 browser QA checklist | Checklist QA độc lập vẫn có giá trị nhưng branch cũ lệch xa `main`; chưa có browser execution thật trên router/deep-link build mới. | **OPEN / STALE-DRAFT**. Không merge nguyên trạng; refresh/fresh-main sau #58 rồi chạy Chrome/Firefox thật. |
+| **PR #52** | T14 browser QA checklist | Historical evidence vẫn có giá trị nhưng baseline cũ. | **CLOSED / SUPERSEDED**; không merge. Live T14 work tiếp tục ở Issue #45 từ current main. |
 | **PR #64** | ASSET-01 icon nguyên liệu | Nhánh `feat/ASSET-01-ingredient-icons` chứa SVG icons nhưng lệch 60+ commit so với `main`. | **REBASE / FRESH PR**. Cần rebase sạch trên `main`, kiểm tra accessibility, sprite SVG light/dark mode trước khi tích hợp vào UI. |
 
 ## C. Thứ tự ưu tiên thực thi — WEB-MVP-CLOSURE-20260928
