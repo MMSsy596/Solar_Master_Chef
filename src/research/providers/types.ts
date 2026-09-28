@@ -1,4 +1,25 @@
-import type { SearchRequest, SearchResult, SourceDocument } from '../types.ts';
+import type {
+  ResearchClaim,
+  RightsStatus,
+  SearchRequest,
+  SearchResult,
+  SourceDocument,
+  SourceKind,
+} from '../types.ts';
+
+export interface SourceMetadata {
+  sourceKind?: SourceKind;
+  publisher?: string;
+  author?: string | null;
+  rightsStatus?: RightsStatus;
+  license?: string | null;
+  evidence?: string | null;
+  structuredClaims?: ResearchClaim[];
+}
+
+export interface SourceMetadataProvider {
+  getSourceMetadata(url: string): SourceMetadata | undefined;
+}
 
 export interface SearchProvider {
   readonly name: string;
@@ -23,4 +44,5 @@ export interface ResearchProviderRegistry {
   search: SearchProvider;
   sourceFetch: SourceFetchProvider;
   structuredAi?: StructuredAiProvider;
+  sourceMetadata?: SourceMetadataProvider;
 }

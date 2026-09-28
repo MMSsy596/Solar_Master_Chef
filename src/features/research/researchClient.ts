@@ -68,7 +68,13 @@ export async function executeBrowserResearch(input: ResearchClientInput): Promis
     registry = {
       search: manual,
       sourceFetch: manual,
+      sourceMetadata: manual,
     };
+    return await runResearchPipeline({
+      request,
+      providerRegistry: registry,
+      structuredClaimsByUrl: manual.getStructuredClaimsMap(),
+    });
   } else {
     registry = {
       search: new MockSearchProvider(),

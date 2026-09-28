@@ -1,7 +1,7 @@
 # Hồ sơ nghiên cứu món ăn: Trứng Chiên
-- **Mã hồ sơ:** `dossier-trung-chien-req-trung-chien-mukmyshp`
+- **Mã hồ sơ:** `dossier-trung-chien-req-trung-chien-mukp0z8z`
 - **Trạng thái:** `NEEDS_REVIEW`
-- **Thời gian sinh:** 2026-09-28T02:36:18.506Z
+- **Thời gian sinh:** 2026-09-28T03:33:59.822Z
 - **Engine Version:** 0.1.0 (manual-source-pack, manual-source-pack)
 
 ## 1. Tóm tắt nghiên cứu (Summary)
@@ -9,14 +9,14 @@ Món ăn `Trứng Chiên` được nghiên cứu dựa trên **2 nguồn** độ
 - **Độ bao phủ dữ liệu (Quality coverage):**
   + Định danh món: 100%
   + Khẩu phần: 100%
-  + Định lượng: 100%
+  + Định lượng: 0%
   + Quy trình bước: 0%
   + Thời gian: 0%
   + Nguyên liệu: 0%
   + Thành phẩm: 0%
   + An toàn: 0%
   + Dinh dưỡng: 0%
-  + Bản quyền: 0%
+  + Bản quyền: 100%
 
 ## 2. Các biến thể phát hiện (Variants)
 ### Biến thể: Trứng Chiên (`var-trung-chien-trung-chien`)
@@ -27,8 +27,8 @@ Món ăn `Trứng Chiên` được nghiên cứu dựa trên **2 nguồn** độ
 #### Nguyên liệu:
 | Nguyên liệu | Định lượng | Vai trò | Bắt buộc | Mã chuẩn hóa | Nguồn |
 |---|---|---|---|---|---|
-| Trứng gà | 3 piece | main | Có | Chưa liên kết | src-4135f923, src-18aadbd4 |
-| Nước mắm | 10 ml | seasoning | Tùy chọn | Chưa liên kết | src-4135f923, src-18aadbd4 |
+| Trứng gà | Bất đồng giữa các nguồn | unknown | Chưa rõ | Chưa liên kết | src-4135f923, src-18aadbd4 |
+| Nước mắm | Bất đồng giữa các nguồn | unknown | Chưa rõ | Chưa liên kết | src-4135f923, src-18aadbd4 |
 
 #### Quy trình thực hiện:
 
@@ -40,10 +40,10 @@ Món ăn `Trứng Chiên` được nghiên cứu dựa trên **2 nguồn** độ
 - **Lưu ý thưởng thức:** Chưa có dữ liệu
 
 ## 3. Bất đồng dữ liệu (Conflicts)
-- **[ingredient]**: Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
+- **[ingredient:egg-chicken-raw:quantity]**: Bất đồng dữ liệu tại 'ingredient:egg-chicken-raw:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
   + Giá trị: `3` (Nguồn: src-4135f923)
   + Giá trị: `2` (Nguồn: src-18aadbd4)
-- **[ingredient]**: Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
+- **[ingredient:fish-sauce:quantity]**: Bất đồng dữ liệu tại 'ingredient:fish-sauce:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
   + Giá trị: `10` (Nguồn: src-4135f923)
   + Giá trị: `5` (Nguồn: src-18aadbd4)
 
@@ -59,15 +59,15 @@ _Toàn bộ các trường yêu cầu đã được làm rõ._
 - **Tóm tắt:** Chưa có dữ liệu phân tích dinh dưỡng có bằng chứng
 
 ## 7. Bản quyền & Khả năng tái sử dụng (Rights)
-- **Trạng thái:** `sourced`
-- Nguồn `src-4135f923` (https://bepgiadinh.vn/mon-an/trung-chien-hanh): Quyền: `unknown`, Giấy phép: `Không rõ`
-- Nguồn `src-18aadbd4` (https://monngonmoingay.com/trung-ran-thom-ngon): Quyền: `unknown`, Giấy phép: `Không rõ`
+- **Trạng thái:** `partial`
+- Nguồn `src-4135f923` (https://bepgiadinh.vn/mon-an/trung-chien-hanh): Quyền: `link-only`, Giấy phép: `Không rõ`
+- Nguồn `src-18aadbd4` (https://monngonmoingay.com/trung-ran-thom-ngon): Quyền: `link-only`, Giấy phép: `Không rõ`
 
 ## 8. Đánh giá chất lượng & Cổng kiểm duyệt (Quality Gate)
 - ✅ Không có blocker cấu trúc.
 ### Cảnh báo (Warnings):
-- ⚠️ Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
-- ⚠️ Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
+- ⚠️ Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient:egg-chicken-raw:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
+- ⚠️ Bất đồng dữ liệu: Bất đồng dữ liệu tại 'ingredient:fish-sauce:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.
 - ⚠️ Thông tin dinh dưỡng / calo chưa có nguồn kiểm chứng độc lập (R22: ghi nhận unknown).
 - ⚠️ Thông tin an toàn thực phẩm chưa có nguồn thẩm định.
 

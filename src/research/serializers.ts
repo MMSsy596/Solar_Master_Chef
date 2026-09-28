@@ -48,7 +48,8 @@ export function serializeDossierMarkdown(dossier: DishResearchDossier): string {
       lines.push('|---|---|---|---|---|---|');
       for (const ing of v.ingredients) {
         const qtyStr = ing.quantity && ing.quantity.normalizedValue !== null ? `${ing.quantity.normalizedValue} ${ing.quantity.unit}` : ing.quantity?.rawValue ?? 'chưa rõ';
-        lines.push(`| ${ing.nameVi} | ${qtyStr} | ${ing.role} | ${ing.required ? 'Có' : 'Tùy chọn'} | ${ing.resolvedIngredientId ?? 'Chưa liên kết'} | ${ing.sourceRefs.join(', ')} |`);
+        const reqStr = ing.required === true ? 'Có' : ing.required === false ? 'Tùy chọn' : 'Chưa rõ';
+        lines.push(`| ${ing.nameVi} | ${qtyStr} | ${ing.role} | ${reqStr} | ${ing.resolvedIngredientId ?? 'Chưa liên kết'} | ${ing.sourceRefs.join(', ')} |`);
       }
       lines.push('');
 

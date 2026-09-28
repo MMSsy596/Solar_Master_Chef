@@ -323,9 +323,10 @@ export class StructuredAiClaimExtractor implements ClaimExtractionProvider {
 
       // Check fake sourceId (AI-R03)
       const refs = c.sourceRefs || [];
-      const hasFakeSource = refs.some((r) => r.sourceId !== source.sourceId);
-      if (hasFakeSource || refs.length === 0) {
-        warnings.push(`Claim '${c.claimId}' chứa sourceId không hợp lệ; đã chuẩn hóa về sourceId thật '${source.sourceId}'.`);
+      const hasInvalidSource = refs.length === 0 || refs.some((r) => r.sourceId !== source.sourceId);
+      if (hasInvalidSource) {
+        warnings.push(`Bỏ qua claim '${c.claimId}' do chứa sourceId không khớp với tài liệu nguồn đang xử lý ('${source.sourceId}').`);
+        continue; // Skip claim completely to prevent hallucinated attribution!
       }
 
       validatedClaims.push({

@@ -1,8 +1,8 @@
 [
   {
     "conflictId": "conflict-1",
-    "path": "ingredient",
-    "description": "Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+    "path": "ingredient:egg-chicken-raw:quantity",
+    "description": "Bất đồng dữ liệu tại 'ingredient:egg-chicken-raw:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
     "status": "conflict",
     "candidates": [
       {
@@ -21,8 +21,8 @@
   },
   {
     "conflictId": "conflict-2",
-    "path": "ingredient",
-    "description": "Bất đồng dữ liệu tại 'ingredient': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
+    "path": "ingredient:fish-sauce:quantity",
+    "description": "Bất đồng dữ liệu tại 'ingredient:fish-sauce:quantity': có 2 giá trị khác nhau giữa các nguồn. Không tự ý lấy trung bình hoặc suy đoán.",
     "status": "conflict",
     "candidates": [
       {

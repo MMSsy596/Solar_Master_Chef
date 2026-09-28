@@ -10,7 +10,7 @@ import type {
   SourceDocument,
   ResearchClaim,
 } from './types.ts';
-import type { ResearchProviderRegistry } from './providers/types.ts';
+import type { ResearchProviderRegistry, SourceMetadataProvider } from './providers/types.ts';
 import { normalizeDishQuery } from './normalizeDishQuery.ts';
 import { planResearchQueries } from './queryPlanner.ts';
 import { dedupeSources, canonicalizeUrl, extractDomain, generateDeterministicSourceId } from './sourceDedupe.ts';
@@ -25,6 +25,7 @@ import { defaultIngredients } from '../data/defaultCatalog.ts';
 import {
   type ClaimExtractionProvider,
   DeterministicClaimExtractor,
+  StructuredManualClaimExtractor,
   StructuredAiClaimExtractor,
 } from './claimExtractor.ts';
 
@@ -77,6 +78,12 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
   const deduped = dedupeSources(rawSearchResults, { maxPerDomain: 2 });
 
   // 4. Source Fetching & Registration (enforce maxSources budget)
+  const metaProvider =
+    providerRegistry.sourceMetadata ??
+    ('getSourceMetadata' in providerRegistry.sourceFetch
+      ? (providerRegistry.sourceFetch as unknown as SourceMetadataProvider)
+      : undefined);
+
   const maxSources = Math.min(request.sourcePolicy.maxSources, params.budget?.maxSources ?? 10);
   const registry = new SourceRegistry();
   const fetchedSources: ResearchSource[] = [];
@@ -87,25 +94,39 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
       const doc = await providerRegistry.sourceFetch.fetchSource(item.url);
       const canonical = canonicalizeUrl(item.url);
       const sourceId = generateDeterministicSourceId(canonical);
-      const text = doc.textContent || '';
+
+      // Check maxSourceBytes budget (BUDGET-R03)
+      const maxSourceBytes = params.budget?.maxSourceBytes;
+      if (maxSourceBytes && doc.textContent.length > maxSourceBytes) {
+        doc.textContent = doc.textContent.slice(0, maxSourceBytes);
+        doc.truncated = true;
+      }
+
+      // Preserve source metadata end-to-end (META-R01..R03, SEM-R06..R09)
+      const meta = metaProvider?.getSourceMetadata(item.url) ?? metaProvider?.getSourceMetadata(canonical);
+      const sourceKind = meta?.sourceKind ?? 'recipe';
+      const publisher = meta?.publisher ?? extractDomain(canonical);
+      const author = meta?.author ?? null;
+      const rightsStatus = meta?.rightsStatus ?? 'unknown';
+      const license = meta?.license ?? null;
 
       const researchSource: ResearchSource = {
         sourceId,
         canonicalUrl: canonical,
         originalUrl: item.url,
         title: item.title || doc.title || 'Nguồn món ăn',
-        publisher: extractDomain(canonical),
-        author: null,
-        sourceKind: 'recipe',
+        publisher,
+        author,
+        sourceKind,
         language: 'vi',
         accessedAt: doc.fetchedAt || new Date().toISOString(),
         rights: {
-          status: 'unknown',
-          license: null,
-          evidence: null,
+          status: rightsStatus,
+          license,
+          evidence: meta?.evidence ?? null,
         },
         extraction: {
-          textAvailable: text.length > 0,
+          textAvailable: doc.textContent.length > 0,
           excerptCount: doc.excerpts.length,
           truncated: doc.truncated,
         },
@@ -139,17 +160,50 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     status: 'supported',
   });
 
+  const manualClaimExtractor = new StructuredManualClaimExtractor();
+  const deterministicFallbackExtractor = new DeterministicClaimExtractor();
+  let aiCallsCount = 0;
+  let budgetExhausted = false;
+  const maxAiCalls = params.budget?.maxAiCalls;
+
   // Extract source claims from each fetched document
   for (const { source, doc } of fetchedSourceDocs) {
-    const customStructured = params.structuredClaimsByUrl?.get(source.canonicalUrl) ?? params.structuredClaimsByUrl?.get(source.originalUrl);
-    const extractRes = await extractor.extract({
-      source,
-      document: doc,
-      request,
-      structuredClaims: customStructured,
-    });
-    for (const c of extractRes.claims) {
-      claimGraph.addClaim(c);
+    const meta = metaProvider?.getSourceMetadata(source.originalUrl) ?? metaProvider?.getSourceMetadata(source.canonicalUrl);
+    const customStructured =
+      params.structuredClaimsByUrl?.get(source.canonicalUrl) ??
+      params.structuredClaimsByUrl?.get(source.originalUrl) ??
+      meta?.structuredClaims;
+
+    if (customStructured && customStructured.length > 0) {
+      // Wire structured claims directly into pipeline (MAN-R01)
+      const extractRes = await manualClaimExtractor.extract({
+        source,
+        document: doc,
+        request,
+        structuredClaims: customStructured,
+      });
+      for (const c of extractRes.claims) {
+        claimGraph.addClaim(c);
+      }
+    } else {
+      let activeExtractor = extractor;
+      if (activeExtractor instanceof StructuredAiClaimExtractor) {
+        if (maxAiCalls !== undefined && aiCallsCount >= maxAiCalls) {
+          budgetExhausted = true;
+          activeExtractor = deterministicFallbackExtractor;
+        } else {
+          aiCallsCount++;
+        }
+      }
+
+      const extractRes = await activeExtractor.extract({
+        source,
+        document: doc,
+        request,
+      });
+      for (const c of extractRes.claims) {
+        claimGraph.addClaim(c);
+      }
     }
   }
 
@@ -193,33 +247,56 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
 
       // Determine ingredient display name & role
       let rawName = ingSlug;
-      let role: 'main' | 'seasoning' | 'garnish' = 'main';
+      let role: 'main' | 'secondary' | 'seasoning' | 'garnish' | 'unknown' = 'unknown';
       let unit = 'g';
 
       if (ingSlug === 'egg-chicken-raw' || ingSlug === 'egg') {
         rawName = 'Trứng gà';
-        role = 'main';
         unit = 'piece';
       } else if (ingSlug === 'fish-sauce') {
         rawName = 'Nước mắm';
-        role = 'seasoning';
         unit = 'ml';
       } else if (ingSlug === 'cooking-oil' || ingSlug === 'oil') {
         rawName = 'Dầu ăn';
-        role = 'seasoning';
         unit = 'ml';
       } else if (ingSlug === 'green-onion') {
         rawName = 'Hành lá';
-        role = 'garnish';
         unit = 'g';
       } else if (ingSlug === 'black-pepper' || ingSlug === 'pepper') {
         rawName = 'Hạt tiêu';
-        role = 'seasoning';
         unit = 'g';
       }
 
+      // Explicit name & unit claims if present (for arbitrary dish)
+      const nameClaim = allClaims.find((c) => c.path === `ingredient:${ingSlug}:nameVi`);
+      if (nameClaim && typeof nameClaim.value === 'string') {
+        rawName = nameClaim.value;
+      }
+      const unitClaim = allClaims.find((c) => c.path === `ingredient:${ingSlug}:unit`);
+      if (unitClaim && typeof unitClaim.value === 'string') {
+        unit = unitClaim.value;
+      }
+
+      // Check role claims if any exist (do not infer without evidence)
+      const roleClaim = allClaims.find(
+        (c) =>
+          c.path === `ingredient:${ingSlug}:role` &&
+          (c.value === 'main' || c.value === 'secondary' || c.value === 'seasoning' || c.value === 'garnish'),
+      );
+      if (roleClaim) {
+        role = roleClaim.value as 'main' | 'secondary' | 'seasoning' | 'garnish';
+      }
+
+      // Check required claims if any exist (do not infer without evidence)
+      let required: boolean | 'unknown' = 'unknown';
+      const reqClaim = allClaims.find((c) => c.path === `ingredient:${ingSlug}:required`);
+      if (reqClaim && typeof reqClaim.value === 'boolean') {
+        required = reqClaim.value;
+      }
+
       // Check conflict for this ingredient
-      const hasConflict = conflicts.some((conf) => conf.path === path || conf.path.includes(ingSlug));
+      const distinctVals = Array.from(new Set(claimsForIng.map((c) => c.value as number)));
+      const hasConflict = distinctVals.length > 1 || conflicts.some((conf) => conf.path === path || conf.path.includes(ingSlug));
       const sourceRefsForIng = Array.from(new Set(claimsForIng.flatMap((c) => c.sourceRefs.map((r) => r.sourceId))));
 
       let finalNormalizedVal: number | null = null;
@@ -244,7 +321,7 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
           unit,
         },
         role,
-        required: role === 'main',
+        required,
         resolvedIngredientId: resIng.kind === 'resolved' ? resIng.ingredientId : null,
         sourceRefs: sourceRefsForIng,
       });
@@ -274,10 +351,18 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
       new Set(outcomeClaims.filter((c) => c.path.includes('thom')).map((c) => String(c.value))),
     );
 
+    // Meal types: strictly derived from claims. Without evidence => []
+    const mealTypeClaims = allClaims.filter(
+      (c) => c.path === 'mealTypes' || c.path.startsWith('mealType:'),
+    );
+    const mealTypes: string[] = Array.from(
+      new Set(mealTypeClaims.flatMap((c) => (Array.isArray(c.value) ? c.value : [String(c.value)]))),
+    );
+
     rawVariantCandidates.push({
       nameVi: normalized.displayQuery,
       sourceRefs: primarySourceIds,
-      mealTypes: ['breakfast', 'lunch', 'dinner'],
+      mealTypes,
       servings: resolvedServings,
       ingredients: parsedIngs,
       equipment,
@@ -344,10 +429,37 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     sourceRefs: [],
   };
 
+  // Truthful rights section status mapping (RIGHTS-R01..R04)
+  let rightsStatus: 'unknown' | 'partial' | 'sourced' = 'unknown';
+  let rightsSummaryVi = 'Chưa xác định quyền tái sử dụng nội dung nguồn.';
+
+  if (fetchedSources.length > 0) {
+    const statuses = fetchedSources.map((s) => s.rights.status);
+    const allUnknown = statuses.every((st) => st === 'unknown');
+    const allSourced = statuses.every(
+      (st, idx) =>
+        (st === 'open-license' || st === 'permission-granted' || st === 'public-domain') &&
+        Boolean(fetchedSources[idx].rights.license || fetchedSources[idx].rights.evidence),
+    );
+
+    if (allUnknown) {
+      rightsStatus = 'unknown';
+      rightsSummaryVi = 'Chưa xác định quyền tái sử dụng nội dung nguồn.';
+    } else if (allSourced) {
+      rightsStatus = 'sourced';
+      rightsSummaryVi = 'Có bằng chứng quyền sử dụng/giấy phép đã ghi nhận cho các nguồn liên quan.';
+    } else {
+      rightsStatus = 'partial';
+      rightsSummaryVi = 'Đã ghi nhận metadata quyền nguồn; chưa đủ bằng chứng cấp quyền tái sử dụng công khai.';
+    }
+  }
+
   const rightsSection: ResearchSection = {
-    status: 'sourced',
-    summaryVi: 'Đã đối soát quyền nguồn',
-    items: ['Nguồn thu thập công khai phục vụ nghiên cứu'],
+    status: rightsStatus,
+    summaryVi: rightsSummaryVi,
+    items: fetchedSources.map(
+      (s) => `${s.publisher || s.canonicalUrl}: ${s.rights.status}${s.rights.license ? ` (${s.rights.license})` : ''}`,
+    ),
     sourceRefs: fetchedSources.map((s) => s.sourceId),
   };
 
@@ -373,6 +485,15 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     }
   }
 
+  if (budgetExhausted) {
+    gaps.push({
+      gapId: 'gap-budget-exhausted',
+      field: 'budget',
+      description: 'Hạn mức cuộc gọi AI (maxAiCalls) đã đạt ngưỡng, chuyển sang trích xuất đơn giản hóa.',
+      impact: 'warning',
+    });
+  }
+
   // 11. Build Research Dossier
   const dossier = buildResearchDossier({
     request,
@@ -389,6 +510,7 @@ export async function runResearchPipeline(params: ResearchPipelineParams): Promi
     nutrition: nutritionSection,
     rights: rightsSection,
     providerInfo: [providerRegistry.search.name, providerRegistry.sourceFetch.name],
+    statusOverride: budgetExhausted ? 'partial' : undefined,
   });
 
   // 12. Build Primary Recipe Candidate

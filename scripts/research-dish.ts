@@ -11,6 +11,7 @@ import {
   ManualProvider,
   RemoteSearchProvider,
   HttpSourceFetchProvider,
+  RemoteLlmProvider,
   normalizeDishQuery,
   runResearchPipeline,
   serializeDossierMarkdown,
@@ -164,12 +165,18 @@ async function run(): Promise<void> {
     registry = {
       search: manualProvider,
       sourceFetch: manualProvider,
+      sourceMetadata: manualProvider,
     };
   } else if (args.provider === 'remote') {
+    const remoteLlm = new RemoteLlmProvider();
     registry = {
       search: new RemoteSearchProvider(),
       sourceFetch: new HttpSourceFetchProvider(),
+      structuredAi: remoteLlm.isConfigured() ? remoteLlm : undefined,
     };
+    if (!remoteLlm.isConfigured()) {
+      console.log('[research] RESEARCH_LLM_ENDPOINT chưa được cấu hình. Chạy ở chế độ trích xuất suy luận deterministic fallback.');
+    }
   } else {
     // Default 'mock'
     registry = {
@@ -202,6 +209,8 @@ async function run(): Promise<void> {
     const pipelineRes = await runResearchPipeline({
       request,
       providerRegistry: registry,
+      structuredClaimsByUrl:
+        args.provider === 'manual' ? (registry.search as ManualProvider).getStructuredClaimsMap() : undefined,
       budget: {
         maxSources: args.maxSources,
         maxVariants: args.maxVariants,

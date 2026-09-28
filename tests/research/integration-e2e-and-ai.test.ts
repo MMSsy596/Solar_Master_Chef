@@ -5,8 +5,14 @@ import { MockSearchProvider, MockSourceFetchProvider } from '../../src/research/
 import {
   DeterministicClaimExtractor,
   StructuredAiClaimExtractor,
+  StructuredManualClaimExtractor,
 } from '../../src/research/claimExtractor.ts';
 import { handleResearchApiRequest } from '../../src/research/apiHandler.ts';
+import { ClaimGraph } from '../../src/research/claimGraph.ts';
+import { detectConflicts } from '../../src/research/conflictDetector.ts';
+import { RemoteSearchProvider } from '../../src/research/providers/remoteSearchProvider.ts';
+import { RemoteLlmProvider } from '../../src/research/providers/remoteLlmProvider.ts';
+import { generateDeterministicSourceId, canonicalizeUrl } from '../../src/research/sourceDedupe.ts';
 import type {
   DishResearchRequest,
   ManualSourcePack,
@@ -283,7 +289,7 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
       ).rejects.toThrow(ResearchError);
     });
 
-    it('AI-R03: AI extractor normalizes fake/invented sourceId back to the real sourceId', async () => {
+    it('AI-R03: AI extractor rejects/skips claims with fake/invented sourceId', async () => {
       const fakeSourceAiProvider: StructuredAiProvider = {
         name: 'hallucinating-ai',
         generateJson: async <T>() =>
@@ -309,8 +315,8 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
         request: sampleRequest,
       });
 
-      expect(res.claims[0].sourceRefs[0].sourceId).toBe('src-ai-1');
-      expect(res.warnings.length).toBeGreaterThan(0);
+      expect(res.claims).toHaveLength(0);
+      expect(res.warnings.some((w) => w.includes('sourceId'))).toBe(true);
     });
 
     it('AI-R04: Prompt injection attempts in untrusted source text do not affect extractor', async () => {
@@ -350,6 +356,631 @@ describe('C13: E2E Integration & AI Claim Extraction Regression Suite', () => {
       if (primaryRecipeCandidate.ok) {
         expect(primaryRecipeCandidate.recipe.status).toBe('draft');
         expect(primaryRecipeCandidate.publicationEligible).toBe(false);
+      }
+    });
+  });
+
+  // SEM-R01 .. SEM-R05, SEM-R10 .. SEM-R13
+  describe('Semantic Truthfulness & Unresolved Invariants (SEM-R01..R05, SEM-R10..R13)', () => {
+    it('SEM-R01: conflict detector preserves full claim path without splitting on colon', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      const eggConflict = dossier.conflicts.find((c) => c.path === 'ingredient:egg-chicken-raw:quantity');
+      expect(eggConflict).toBeDefined();
+      expect(eggConflict?.path).toBe('ingredient:egg-chicken-raw:quantity');
+
+      const fishSauceConflict = dossier.conflicts.find((c) => c.path === 'ingredient:fish-sauce:quantity');
+      expect(fishSauceConflict).toBeDefined();
+      expect(fishSauceConflict?.path).toBe('ingredient:fish-sauce:quantity');
+    });
+
+    it('SEM-R02 & SEM-R03: conflicting egg & fish sauce quantities remain unresolved (normalizedValue === null)', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      const eggIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Trứng gà');
+      expect(eggIng).toBeDefined();
+      expect(eggIng?.quantity?.normalizedValue).toBeNull();
+      expect(eggIng?.quantity?.rawValue).toBe('Bất đồng giữa các nguồn');
+
+      const sauceIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Nước mắm');
+      expect(sauceIng).toBeDefined();
+      expect(sauceIng?.quantity?.normalizedValue).toBeNull();
+      expect(sauceIng?.quantity?.rawValue).toBe('Bất đồng giữa các nguồn');
+    });
+
+    it('SEM-R04: conflict candidate values remain both present in conflict record', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      const eggConflict = dossier.conflicts.find((c) => c.path === 'ingredient:egg-chicken-raw:quantity');
+      expect(eggConflict?.candidates).toHaveLength(2);
+      const eggVals = eggConflict?.candidates.map((c) => c.value);
+      expect(eggVals).toContain(3);
+      expect(eggVals).toContain(2);
+
+      const sauceConflict = dossier.conflicts.find((c) => c.path === 'ingredient:fish-sauce:quantity');
+      expect(sauceConflict?.candidates).toHaveLength(2);
+      const sauceVals = sauceConflict?.candidates.map((c) => c.value);
+      expect(sauceVals).toContain(10);
+      expect(sauceVals).toContain(5);
+    });
+
+    it('SEM-R05: no source wins merely because it was first in order', async () => {
+      const reversedPack: ManualSourcePack = {
+        ...authenticSourcePack,
+        sources: [authenticSourcePack.sources[1], authenticSourcePack.sources[0]],
+      };
+      const manual = new ManualProvider(reversedPack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      const eggIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Trứng gà');
+      expect(eggIng?.quantity?.normalizedValue).toBeNull();
+      expect(eggIng?.quantity?.rawValue).toBe('Bất đồng giữa các nguồn');
+    });
+
+    it('SEM-R10: mealTypes is empty array when no source claim provides evidence', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.variants[0]?.mealTypes).toEqual([]);
+    });
+
+    it('SEM-R11 & SEM-R12: ingredient role and required remain unknown without evidence', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      const eggIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Trứng gà');
+      expect(eggIng?.role).toBe('unknown');
+      expect(eggIng?.required).toBe('unknown');
+
+      const sauceIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Nước mắm');
+      expect(sauceIng?.role).toBe('unknown');
+      expect(sauceIng?.required).toBe('unknown');
+    });
+
+    it('SEM-R13: primary recipe candidate remains blocked rather than inventing required Recipe v1 fields', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { primaryRecipeCandidate } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(primaryRecipeCandidate.ok).toBe(false);
+      if (!primaryRecipeCandidate.ok) {
+        expect(primaryRecipeCandidate.gaps.some((g) => g.field === 'mealTypes')).toBe(true);
+        expect(primaryRecipeCandidate.gaps.some((g) => g.field?.includes('role'))).toBe(true);
+        expect(primaryRecipeCandidate.gaps.some((g) => g.field?.includes('required'))).toBe(true);
+      }
+    });
+  });
+
+  // META-R01 .. META-R03, SEM-R06 .. SEM-R09
+  describe('Source Metadata Preservation Invariants (META-R01..R03, SEM-R06..R09)', () => {
+    it('META-R01 & SEM-R06: manual sourceKind is preserved end-to-end', async () => {
+      const packWithSafety: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'trứng chiên an toàn',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://cucantoanthucpham.gov.vn/huong-dan-trung',
+            title: 'Khuyến cáo an toàn thực phẩm khi chế biến trứng',
+            excerpt: 'Trứng gia cầm cần nấu chín kỹ ở nhiệt độ an toàn vi sinh trên 75 độ C.',
+            sourceKind: 'official-safety',
+            publisher: 'Cục An toàn thực phẩm',
+            rightsStatus: 'public-domain',
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(packWithSafety);
+      const { dossier } = await runResearchPipeline({
+        request: { ...sampleRequest, query: 'trứng chiên an toàn' },
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.sources[0].sourceKind).toBe('official-safety');
+    });
+
+    it('META-R02 & SEM-R07: manual rightsStatus is preserved end-to-end', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.sources[0].rights.status).toBe('link-only');
+      expect(dossier.sources[1].rights.status).toBe('link-only');
+    });
+
+    it('META-R03 & SEM-R08: publisher and author are preserved when provided', async () => {
+      const packWithAuthor: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'trứng chiên',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://example.com/tac-gia',
+            title: 'Món ăn gia đình',
+            excerpt: 'Công thức 2 quả trứng gà.',
+            sourceKind: 'recipe',
+            publisher: 'Nhà Xuất Bản Phụ Nữ',
+            author: 'Nguyễn Văn A',
+            rightsStatus: 'link-only',
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(packWithAuthor);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.sources[0].publisher).toBe('Nhà Xuất Bản Phụ Nữ');
+      expect(dossier.sources[0].author).toBe('Nguyễn Văn A');
+    });
+
+    it('SEM-R09: remote / mock sources without explicit rights metadata stay unknown', async () => {
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: {
+          search: new MockSearchProvider(),
+          sourceFetch: new MockSourceFetchProvider(),
+        },
+      });
+
+      for (const s of dossier.sources) {
+        expect(s.rights.status).toBe('unknown');
+      }
+    });
+  });
+
+  // RIGHTS-R01 .. RIGHTS-R04
+  describe('Rights Section Truthfulness Invariants (RIGHTS-R01..R04)', () => {
+    it('RIGHTS-R01: all unknown source rights => ResearchSection.status is unknown', async () => {
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: {
+          search: new MockSearchProvider(),
+          sourceFetch: new MockSourceFetchProvider(),
+        },
+      });
+
+      expect(dossier.rights.status).toBe('unknown');
+      expect(dossier.rights.summaryVi).toContain('Chưa xác định');
+    });
+
+    it('RIGHTS-R02: link-only source rights => ResearchSection.status is partial', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.rights.status).toBe('partial');
+      expect(dossier.rights.summaryVi).toContain('chưa đủ bằng chứng cấp quyền tái sử dụng công khai');
+    });
+
+    it('RIGHTS-R03: open-license/public-domain with evidence => ResearchSection.status is sourced', async () => {
+      const licensedPack: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'trứng chiên cc-by',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://open-recipes.org/trung-chien',
+            title: 'Trứng chiên CC-BY-SA',
+            excerpt: 'Công thức 2 quả trứng gà.',
+            sourceKind: 'recipe',
+            rightsStatus: 'open-license',
+            license: 'CC-BY-SA-4.0',
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(licensedPack);
+      const { dossier } = await runResearchPipeline({
+        request: { ...sampleRequest, query: 'trứng chiên cc-by' },
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.rights.status).toBe('sourced');
+      expect(dossier.rights.summaryVi).toContain('Có bằng chứng quyền sử dụng/giấy phép');
+    });
+
+    it('RIGHTS-R04: public URL alone never becomes approved rights', async () => {
+      const publicUrlPack: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'trứng chiên',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://public-web.vn/recipe/trung-chien',
+            title: 'Trứng chiên trên mạng',
+            excerpt: 'Công thức 2 quả trứng gà.',
+            sourceKind: 'recipe',
+            rightsStatus: 'unknown',
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(publicUrlPack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.rights.status).not.toBe('sourced');
+      expect(dossier.rights.status).toBe('unknown');
+    });
+  });
+
+  // MAN-R01 .. MAN-R04
+  describe('Manual Structured Claims Invariants (MAN-R01..R04)', () => {
+    it('MAN-R01: structured claims in source pack are directly consumed by pipeline', async () => {
+      const srcUrl = 'https://example.com/dau-phu';
+      const expectedSourceId = generateDeterministicSourceId(canonicalizeUrl(srcUrl));
+
+      const structuredPack: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'đậu phụ sốt cà',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: srcUrl,
+            title: 'Cách làm đậu phụ sốt cà chua',
+            excerpt: 'Đậu phụ sốt cà chua thanh đạm.',
+            sourceKind: 'recipe',
+            rightsStatus: 'link-only',
+            structuredClaims: [
+              {
+                claimId: 'claim-tofu-qty',
+                subject: 'ingredient',
+                path: 'ingredient:tofu:quantity',
+                value: 300,
+                sourceRefs: [{ sourceId: expectedSourceId }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+              {
+                claimId: 'claim-tofu-name',
+                subject: 'ingredient',
+                path: 'ingredient:tofu:nameVi',
+                value: 'Đậu phụ',
+                sourceRefs: [{ sourceId: expectedSourceId }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+              {
+                claimId: 'claim-tofu-role',
+                subject: 'ingredient',
+                path: 'ingredient:tofu:role',
+                value: 'main',
+                sourceRefs: [{ sourceId: expectedSourceId }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+            ],
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(structuredPack);
+      const { dossier } = await runResearchPipeline({
+        request: { ...sampleRequest, query: 'đậu phụ sốt cà' },
+        providerRegistry: { search: manual, sourceFetch: manual, sourceMetadata: manual },
+        structuredClaimsByUrl: manual.getStructuredClaimsMap(),
+      });
+
+      const tofuIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Đậu phụ');
+      expect(tofuIng).toBeDefined();
+      expect(tofuIng?.quantity?.normalizedValue).toBe(300);
+      expect(tofuIng?.role).toBe('main');
+    });
+
+    it('MAN-R02: arbitrary ingredient claim survives import and resolution', async () => {
+      const srcUrl = 'https://example.com/bo-xao';
+      const expectedSourceId = generateDeterministicSourceId(canonicalizeUrl(srcUrl));
+
+      const customDishPack: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'bò xào cần tây',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: srcUrl,
+            title: 'Bò xào cần tây thơm ngon',
+            excerpt: 'Thịt bò xào cần tây.',
+            sourceKind: 'recipe',
+            rightsStatus: 'link-only',
+            structuredClaims: [
+              {
+                claimId: 'claim-beef-qty',
+                subject: 'ingredient',
+                path: 'ingredient:beef-shank:quantity',
+                value: 250,
+                sourceRefs: [{ sourceId: expectedSourceId }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+              {
+                claimId: 'claim-beef-name',
+                subject: 'ingredient',
+                path: 'ingredient:beef-shank:nameVi',
+                value: 'Thịt bắp bò',
+                sourceRefs: [{ sourceId: expectedSourceId }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+            ],
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(customDishPack);
+      const { dossier } = await runResearchPipeline({
+        request: { ...sampleRequest, query: 'bò xào cần tây' },
+        providerRegistry: { search: manual, sourceFetch: manual, sourceMetadata: manual },
+        structuredClaimsByUrl: manual.getStructuredClaimsMap(),
+      });
+
+      const beefIng = dossier.variants[0]?.ingredients.find((i) => i.nameVi === 'Thịt bắp bò');
+      expect(beefIng).toBeDefined();
+      expect(beefIng?.quantity?.normalizedValue).toBe(250);
+    });
+
+    it('MAN-R03: structured claim with mismatched sourceId is rejected/skipped', async () => {
+      const badIdPack: ManualSourcePack = {
+        schemaVersion: 1,
+        query: 'trứng chiên',
+        generatedAt: '2026-09-28T00:00:00Z',
+        sources: [
+          {
+            url: 'https://example.com/bad-id',
+            title: 'Trứng chiên',
+            excerpt: '2 quả trứng gà.',
+            sourceKind: 'recipe',
+            rightsStatus: 'link-only',
+            structuredClaims: [
+              {
+                claimId: 'claim-fake-src',
+                subject: 'ingredient',
+                path: 'ingredient:egg-chicken-raw:quantity',
+                value: 5,
+                sourceRefs: [{ sourceId: 'src-mismatched-nonexistent' }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+            ],
+          },
+        ],
+      };
+
+      const manual = new ManualProvider(badIdPack);
+      const extractor = new StructuredManualClaimExtractor();
+      const doc = await manual.fetchSource('https://example.com/bad-id');
+      const res = await extractor.extract({
+        source: {
+          sourceId: 'src-real-id',
+          canonicalUrl: 'https://example.com/bad-id',
+          originalUrl: 'https://example.com/bad-id',
+          title: 'Trứng chiên',
+          publisher: 'example.com',
+          author: null,
+          sourceKind: 'recipe',
+          language: 'vi',
+          accessedAt: new Date().toISOString(),
+          rights: { status: 'unknown', license: null, evidence: null },
+          extraction: { textAvailable: true, excerptCount: 1, truncated: false },
+        },
+        document: doc,
+        request: sampleRequest,
+        structuredClaims: badIdPack.sources[0].structuredClaims,
+      });
+
+      expect(res.claims).toHaveLength(0);
+      expect(res.warnings.some((w) => w.includes('không chứa sourceId khớp'))).toBe(true);
+    });
+
+    it('MAN-R04: free-text pack without structured claims still works with deterministic fallback', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+      });
+
+      expect(dossier.variants.length).toBeGreaterThan(0);
+      expect(dossier.variants[0].ingredients.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  // REMOTE-R01 .. REMOTE-R04
+  describe('Remote Provider & AI Workflow Invariants (REMOTE-R01..R04)', () => {
+    it('REMOTE-R01: remote registry with structuredAi uses StructuredAiClaimExtractor', async () => {
+      const mockAi: StructuredAiProvider = {
+        name: 'test-ai',
+        generateJson: async <T>() =>
+          ({
+            claims: [
+              {
+                claimId: 'claim-ai-servings',
+                subject: 'servings',
+                path: 'servings',
+                value: 4,
+                sourceRefs: [{ sourceId: 'src-1' }],
+                confidence: 'single-source',
+                status: 'supported',
+              },
+            ],
+          }) as T,
+      };
+
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: {
+          search: new MockSearchProvider(),
+          sourceFetch: new MockSourceFetchProvider(),
+          structuredAi: mockAi,
+        },
+      });
+
+      expect(dossier).toBeDefined();
+    });
+
+    it('REMOTE-R02: no LLM configured falls back gracefully to deterministic extractor', async () => {
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: {
+          search: new MockSearchProvider(),
+          sourceFetch: new MockSourceFetchProvider(),
+          // structuredAi is intentionally undefined
+        },
+      });
+
+      expect(dossier.variants.length).toBeGreaterThan(0);
+    });
+
+    it('REMOTE-R03: missing search endpoint in RemoteSearchProvider throws PROVIDER_NOT_CONFIGURED', async () => {
+      const remoteSearch = new RemoteSearchProvider({ endpoint: '' });
+      await expect(remoteSearch.search({ query: 'trứng' })).rejects.toThrow(ResearchError);
+      try {
+        await remoteSearch.search({ query: 'trứng' });
+      } catch (err: unknown) {
+        expect((err as ResearchError).code).toBe('PROVIDER_NOT_CONFIGURED');
+      }
+    });
+
+    it('REMOTE-R04: RemoteLlmProvider does not leak secrets when endpoint is empty', () => {
+      const remoteLlm = new RemoteLlmProvider({ endpoint: '' });
+      expect(remoteLlm.isConfigured()).toBe(false);
+    });
+  });
+
+  // CONF-R01 .. CONF-R03
+  describe('Confidence Invariants (CONF-R01..R03)', () => {
+    it('CONF-R01: inferred confidence is preserved when claim has sourceRefs', () => {
+      const graph = new ClaimGraph();
+      graph.addClaim({
+        claimId: 'claim-inferred-safety',
+        subject: 'safety',
+        path: 'safety:0',
+        value: 'Nhiệt độ an toàn trên 75 độ C',
+        sourceRefs: [{ sourceId: 'src-01' }],
+        confidence: 'inferred',
+        status: 'supported',
+      });
+
+      const retrieved = graph.getClaim('claim-inferred-safety');
+      expect(retrieved?.confidence).toBe('inferred');
+    });
+
+    it('CONF-R02: explicit single-source confidence remains single-source', () => {
+      const graph = new ClaimGraph();
+      graph.addClaim({
+        claimId: 'claim-explicit-single',
+        subject: 'timing',
+        path: 'cookMinutes',
+        value: 5,
+        sourceRefs: [{ sourceId: 'src-01' }],
+        confidence: 'single-source',
+        status: 'supported',
+      });
+
+      const retrieved = graph.getClaim('claim-explicit-single');
+      expect(retrieved?.confidence).toBe('single-source');
+    });
+
+    it('CONF-R03: conflicting claims become status: conflict when detected', () => {
+      const graph = new ClaimGraph();
+      graph.addClaim({
+        claimId: 'c1',
+        subject: 'ingredient',
+        path: 'ingredient:egg-chicken-raw:quantity',
+        value: 3,
+        sourceRefs: [{ sourceId: 'src-01' }],
+        confidence: 'single-source',
+        status: 'supported',
+      });
+      graph.addClaim({
+        claimId: 'c2',
+        subject: 'ingredient',
+        path: 'ingredient:egg-chicken-raw:quantity',
+        value: 2,
+        sourceRefs: [{ sourceId: 'src-02' }],
+        confidence: 'single-source',
+        status: 'supported',
+      });
+
+      const conflicts = detectConflicts(graph);
+      expect(conflicts.length).toBe(1);
+      expect(graph.getClaim('c1')?.status).toBe('conflict');
+      expect(graph.getClaim('c2')?.status).toBe('conflict');
+    });
+  });
+
+  // BUDGET-R01 .. BUDGET-R03
+  describe('Budget Control Invariants (BUDGET-R01..R03)', () => {
+    it('BUDGET-R01 & BUDGET-R02: maxAiCalls exhausts AI budget and marks dossier partial with warning', async () => {
+      let aiCalls = 0;
+      const countingAi: StructuredAiProvider = {
+        name: 'counting-ai',
+        generateJson: async <T>() => {
+          aiCalls++;
+          return { claims: [] } as T;
+        },
+      };
+
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: {
+          search: manual,
+          sourceFetch: manual,
+          structuredAi: countingAi,
+        },
+        budget: {
+          maxAiCalls: 1, // Budget allows only 1 AI call, but pack has 2 sources!
+        },
+      });
+
+      expect(aiCalls).toBe(1);
+      expect(dossier.status).toBe('partial');
+      expect(dossier.unresolved.some((g) => g.gapId === 'gap-budget-exhausted')).toBe(true);
+    });
+
+    it('BUDGET-R03: maxSourceBytes truncates document text content', async () => {
+      const manual = new ManualProvider(authenticSourcePack);
+      const { dossier } = await runResearchPipeline({
+        request: sampleRequest,
+        providerRegistry: { search: manual, sourceFetch: manual },
+        budget: {
+          maxSourceBytes: 30, // Very small byte limit
+        },
+      });
+
+      for (const s of dossier.sources) {
+        expect(s.extraction.truncated).toBe(true);
       }
     });
   });

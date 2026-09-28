@@ -9,16 +9,14 @@ export class ClaimGraph {
     if (!claim.sourceRefs || claim.sourceRefs.length === 0) {
       claim.status = 'unknown';
       claim.confidence = 'inferred';
-    } else if (claim.sourceRefs.length === 1) {
+    } else {
       if (claim.status !== 'conflict' && claim.status !== 'rejected') {
         claim.status = 'supported';
       }
-      claim.confidence = 'single-source';
-    } else if (claim.sourceRefs.length > 1) {
-      if (claim.status !== 'conflict' && claim.status !== 'rejected') {
-        claim.status = 'supported';
+      // Preserve 'inferred' or 'conflicting' if already set by extractor
+      if (claim.confidence !== 'inferred' && claim.confidence !== 'conflicting') {
+        claim.confidence = claim.sourceRefs.length > 1 ? 'multi-source' : 'single-source';
       }
-      claim.confidence = 'multi-source';
     }
 
     this.claims.set(claim.claimId, claim as ResearchClaim);

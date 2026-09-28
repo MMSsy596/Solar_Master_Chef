@@ -1,13 +1,48 @@
-import type { ManualSourcePack, SearchRequest, SearchResult, SourceDocument } from '../types.ts';
-import type { SearchProvider, SourceFetchProvider } from './types.ts';
+import type { ManualSourcePack, ResearchClaim, SearchRequest, SearchResult, SourceDocument } from '../types.ts';
+import type { SearchProvider, SourceFetchProvider, SourceMetadata, SourceMetadataProvider } from './types.ts';
 import { canonicalizeUrl, extractDomain } from '../sourceDedupe.ts';
 
-export class ManualProvider implements SearchProvider, SourceFetchProvider {
+export class ManualProvider implements SearchProvider, SourceFetchProvider, SourceMetadataProvider {
   readonly name = 'manual-source-pack';
   private readonly pack: ManualSourcePack;
 
   constructor(pack: ManualSourcePack) {
     this.pack = pack;
+  }
+
+  getSourceMetadata(url: string): SourceMetadata | undefined {
+    const canonical = canonicalizeUrl(url);
+    const item = this.pack.sources.find((s) => {
+      try {
+        return canonicalizeUrl(s.url) === canonical;
+      } catch {
+        return false;
+      }
+    });
+    if (!item) return undefined;
+    return {
+      sourceKind: item.sourceKind,
+      publisher: item.publisher,
+      author: item.author,
+      rightsStatus: item.rightsStatus,
+      license: item.license,
+      structuredClaims: item.structuredClaims,
+    };
+  }
+
+  getStructuredClaimsMap(): Map<string, ResearchClaim[]> {
+    const map = new Map<string, ResearchClaim[]>();
+    for (const src of this.pack.sources) {
+      if (src.structuredClaims && src.structuredClaims.length > 0) {
+        map.set(src.url, src.structuredClaims);
+        try {
+          map.set(canonicalizeUrl(src.url), src.structuredClaims);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return map;
   }
 
   async search(input: SearchRequest): Promise<SearchResult[]> {

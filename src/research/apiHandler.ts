@@ -9,6 +9,7 @@ import { MockSearchProvider, MockSourceFetchProvider } from './providers/mockPro
 import { ManualProvider } from './providers/manualProvider.ts';
 import { RemoteSearchProvider } from './providers/remoteSearchProvider.ts';
 import { HttpSourceFetchProvider } from './providers/sourceFetchProvider.ts';
+import { RemoteLlmProvider } from './providers/remoteLlmProvider.ts';
 import { validateResearchSourcePack } from './validators.ts';
 import { ResearchError } from './errors.ts';
 
@@ -115,11 +116,13 @@ export async function handleResearchJson(
       };
     }
     const manual = new ManualProvider(validation.value as ManualSourcePack);
-    registry = { search: manual, sourceFetch: manual };
+    registry = { search: manual, sourceFetch: manual, sourceMetadata: manual };
   } else if (provider === 'remote') {
+    const remoteLlm = new RemoteLlmProvider();
     registry = {
       search: new RemoteSearchProvider(),
       sourceFetch: new HttpSourceFetchProvider(),
+      structuredAi: remoteLlm.isConfigured() ? remoteLlm : undefined,
     };
   } else {
     // Default mock
@@ -129,10 +132,16 @@ export async function handleResearchJson(
     };
   }
 
+  const structuredClaimsByUrl =
+    provider === 'manual' && 'getStructuredClaimsMap' in registry.search
+      ? (registry.search as ManualProvider).getStructuredClaimsMap()
+      : undefined;
+
   try {
     const result = await runResearchPipeline({
       request: researchRequest,
       providerRegistry: registry,
+      structuredClaimsByUrl,
       budget: req.budget,
     });
 

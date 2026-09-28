@@ -33,7 +33,7 @@ describe('C03: Claims, Conflicts, and Variant Clustering', () => {
         path: 'baseServings',
         value: 2,
         sourceRefs: [{ sourceId: 'src-01' }],
-        confidence: 'inferred',
+        confidence: 'single-source',
         status: 'supported',
       });
       expect(graph.getClaim('claim-single')?.confidence).toBe('single-source');
@@ -44,7 +44,7 @@ describe('C03: Claims, Conflicts, and Variant Clustering', () => {
         path: 'baseServings',
         value: 2,
         sourceRefs: [{ sourceId: 'src-01' }, { sourceId: 'src-02' }],
-        confidence: 'inferred',
+        confidence: 'single-source',
         status: 'supported',
       });
       expect(graph.getClaim('claim-multi')?.confidence).toBe('multi-source');

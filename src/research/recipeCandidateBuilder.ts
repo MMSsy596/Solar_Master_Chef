@@ -56,52 +56,71 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
 
   for (let i = 0; i < variant.ingredients.length; i++) {
     const line = variant.ingredients[i];
+    let hasIngError = false;
+
     if (!line.resolvedIngredientId) {
+      hasIngError = true;
       gaps.push({
         gapId: `gap-unresolved-ing-${i}`,
         field: `ingredients[${i}]`,
         description: `Nguyên liệu '${line.nameVi}' (${line.rawText}) chưa được liên kết với mã nguyên liệu chuẩn trong danh mục.`,
-        impact: line.required === true ? 'blocking' : 'warning',
+        impact: line.required === false ? 'warning' : 'blocking',
       });
-      continue;
     }
 
     if (!line.quantity || line.quantity.normalizedValue === null || !line.quantity.unit) {
+      hasIngError = true;
       gaps.push({
         gapId: `gap-missing-qty-${i}`,
         field: `ingredients[${i}].quantity`,
         description: `Nguyên liệu '${line.nameVi}' thiếu định lượng chuẩn hóa hợp lệ.`,
-        impact: line.required === true ? 'blocking' : 'warning',
+        impact: line.required === false ? 'warning' : 'blocking',
       });
-      continue;
+    } else {
+      const unit = line.quantity.unit as Unit;
+      if (!ALLOWED_UNITS.has(unit)) {
+        hasIngError = true;
+        gaps.push({
+          gapId: `gap-invalid-unit-${i}`,
+          field: `ingredients[${i}].quantity.unit`,
+          description: `Đơn vị '${unit}' không nằm trong tập đơn vị cho phép của Recipe v1.`,
+          impact: 'blocking',
+        });
+      }
     }
 
-    const unit = line.quantity.unit as Unit;
-    if (!ALLOWED_UNITS.has(unit)) {
+    if (line.role === 'unknown') {
+      hasIngError = true;
       gaps.push({
-        gapId: `gap-invalid-unit-${i}`,
-        field: `ingredients[${i}].quantity.unit`,
-        description: `Đơn vị '${unit}' không nằm trong tập đơn vị cho phép của Recipe v1.`,
+        gapId: `gap-unknown-role-${i}`,
+        field: `ingredients[${i}].role`,
+        description: `Nguyên liệu '${line.nameVi}' chưa xác định được vai trò (role) từ tài liệu nghiên cứu.`,
         impact: 'blocking',
       });
-      continue;
     }
 
-    let role: RecipeIngredient['role'] = 'secondary';
-    if (line.role === 'main' || line.role === 'seasoning') {
-      role = line.role;
+    if (line.required === 'unknown') {
+      hasIngError = true;
+      gaps.push({
+        gapId: `gap-unknown-required-${i}`,
+        field: `ingredients[${i}].required`,
+        description: `Nguyên liệu '${line.nameVi}' chưa xác định được tính bắt buộc (required) từ tài liệu nghiên cứu.`,
+        impact: 'blocking',
+      });
     }
 
-    recipeIngredients.push({
-      ingredientId: line.resolvedIngredientId,
-      quantity: {
-        value: line.quantity.normalizedValue,
-        unit,
-      },
-      role,
-      required: line.required !== false,
-      scaling: 'linear',
-    });
+    if (!hasIngError && line.resolvedIngredientId && line.quantity?.normalizedValue !== null && line.quantity?.unit) {
+      recipeIngredients.push({
+        ingredientId: line.resolvedIngredientId,
+        quantity: {
+          value: line.quantity.normalizedValue,
+          unit: line.quantity.unit as Unit,
+        },
+        role: line.role as RecipeIngredient['role'],
+        required: line.required === true,
+        scaling: 'linear',
+      });
+    }
   }
 
   // Steps validation
@@ -129,6 +148,19 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
     });
   }
 
+  const validMealTypes = variant.mealTypes.filter((m): m is 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'drink' =>
+    VALID_MEAL_TYPES.has(m),
+  );
+
+  if (validMealTypes.length === 0) {
+    gaps.push({
+      gapId: 'gap-missing-meal-types',
+      field: 'mealTypes',
+      description: 'Biến thể chưa có thông tin bữa ăn (mealTypes) được xác thực từ tài liệu nghiên cứu.',
+      impact: 'blocking',
+    });
+  }
+
   // Filter blocking gaps
   const blockingGaps = gaps.filter((g) => g.impact === 'blocking');
   if (blockingGaps.length > 0) {
@@ -142,10 +174,6 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
   const prepMinutes = variant.timing.prepMinutes.value ?? 10;
   const cookMinutes = variant.timing.cookMinutes.value ?? 15;
 
-  const validMealTypes = variant.mealTypes.filter((m): m is 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'drink' =>
-    VALID_MEAL_TYPES.has(m),
-  );
-
   const recipeId = `recipe-${slugifyVietnamese(variant.nameVi)}`;
 
   // R28: Recipe emitted from research engine is strictly 'draft' or 'researched', never 'verified' or 'published'
@@ -155,7 +183,7 @@ export function buildRecipeCandidate(dossier: DishResearchDossier, variantId: st
     titleVi: variant.nameVi,
     status: 'draft',
     sourceIds: variant.sourceRefs,
-    mealTypes: validMealTypes.length > 0 ? validMealTypes : ['lunch', 'dinner'],
+    mealTypes: validMealTypes,
     baseServings,
     minServings: Math.max(1, Math.floor(baseServings / 2)),
     maxServings: Math.max(baseServings * 2, baseServings + 2),

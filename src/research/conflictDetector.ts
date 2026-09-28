@@ -26,7 +26,7 @@ export function detectConflicts(claimGraph: ClaimGraph): ResearchConflict[] {
   const conflicts: ResearchConflict[] = [];
   let conflictCounter = 1;
 
-  for (const [key, claims] of groupedByPath.entries()) {
+  for (const claims of groupedByPath.values()) {
     if (claims.length <= 1) continue;
 
     // Group claims by distinct values
@@ -61,7 +61,7 @@ export function detectConflicts(claimGraph: ClaimGraph): ResearchConflict[] {
         claim.confidence = 'conflicting';
       }
 
-      const [, path] = key.split(':');
+      const path = claims[0].path;
       conflicts.push({
         conflictId: `conflict-${conflictCounter++}`,
         path,
