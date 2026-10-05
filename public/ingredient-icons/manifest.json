@@ -1,0 +1,58 @@
+{
+  "manifestVersion": 1,
+  "description": "Presentation-only icon registry; ingredient identities remain owned by content/ingredients and schema v1.",
+  "sprite": "ingredient-icons/sprite.svg",
+  "viewBox": "0 0 64 64",
+  "sizesPx": {
+    "micro": 16,
+    "small": 20,
+    "list": 24,
+    "default": 32,
+    "card": 48,
+    "detail": 64,
+    "hero": 96,
+    "large": 128
+  },
+  "fallbackSymbol": "other",
+  "categoryIcons": {
+    "vegetable": { "labelVi": "Rau", "symbol": "vegetable" },
+    "herb": { "labelVi": "Rau thơm và gia vị tươi", "symbol": "herb" },
+    "root": { "labelVi": "Củ", "symbol": "root" },
+    "tuber": { "labelVi": "Khoai", "symbol": "tuber" },
+    "fruit": { "labelVi": "Trái cây", "symbol": "fruit" },
+    "meat": { "labelVi": "Thịt", "symbol": "meat" },
+    "poultry": { "labelVi": "Gia cầm", "symbol": "poultry" },
+    "fish": { "labelVi": "Cá", "symbol": "fish" },
+    "seafood": { "labelVi": "Hải sản", "symbol": "seafood" },
+    "egg": { "labelVi": "Trứng", "symbol": "egg" },
+    "legume": { "labelVi": "Đậu và hạt đậu", "symbol": "legume" },
+    "grain": { "labelVi": "Gạo và ngũ cốc", "symbol": "grain" },
+    "noodle": { "labelVi": "Mì và bún", "symbol": "noodle" },
+    "tofu": { "labelVi": "Đậu phụ", "symbol": "tofu" },
+    "mushroom": { "labelVi": "Nấm", "symbol": "mushroom" },
+    "dairy": { "labelVi": "Sữa và chế phẩm", "symbol": "dairy" },
+    "spice": { "labelVi": "Gia vị khô", "symbol": "spice" },
+    "oil": { "labelVi": "Dầu ăn", "symbol": "oil" },
+    "bakery": { "labelVi": "Bánh mì", "symbol": "bakery" },
+    "beverage": { "labelVi": "Đồ uống", "symbol": "beverage" },
+    "other": { "labelVi": "Khác hoặc chưa phân loại", "symbol": "other" }
+  },
+  "ingredientIcons": {
+    "choy-sum-fresh": "choy-sum-fresh",
+    "egg-chicken-raw": "egg-chicken-raw",
+    "egg-duck-raw": "egg-duck-raw",
+    "ginger-fresh": "ginger-fresh",
+    "lemongrass-fresh": "lemongrass-fresh",
+    "mung-bean-whole-dry": "mung-bean-whole-dry",
+    "mustard-greens-fresh": "mustard-greens-fresh",
+    "rice-glutinous-dry": "rice-glutinous-dry",
+    "rice-regular-dry": "rice-regular-dry",
+    "tomato-fresh-raw": "tomato-fresh-raw"
+  },
+  "usage": "Look up ingredientIcons[ingredient.id], else categoryIcons[ingredient.category].symbol, else fallbackSymbol; render accessible label using ingredient.nameVi from canonical catalog.",
+  "rights": {
+    "origin": "Original geometric SVG illustrations authored for Solar Master Chef; no third-party recipe photos or scraped illustrations.",
+    "thirdPartyAssets": false,
+    "reviewStatus": "pending-owner-review"
+  }
+}
