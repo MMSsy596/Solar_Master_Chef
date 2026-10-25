@@ -118,3 +118,29 @@ Until the above handoff is produced and Maintainer re-review accepts it:
 - PR #84 remains **CHANGES REQUESTED**.
 - T14 offline browser acceptance remains blocked.
 - New feature coding is lower priority and must not supersede this gate.
+
+
+## Maintainer evidence addendum — Cloudflare cross-PR triage (2026-10-25)
+
+This addendum updates the existing **next-code gate** without expanding CODE-01 implementation scope or declaring a root cause.
+
+Observed deployment signals from GitHub's Cloudflare bot:
+
+| PR | Exact commit | Cloudflare build | Log reference |
+|---|---|---|---|
+| #83 (ingredient assets; draft) | `93386bcb1bb9408aca75e7fbced583735497de1e` | FAILED at 2026-09-28 10:44:31 UTC | [Build 28c8769a](https://dash.cloudflare.com/?to=/9c53fed79edc04660b441c2f78829a56/workers/services/view/solar-master-chef/production/builds/28c8769a-b868-4b85-9e74-ff24f43192e4) |
+| #84 (original PWA) | `1c15035ca3a065daf1ee5623d833e1f6d0e8dec2` | FAILED at 2026-09-28 11:05:07 UTC | [Build 7591baed](https://dash.cloudflare.com/?to=/9c53fed79edc04660b441c2f78829a56/workers/services/view/solar-master-chef/production/builds/7591baed-ffa7-40f9-be30-b9161283266d) |
+| #84 (mixed PWA + wiki) | `ce071721e63b4a47ab608c7f633b0db88ef18fda` | FAILED at 2026-10-05 10:38:25 UTC | [Build 0dc1f866](https://dash.cloudflare.com/?to=/9c53fed79edc04660b441c2f78829a56/workers/services/view/solar-master-chef/production/builds/0dc1f866-2ff9-411f-b4ff-93f5c7ffd4a0) |
+
+The GitHub bot comment for #83 is [here](https://github.com/MMSsy596/Solar_Master_Chef/pull/83#issuecomment-5868332857), and for #84 [here](https://github.com/MMSsy596/Solar_Master_Chef/pull/84#issuecomment-5868654918). GitHub Actions PR CI for #83 and #84 was successful at those heads, which is **not** Cloudflare deployment success. The bot log links point to a `production/builds` route, but that path alone does **not** prove production deployment occurred. Actual Cloudflare logs are not available in this Maintainer review; cause remains **UNDETERMINED**.
+
+### Required diagnostic steps for local agent (within existing gate)
+
+1. Obtain and preserve **first failing command, error text, environment, branch/commit, and build ID** for all three Cloudflare builds. If access to logs is denied, record `CLOUDFLARE_LOGS_INACCESSIBLE` and stop claiming a cause.
+2. Compare project deployment settings (build command, root directory, output directory, Node/npm versions, env vars and secrets **names only**, Pages vs Workers target, compatibility flags, bindings) against repo configuration and GitHub Actions. Never paste secret values into reports.
+3. If failures share the same earliest error, classify it as a **candidate common deployment issue**, not confirmed until logs/config support it. If they differ, classify each separately; do not assume PWA is responsible for the #83 failure.
+4. Reproduce the failing build command in a clean environment with matching runtime versions when possible; preserve command, exit code and relevant non-sensitive output.
+5. Fix only repository-controlled configuration/code that is proven defective, in an appropriately scoped branch/PR. If the root cause is account credentials, deployment platform or settings outside repo control, report a precise owner action and keep the gate blocked.
+6. Do not change production settings, trigger production deployment, bypass publication gates or merge to main. A green local build or GitHub CI alone is not evidence of Cloudflare PASS.
+
+Add to mandatory handoff: `Cloudflare three-build comparison | earliest error per build | repo-vs-platform classification | reproducibility | logs available/missing | exact Owner action if blocked`.
