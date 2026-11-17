@@ -12,3 +12,5 @@ rewrite_*.py
 fix_test.py
 append_seeds.py
 research/checkpoints/
+playwright-report/
+test-results/
