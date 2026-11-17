@@ -20,7 +20,9 @@ Không sửa `content/**`, research dossiers, board, README hoặc governance đ
 
 ## CODE-01 — PWA / offline closure
 
-Tracking: #45, #80.
+Tracking: #45, #80, PR #84.
+
+**Maintainer review:** implementation HEAD `1c15035ca3a065daf1ee5623d833e1f6d0e8dec2` is `changes_requested`. Active fix packet: [`CODE_01_PWA_OFFLINE_R1_20260928.md`](CODE_01_PWA_OFFLINE_R1_20260928.md). R1 supersedes the original CODE-01 acceptance checklist until re-review.
 
 Finding hiện tại: repo có `public/manifest.json` và PWA tests nhưng chưa có service worker implementation.
 

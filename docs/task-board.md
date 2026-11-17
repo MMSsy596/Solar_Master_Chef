@@ -1,6 +1,6 @@
 # Solar Master Chef — task board theo chứng cứ
 
-**Snapshot biên soạn:** 2026-09-28 (Asia/Bangkok). Current accepted baseline `main`: [`43b73cb8`](https://github.com/MMSsy596/Solar_Master_Chef/commit/43b73cb8fa0003300e894f32a7c62b54cc7a90bc), **post-main CI #252 / run `36389485596` SUCCESS**. Stage: [`WEB-MVP-CLOSURE-20260928`](governance/WEB_MVP_CLOSURE_20260928.md), Issue #80. Project Owner rule: **code tasks → Markdown packet; all non-code → Maintainer thực hiện trực tiếp**. Code source: [`CODE_TASKS_WEB_MVP_CLOSURE_20260928.md`](governance/CODE_TASKS_WEB_MVP_CLOSURE_20260928.md). Nguồn quy chế: [AGENTS](../AGENTS.md), [decisions](decisions.md), [planning](planning/).
+**Snapshot cập nhật:** 2026-10-27 (Asia/Ho_Chi_Minh). `main` tại lúc kiểm tra: [`70126bf5`](https://github.com/MMSsy596/Solar_Master_Chef/commit/70126bf5da85b900e227b825f770691a3b0ae31d) (docs/governance only); **không có chứng cứ exact-head main CI cho SHA này từ truy vấn hiện tại**. Post-main CI #259 ở baseline `e41d1166` từng SUCCESS, không suy rộng kết quả đó sang HEAD mới. Stage: [`WEB-MVP-CLOSURE-20260928`](governance/WEB_MVP_CLOSURE_20260928.md), Issue #80. Owner rule: **code/test/build/CI → Markdown handoff; non-code → Maintainer trực tiếp**. Next-code blocker: [`LOCAL_AGENT_NEXT_CODE_20261005.md`](governance/LOCAL_AGENT_NEXT_CODE_20261005.md) → [`CODE_01_PWA_OFFLINE_R1_20260928.md`](governance/CODE_01_PWA_OFFLINE_R1_20260928.md). Follow-on Wiki safety: [`WIKI_SEED_METADATA_SAFETY_R1_20261011.md`](governance/WIKI_SEED_METADATA_SAFETY_R1_20261011.md). Quy chế: [AGENTS](../AGENTS.md), [decisions](decisions.md), [planning](planning/).
 
 ## A. Đã tích hợp trên `main` (chỉ trong phạm vi nghiệm thu thực)
 
@@ -24,15 +24,21 @@
 | **Personal ratings & private notes (#61)** | [PR #75](https://github.com/MMSsy596/Solar_Master_Chef/pull/75), merge `a692156b`, [post-main CI #240](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36229316990) SUCCESS | Code local/private đã tích hợp. Issue #61 chỉ còn T14 browser acceptance cho persistence/import/export/error semantics; không phải community rating. |
 | **AGY-CODE-FINAL research/publication pipeline (#77)** | [PR #78](https://github.com/MMSsy596/Solar_Master_Chef/pull/78), exact head `d5b51097`, merge `d0066be3`, [exact-head CI #249](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36376992122) SUCCESS + [post-main CI #250](https://github.com/MMSsy596/Solar_Master_Chef/actions/runs/36378302695) SUCCESS | Issue #77 DONE cho code scope: research engine, publication manifest/digest, safe-empty projection và dist hardening. Không đồng nghĩa recipe verified, T14 done hay production release. |
 
+## A0. Maintainer review — 2026-10-27
+
+- GitHub read-only check: `main@70126bf5`; open PRs only [#84](https://github.com/MMSsy596/Solar_Master_Chef/pull/84) and [#83](https://github.com/MMSsy596/Solar_Master_Chef/pull/83). Neither PR HEAD changed since the prior 2026-10-25 handoff. PR #84 exact-head CI `37297781352` SUCCESS, PR #83 exact-head CI `36411409524` SUCCESS; these are **PR** runs, not main/Cloudflare release evidence.
+- No new CODE-01 R1 acceptance, local-agent handoff, real-browser T14 evidence, Cloudflare logs, recipe QA/rights approval or Owner publication authorization found in this check. Keep `CHANGES REQUESTED` / `DRAFT` / `approvedCount=0` gates unchanged. Do not infer a live production state from unmerged PRs.
+- Board correction only: historical C1 checkbox and #64 stale state reconciled; no feature/code, approval, merge or deployment action taken.
+
 ## A1. Stage hiện hành và PR còn mở
 
 | Workstream | Owner | Trạng thái / nguồn giao việc |
 |---|---|---|
 | **Governance truthfulness / #79** | Maintainer | **DONE**: #79 closed by PR #81, merge `43b73cb8`, post-main CI #252 SUCCESS. |
 | **Non-code content/data/research/QA/release** | Maintainer | Thực hiện trực tiếp; AGY non-code packet đã superseded. |
-| **Code/test/build/CI** | Code agent qua `.md` | [Unified code packet](governance/CODE_TASKS_WEB_MVP_CLOSURE_20260928.md). |
+| **Code/test/build/CI** | Local code agent qua `.md` | **NEXT-CODE MANDATORY**: [PR #84 scope repair + R1 + Cloudflare triage](governance/LOCAL_AGENT_NEXT_CODE_20261005.md). [Unified code packet](governance/CODE_TASKS_WEB_MVP_CLOSURE_20260928.md) remains the broader queue. GitHub comment/task packet **does not itself execute a local agent**. |
 | **PR #52 / T14** | Maintainer QA acceptance | **CLOSED / SUPERSEDED**; historical evidence only. Live acceptance gate remains Issue #45 on fresh main. |
-| **PR #64 / ASSET-01** | Maintainer non-code review | **OPEN / STALE-DRAFT**; Maintainer xử lý refresh/review asset. Chỉ UI integration code mới chuyển sang code packet. |
+| **PR #83 / ASSET-01** | Maintainer non-code review | **OPEN / DRAFT** at `93386bcb` (three additive asset/docs files); original PR #64 is **CLOSED / SUPERSEDED**. Exact-head PR CI SUCCESS, Cloudflare build FAILED; browser SVG `<use>`, light/dark, size, accessibility evidence remains outstanding. Keep asset ownership isolated from PR #84. |
 
 ## B. Trạng thái Reconcile PR & Issue cũ (Không merge lại, đóng dưới dạng superseded)
 
@@ -43,18 +49,18 @@
 | **PR #53** | T11 Wiki design | Recipe wiki shell đã tích hợp trên `main`; public vẫn 0 recipe và source publication metadata chưa mở. | **CLOSED / SUPERSEDED** ngày 2026-09-25, không merge. |
 | **PR #54** | T13 Checklist design | Checklist/group-sharing code đã tích hợp trên `main`; durable checklist/receipt persistence vẫn là ADR riêng. | **CLOSED / SUPERSEDED** ngày 2026-09-25, không merge. |
 | **PR #52** | T14 browser QA checklist | Historical evidence vẫn có giá trị nhưng baseline cũ. | **CLOSED / SUPERSEDED**; không merge. Live T14 work tiếp tục ở Issue #45 từ current main. |
-| **PR #64** | ASSET-01 icon nguyên liệu | Nhánh `feat/ASSET-01-ingredient-icons` chứa SVG icons nhưng lệch 60+ commit so với `main`. | **REBASE / FRESH PR**. Cần rebase sạch trên `main`, kiểm tra accessibility, sprite SVG light/dark mode trước khi tích hợp vào UI. |
+| **PR #64 → #83** | ASSET-01 icon nguyên liệu | PR #64 **CLOSED / NOT MERGED**; replacement PR #83 **OPEN / DRAFT** at `93386bcb1bb9408aca75e7fbced583735497de1e`, scoped to sprite, manifest, docs. | Do not resurrect #64; review #83 only after real-browser/accessibility evidence. Duplicate icon assets in mixed PR #84 must be split without losing work. |
 
 ## C. Thứ tự ưu tiên thực thi — WEB-MVP-CLOSURE-20260928
 
 - [x] **C0: Merge AGY-CODE-FINAL #77/#78** — merge `d0066be3`, post-main CI #250 SUCCESS; code scope closed.
 - [x] **C0: Reconcile backlog engineering cũ** — Issues #38/#39/#43/#44/#46/#47/#51 đóng completed/superseded; PR #74 đóng superseded, không merge board cũ.
-- [ ] **C1: Governance truthfulness (#79/#80)** — merge README/board/stage packets; không claim Web MVP/release complete.
-- [ ] **C2: Code technical closure** — giao duy nhất qua `CODE_TASKS_WEB_MVP_CLOSURE_20260928.md`: PWA/offline, trusted-projection SEO, T14 harness, asset integration code và defect lane.
+- [x] **C1: Governance setup / #79** — PR #81 merged at `43b73cb8`, post-main CI #252 SUCCESS; Issue #79 closed. **Issue #80 remains OPEN** for Web MVP closure, not a release authorization.
+- [ ] **C2: Code technical closure** — PR #84 **OPEN / CHANGES REQUESTED**, current HEAD `ce071721e63b4a47ab608c7f633b0db88ef18fda` still mixes PWA with Wiki/seed/icons; original PWA R1 fixes remain unaccepted. Mandatory local-agent packet [scope repair + R1 + Cloudflare three-build triage](governance/LOCAL_AGENT_NEXT_CODE_20261005.md) takes precedence; PR CI SUCCESS does not override R1 or Cloudflare FAILED. CODE-02/03/04 remain in [unified code queue](governance/CODE_TASKS_WEB_MVP_CLOSURE_20260928.md).
 - [ ] **C3: T14 real-browser QA (#45)** — Chrome + Firefox khi khả dụng, desktop 1280 + mobile 360, IndexedDB, import/export, deep-link/back-forward/404/share, keyboard/focus, offline/PWA, Research Lab gating; PASS/FAIL/NOT_RUN có browser/version/SHA thật.
 - [ ] **C4: Content evidence & normalization (#72/#12/#3/#4)** — **Maintainer trực tiếp thực hiện** source audit, provenance, normalization và QA ledger. Batch 1 #01/#02/#19 trước; physical P/M evidence phải do người thật thực hiện. 30 recipe vẫn HOLD cho tới khi đạt gate riêng từng món.
 - [ ] **C5: Trusted publication / #62** — Maintainer chuẩn bị/kiểm candidate content + evidence; Owner approval cuối trước manifest allowlist. `approvedCount=0` là trạng thái hợp lệ và public phải safe-empty.
-- [ ] **C6: Ingredient icons #63/#64** — Maintainer xử lý asset review/refresh non-code; chỉ phần UI/code integration mới giao qua Markdown code packet.
+- [ ] **C6: Ingredient icons #63/#83** — PR #64 superseded/closed, replacement PR #83 remains DRAFT; visual/browser/a11y acceptance outstanding. No UI integration until scoped review; resolve duplicate asset ownership with PR #84.
 - [ ] **C7: Release Candidate** — CI + dist audit + T14 + content/publication + SEO/PWA + deployed SHA/deep-link rewrite đều có evidence. Production deploy/release chỉ sau quyết định Owner cuối cùng.
 
 ---
