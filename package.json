@@ -13,6 +13,7 @@
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint .",
     "test": "vitest",
+    "test:e2e": "playwright test",
     "validate:content": "node --experimental-strip-types scripts/validate-content.ts",
     "validate:publication-manifest": "node --experimental-strip-types scripts/validate-publication-manifest.ts",
     "build:public-catalog": "node --experimental-strip-types scripts/build-public-catalog.ts",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^6.6.4",
     "@testing-library/react": "^16.3.0",
