@@ -5,6 +5,7 @@ import React, { useState, useMemo, useId } from 'react';
 import type { Recipe, Ingredient, Source } from '../../domain/types';
 import type { MealType } from '../../domain/recommend';
 import { getEligibleRecipes } from '../../domain/recipeEligibility';
+import { IngredientIcon } from '../common/IngredientIcon';
 
 export interface WikiPageProps {
   recipes: readonly Recipe[];
@@ -254,11 +255,18 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                       {activeRecipe.ingredients.map(ing => {
                         const ingObj = ingredientMap.get(ing.ingredientId);
                         return (
-                          <li key={ing.ingredientId} className="flex justify-between items-start bg-muted/30 p-2 rounded-lg">
-                            <span className="font-medium">
-                              {ingObj?.nameVi ?? ing.ingredientId}
-                              {ing.role === 'main' && <span className="text-[10px] ml-1 bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">Chính</span>}
-                              {ing.scaling === 'review' && <span className="text-[10px] ml-1 text-red-500">(kiểm tra)</span>}
+                          <li key={ing.ingredientId} className="flex justify-between items-center bg-muted/30 p-2 rounded-lg gap-2">
+                            <span className="font-medium inline-flex items-center gap-2">
+                              <IngredientIcon
+                                ingredientId={ing.ingredientId}
+                                category={ingObj?.category}
+                                size="small"
+                              />
+                              <span>
+                                {ingObj?.nameVi ?? ing.ingredientId}
+                                {ing.role === 'main' && <span className="text-[10px] ml-1 bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">Chính</span>}
+                                {ing.scaling === 'review' && <span className="text-[10px] ml-1 text-red-500">(kiểm tra)</span>}
+                              </span>
                             </span>
                             <span className="text-muted-foreground font-semibold shrink-0 ml-4">
                               {ing.quantity.value} {ing.quantity.unit}

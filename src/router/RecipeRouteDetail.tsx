@@ -1,4 +1,5 @@
 import type { Ingredient, Recipe, Source } from '../domain/types';
+import { IngredientIcon } from '../features/common/IngredientIcon';
 
 export interface RecipeRouteDetailProps {
   recipe: Recipe;
@@ -40,14 +41,24 @@ export function RecipeRouteDetail({
       <section className="bg-card border border-border rounded-2xl p-5 mb-5">
         <h3 className="font-bold text-lg mb-3">Nguyên liệu</h3>
         <ul className="space-y-2">
-          {recipe.ingredients.map(item => (
-            <li key={item.ingredientId} className="flex justify-between gap-4 text-sm">
-              <span>{ingredientMap.get(item.ingredientId)?.nameVi ?? item.ingredientId}</span>
-              <span className="font-medium">
-                {item.quantity.value === null ? 'Cần rà soát lượng' : `${item.quantity.value} ${item.quantity.unit}`}
-              </span>
-            </li>
-          ))}
+          {recipe.ingredients.map(item => {
+            const ingObj = ingredientMap.get(item.ingredientId);
+            return (
+              <li key={item.ingredientId} className="flex justify-between items-center gap-4 text-sm">
+                <span className="inline-flex items-center gap-2">
+                  <IngredientIcon
+                    ingredientId={item.ingredientId}
+                    category={ingObj?.category}
+                    size="small"
+                  />
+                  <span>{ingObj?.nameVi ?? item.ingredientId}</span>
+                </span>
+                <span className="font-medium">
+                  {item.quantity.value === null ? 'Cần rà soát lượng' : `${item.quantity.value} ${item.quantity.unit}`}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
