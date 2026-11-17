@@ -198,80 +198,12 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                 />
               </div>
 
-<<<<<<< HEAD
               <div className="relative">
                 <label htmlFor={mealSelectId} className="hidden">
                   Chọn bữa ăn
                 </label>
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <Filter size={16} className="text-muted-foreground" />
-=======
-                {onSelectRecipeForMenu && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectRecipeForMenu(activeRecipe.id)}
-                    className="btn btn-primary w-full flex justify-center items-center gap-2 mb-6 py-2.5 shadow-sm"
-                  >
-                    <PlusCircle size={18} /> Thêm vào thực đơn
-                  </button>
-                )}
-
-                <div className="overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
-                  {/* Ingredients section */}
-                  <section className="mb-6">
-                    <h3 className="text-sm font-bold text-foreground border-b border-border pb-2 mb-3 flex items-center gap-2">
-                      <Utensils size={16} className="text-primary"/> Nguyên liệu cần dùng
-                    </h3>
-                    <ul className="space-y-2 text-sm text-foreground">
-                      {activeRecipe.ingredients.map(ing => {
-                        const ingObj = ingredientMap.get(ing.ingredientId);
-                        return (
-                          <li key={ing.ingredientId} className="flex justify-between items-center bg-muted/30 p-2 rounded-lg gap-2">
-                            <span className="font-medium inline-flex items-center gap-2">
-                              <IngredientIcon
-                                ingredientId={ing.ingredientId}
-                                category={ingObj?.category}
-                                size="small"
-                              />
-                              <span>
-                                {ingObj?.nameVi ?? ing.ingredientId}
-                                {ing.role === 'main' && <span className="text-[10px] ml-1 bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">Chính</span>}
-                                {ing.scaling === 'review' && <span className="text-[10px] ml-1 text-red-500">(kiểm tra)</span>}
-                              </span>
-                            </span>
-                            <span className="text-muted-foreground font-semibold shrink-0 ml-4">
-                              {ing.quantity.value} {ing.quantity.unit}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-
-                  {/* Steps section */}
-                  <section className="mb-6">
-                    <h3 className="text-sm font-bold text-foreground border-b border-border pb-2 mb-3 flex items-center gap-2">
-                      <Clock size={16} className="text-primary"/> Các bước thực hiện
-                    </h3>
-                    <div className="space-y-4">
-                      {activeRecipe.steps.map((step, idx) => (
-                        <div key={step.id} className="relative pl-6">
-                          {/* Step number indicator */}
-                          <div className="absolute left-0 top-0.5 w-4 h-4 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[10px] font-bold">
-                            {idx + 1}
-                          </div>
-                          <div className="font-bold text-sm text-foreground">{step.titleVi}</div>
-                          {step.instructionVi && <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{step.instructionVi}</p>}
-                          <div className="mt-2 text-xs text-muted-foreground flex flex-wrap gap-2">
-                            <span className="bg-muted px-2 py-0.5 rounded-md">⏱️ {step.activeMinutes}p</span>
-                            {step.passiveMinutes ? <span className="bg-muted px-2 py-0.5 rounded-md">⏳ Chờ {step.passiveMinutes}p</span> : null}
-                            {step.equipment.length > 0 ? <span className="bg-muted px-2 py-0.5 rounded-md">🔧 {step.equipment.join(', ')}</span> : null}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
->>>>>>> feat/CODEX-ingredient-icon-integration
                 </div>
                 <select
                   id={mealSelectId}

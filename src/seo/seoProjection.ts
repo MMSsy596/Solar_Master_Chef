@@ -127,11 +127,17 @@ export function resolveRouteSeoMetadata(options: {
     };
   }
 
-  if (route.id === 'research') {
+  if (route.id === 'research' || route.id === 'editorial') {
     return {
-      title: `Phòng nghiên cứu nội bộ — ${DEFAULT_SITE_NAME}`,
-      description: 'Công cụ nghiên cứu nội bộ, không lập chỉ mục công khai.',
-      canonicalUrl: buildCanonicalUrl(siteOrigin, APP_PATHS.research),
+      title:
+        route.id === 'editorial'
+          ? `Quản trị xuất bản — ${DEFAULT_SITE_NAME}`
+          : `Phòng nghiên cứu nội bộ — ${DEFAULT_SITE_NAME}`,
+      description: 'Công cụ quản trị và biên tập nội bộ, không lập chỉ mục công khai.',
+      canonicalUrl: buildCanonicalUrl(
+        siteOrigin,
+        route.id === 'editorial' ? APP_PATHS.editorial : APP_PATHS.research,
+      ),
       robots: 'noindex, nofollow',
       ogType: 'website',
       jsonLd: null,
@@ -254,6 +260,7 @@ export function buildRobotsTxt(siteOrigin?: string): string {
     'User-agent: *',
     'Allow: /',
     `Disallow: ${APP_PATHS.research}`,
+    `Disallow: ${APP_PATHS.editorial}`,
     'Disallow: /api/',
   ];
   const trimmedOrigin = (siteOrigin ?? '').trim();

@@ -298,8 +298,46 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     });
     setSelections(selections.map(s => {
       if (s.selectionId !== selectionId) return s;
-      return { ...s, servings: rawServings };
+      if (s.servings === rawServings) return s;
+      return { ...s, servings: rawServings, overrides: undefined };
     }));
+    touch();
+  };
+
+  const updateReviewOverride = (selectionId: string, ingredientId: string, rawVal: number, unit: Unit) => {
+    if (!Number.isFinite(rawVal) || rawVal <= 0) return;
+    setSelections(selections.map(s => {
+      if (s.selectionId !== selectionId) return s;
+      return {
+        ...s,
+        overrides: {
+          ...(s.overrides ?? {}),
+          [ingredientId]: { value: rawVal, unit },
+        },
+      };
+    }));
+    touch();
+  };
+
+  const confirmReviewQuantities = (selectionId: string) => {
+    const sel = selections.find(s => s.selectionId === selectionId);
+    const r = sel ? eligibleRecipes.find(rc => rc.id === sel.recipeId) : null;
+    if (!sel || !r) return;
+    const nextOverrides: Record<string, Quantity> = { ...(sel.overrides ?? {}) };
+    for (const line of r.ingredients) {
+      if (line.scaling === 'review') {
+        const existing = nextOverrides[line.ingredientId];
+        if (!existing || !Number.isFinite(existing.value) || existing.value <= 0) {
+          nextOverrides[line.ingredientId] = {
+            value: line.quantity.value,
+            unit: line.quantity.unit,
+          };
+        }
+      }
+    }
+    setSelections(selections.map(s => (
+      s.selectionId === selectionId ? { ...s, overrides: nextOverrides } : s
+    )));
     touch();
   };
 
@@ -633,6 +671,88 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                             <Settings size={14}/> Dùng hết nguyên liệu
                           </button>
                         </div>
+
+                        {/* Review-scaled seasoning confirmation panel (ADR-009: never auto-scale seasonings) */}
+                        {r && (() => {
+                          const reviewLines = r.ingredients.filter(line => line.scaling === 'review');
+                          if (reviewLines.length === 0) return null;
+                          const unconfirmedCount = reviewLines.filter(line => {
+                            const ov = sel.overrides?.[line.ingredientId];
+                            return !ov || !Number.isFinite(ov.value) || ov.value <= 0;
+                          }).length;
+
+                          return (
+                            <div
+                              data-testid={`review-seasoning-panel-${sel.recipeId}`}
+                              className={cn(
+                                "mt-3 p-3 rounded-xl border text-xs space-y-2.5",
+                                unconfirmedCount > 0
+                                  ? "bg-amber-50/70 border-amber-200 text-amber-950"
+                                  : "bg-emerald-50/50 border-emerald-200 text-foreground"
+                              )}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold">
+                                  🧂 Gia vị & định lượng cần kiểm tra ({reviewLines.length - unconfirmedCount}/{reviewLines.length} đã xác nhận)
+                                </span>
+                                <button
+                                  type="button"
+                                  data-testid={`confirm-review-quantities-${sel.recipeId}`}
+                                  onClick={() => confirmReviewQuantities(sel.selectionId)}
+                                  className={cn(
+                                    "px-2.5 py-1 rounded-lg font-bold transition-colors",
+                                    unconfirmedCount > 0
+                                      ? "bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
+                                      : "bg-emerald-600/15 text-emerald-800 border border-emerald-300"
+                                  )}
+                                >
+                                  {unconfirmedCount > 0 ? 'Xác nhận định lượng gia vị' : 'Đã xác nhận gia vị'}
+                                </button>
+                              </div>
+                              <p className="text-[11px] text-muted-foreground">
+                                Hệ thống không tự nhân tuyến tính gia vị khi đổi khẩu phần. Vui lòng kiểm tra hoặc chỉnh lượng thực tế trước khi phân bổ kho.
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {reviewLines.map(line => {
+                                  const ingObj = catalog.ingredients.find(i => i.id === line.ingredientId);
+                                  const ov = sel.overrides?.[line.ingredientId];
+                                  return (
+                                    <div
+                                      key={line.ingredientId}
+                                      className="flex items-center justify-between gap-2 bg-background/90 px-2.5 py-1.5 rounded-lg border border-border/60"
+                                    >
+                                      <div className="min-w-0">
+                                        <div className="font-semibold text-foreground truncate">
+                                          {ingObj?.nameVi ?? line.ingredientId}
+                                        </div>
+                                        <div className="text-[10px] text-muted-foreground">
+                                          Gốc ({r.baseServings} suất): {line.quantity.value} {line.quantity.unit}
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-1 shrink-0">
+                                        <input
+                                          type="number"
+                                          min="0.1"
+                                          step="any"
+                                          aria-label={`Định lượng ${ingObj?.nameVi ?? line.ingredientId}`}
+                                          value={ov?.value ?? line.quantity.value}
+                                          onChange={e => {
+                                            const parsed = parseFloat(e.target.value);
+                                            if (Number.isFinite(parsed) && parsed > 0) {
+                                              updateReviewOverride(sel.selectionId, line.ingredientId, parsed, line.quantity.unit);
+                                            }
+                                          }}
+                                          className="form-control w-16 text-xs py-0.5 px-1.5 text-right"
+                                        />
+                                        <span className="text-muted-foreground font-medium">{line.quantity.unit}</span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         {/* Smart Suggestion UI */}
                         {(() => {

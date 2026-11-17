@@ -1,50 +1,48 @@
 # Solar Master Chef
 
 Hệ thống wiki ẩm thực và trợ lý nấu ăn tiếng Việt thông minh (Vietnamese Cooking Assistant & Recipe Wiki).
-Dự án được xây dựng với kiến trúc Client-First trên nền React 19, TypeScript và Vite, tuân thủ nguyên tắc an toàn dữ liệu, tính toán xác định (deterministic) và lưu trữ cục bộ (IndexedDB).
+Dự án được xây dựng với kiến trúc **Full-Stack đa môi trường** trên nền **React 19, TypeScript, Vite** (Frontend PWA) kết hợp **Hono, SQLite (`node:sqlite`) / Cloudflare Workers + D1** (Backend API & Cổng Quản trị Xuất bản), tuân thủ nguyên tắc an toàn dữ liệu fail-closed, tính toán tất định (deterministic) và lưu trữ phiên người dùng cục bộ qua IndexedDB.
 
-## Tính năng code MVP đã triển khai
+## Kiến trúc & Các luồng chức năng đã hoàn thiện
 
-> **Trạng thái hiện tại:** phần lớn luồng code Web MVP đã được tích hợp và CI xác nhận, nhưng **Web MVP chưa được tuyên bố hoàn tất/phát hành**. T14 real-browser QA, kiểm duyệt 30 công thức thật, quyền sử dụng nội dung, trusted publication manifest, SEO/PWA acceptance và production release vẫn là các gate độc lập. Khi chưa có recipe được phê duyệt, public catalog tiếp tục fail-closed/safe-empty.
+1. **Tầng Backend Hono Đa Môi trường (`server/` — ADR-011):**
+   - Chạy đồng nhất trên cả **Node.js >= 22** (`@hono/node-server` + `node:sqlite` WAL/transaction nguyên tử) và **Cloudflare Workers + D1** (`wrangler.jsonc`).
+   - **Public Read API (`/api/v1/catalog`, `/api/v1/recipes`, `/api/v1/ingredients`, `/api/v1/sources`, `/api/v1/health`):** Chỉ trả về các nguyên liệu công khai và công thức đã được phê duyệt xuất bản có mã băm `sha256RecipeDigest` nguyên vẹn. Khi chưa duyệt món nào (`approvedCount = 0`), API trả trạng thái safe-empty (`0` món ăn).
+   - **Protected Editorial & Publication API (`/api/v1/admin/*`):** Bảo vệ fail-closed bằng khóa `SMC_ADMIN_TOKEN` (tối thiểu 16 ký tự, so sánh thời gian hằng `timingSafeEqual`). Kiểm định đầy đủ 4 cổng an toàn thực phẩm, bản quyền nguồn và phê duyệt của Chủ dự án trước khi nâng cấp món ăn sang `published`.
 
-1. **Quản lý kho nguyên liệu & Chọn món (Menu & Pantry - T12, T06, T10):**
-   - Nhập nguyên liệu tồn kho với hạn sử dụng và trạng thái an toàn.
-   - Chọn nhiều món ăn, tùy chỉnh số suất ăn và tự động tính tỷ lệ nguyên liệu (scale recipe).
-   - Phân bổ tồn kho logic xác định: bảo toàn dữ liệu gốc, phân định rõ số lượng thiếu/thừa.
-   - Lưu trữ và phục hồi phiên làm việc tức thì bằng IndexedDB hoặc xuất/nhập tệp JSON sao lưu.
+2. **Giao diện Quản trị Xuất bản (`/quan-tri` — Editorial Publication Studio):**
+   - Cho phép Chủ dự án kiểm tra kho 24 công thức ứng viên sạch, gắn bổ sung nguồn tham chiếu (`Source`), tích xác nhận danh mục an toàn thực phẩm / bản quyền, duyệt bật công thức lên hệ thống Public tức thì hoặc thu hồi (`revoke`) khi cần rà soát lại, cũng như kết xuất tệp `publication-manifest.json` chuẩn.
 
-2. **Gợi ý món ăn thông minh (Smart Recommendation - T07):**
-   - Đề xuất món ăn dựa trên nguyên liệu sẵn có trong kho nhằm tối ưu tồn kho và hạn sử dụng.
-   - Hỗ trợ lọc theo loại bữa ăn (sáng, trưa, tối), số người và fail-closed theo tiêu chí dị ứng an toàn thực phẩm.
+3. **Hành trình Người dùng Đầu-Cuối trên Frontend (`src/`):**
+   - **Quản lý Kho & Thực đơn (`/menu`):** Nhập lô nguyên liệu tồn kho (`known` / `unknown`, hạn dùng, độ an toàn), chọn nhiều món ăn, tính tỷ lệ khẩu phần, phân bổ kho tất định (bất biến dữ liệu gốc) và sao lưu/khôi phục JSON có kiểm tra preflight.
+   - **Gợi ý Món ăn & Trợ lý Bếp (`/goi-y`, `/`):** Đề xuất món dựa trên nguyên liệu sẵn có, lọc bữa ăn và bảo vệ an toàn dị ứng.
+   - **Mua sắm, Chia sẻ Nhóm & Lịch nấu DAG (`/mua-sam`):** Hai danh sách nguyên liệu theo món và tổng lượng cần mua theo gói, chia sẻ link mua sắm nhóm và lịch nấu tuần tự theo đồ thị có hướng (DAG).
+   - **Từ điển Món ăn & Nguyên liệu (`/tu-dien`):** Tra cứu công thức đã duyệt kèm minh họa SVG, icon nguyên liệu chuẩn hóa và thông tin nguồn gốc trung thực (không tự suy diễn công dụng y học hay kcal chưa đo).
+   - **PWA Ngoại tuyến & SEO An toàn (`public/sw.js`, `src/seo/`):** Đóng dấu bundle app-shell tất định, chính sách cache fail-closed hỗ trợ cả root và subpath, sinh `robots.txt` / `sitemap.xml` / Schema.org `Recipe` JSON-LD khớp dữ liệu thực tế đã duyệt.
 
-3. **Danh sách mua sắm & Lịch trình nấu ăn (Checklist & Schedule - T08, T09, T13):**
-   - Hiển thị song song hai danh sách: nguyên liệu cần theo từng món và tổng lượng cần mua gộp theo quy cách đóng gói (pack size).
-   - Checklist tương tác giúp đánh dấu khi đi chợ.
-   - Lịch trình nấu ăn trực quan theo mô hình đồ thị có hướng (DAG): tự động phân bổ thứ tự sơ chế, ướp, nấu và hoàn thiện món ăn.
+## Vận hành & Phát triển (Operations & Development)
 
-4. **Wiki nguyên liệu chuẩn hóa (Ingredient Wiki - T11, T03):**
-   - Tra cứu nguyên liệu với đầy đủ thông tin phân loại, cảnh báo dị ứng, hướng dẫn bảo quản và liên kết nguồn gốc kiểm chứng (provenance).
-
-> **Lưu ý an toàn thực phẩm & Bản quyền:** Theo quy chế dự án ([AGENTS.md](AGENTS.md)), toàn bộ 30 công thức nấu ăn nghiên cứu ban đầu đang được giữ ở trạng thái QA HOLD. Ứng dụng hiện sử dụng bộ 10 nguyên liệu chuẩn hóa v1 và các bộ dữ liệu synthetic fixtures để kiểm chứng thuật toán và giao diện.
-
-## Phát triển cục bộ (Local Development)
-
-Yêu cầu Node.js >= 22 và npm:
+Yêu cầu **Node.js >= 22** và `npm`:
 
 ```bash
-# Cài đặt dependencies sạch
+# 1. Cài đặt dependencies
 npm ci
 
-# Kiểm tra chất lượng mã nguồn
+# 2. Kiểm tra chất lượng mã nguồn và bộ kiểm thử tự động
 npm run typecheck
 npm run lint
-npm test
+npm test -- --run
 
-# Chạy server phát triển
-npm run dev
-
-# Đóng gói và chạy bản thử nghiệm production
+# 3. Đóng gói bản production (bao gồm kiểm toán chống rò rỉ dữ liệu dist)
 npm run build
-npm run preview
-```
 
+# 4. Chạy máy chủ Full-Stack (phục vụ cả Hono API + SQLite + giao diện SPA tại cổng 8787)
+# Đặt SMC_ADMIN_TOKEN (>= 16 ký tự) nếu muốn mở khóa cổng quản trị /quan-tri
+SMC_ADMIN_TOKEN="thay-bang-chuoi-bi-mat-toi-thieu-16-ky-tu" npm start
+
+# 5. Chạy kiểm thử trình duyệt thật Playwright E2E (Desktop 1280px & Mobile 360px)
+npm run test:e2e
+
+# 6. Đồng bộ các công thức đã duyệt từ SQLite ra content/publication-manifest.json (tùy chọn)
+npm run sync:manifest
+```

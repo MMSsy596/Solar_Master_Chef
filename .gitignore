@@ -14,3 +14,4 @@ append_seeds.py
 research/checkpoints/
 playwright-report/
 test-results/
+data/

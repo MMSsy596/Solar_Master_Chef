@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat } from 'lucide-react';
+import { Bot, CalendarDays, Search, ListChecks, BookOpen, ChefHat, ShieldCheck } from 'lucide-react';
 import { cn } from './lib/utils';
-import { defaultCatalogBundle, defaultCatalogRevision } from './data/defaultCatalog';
+import { useLiveCatalog } from './hooks/useLiveCatalog';
 import { getEligibleRecipes, currentExposure } from './domain/recipeEligibility';
 import { reevaluateSessionAgainstCatalog } from './domain/sessionReevaluation';
 import { getLocalDateString } from './lib/dateUtils';
 import type { AllocationResult, InventoryLot, MenuSelection } from './domain/types';
-import type { PurchasePlan } from './domain/shopping';
+import { allocateMenu } from './domain/allocate';
+import { aggregateShopping, type PurchasePlan } from './domain/shopping';
 import { MenuPage } from './pages/Menu';
 import { RecommendPage } from './features/recommend/RecommendPage';
 import { ChecklistPage } from './features/checklist/ChecklistPage';
@@ -19,6 +20,7 @@ import { APP_PATHS } from './router/routeContract';
 import { NotFoundPage } from './router/NotFoundPage';
 import { RecipeRouteDetail } from './router/RecipeRouteDetail';
 import { ResearchLabPage } from './features/research/ResearchLabPage';
+import { EditorialStudioPage } from './features/editorial/EditorialStudioPage';
 import { applySeoToDocument } from './seo/seoDom';
 import { resolveRouteSeoMetadata } from './seo/seoProjection';
 import './style.css';
@@ -39,8 +41,7 @@ export function App() {
       ? null
       : route.id;
 
-  const catalog = defaultCatalogBundle;
-  const catalogRevision = defaultCatalogRevision;
+  const { catalog, catalogRevision, stepAnnotations, refreshCatalog } = useLiveCatalog();
   const repo = React.useMemo(() => createSessionRepository(), []);
 
   const [isInitializing, setIsInitializing] = useState(true);
@@ -301,8 +302,38 @@ export function App() {
     return () => clearTimeout(timer);
   }, [inventorySnapshot, selections, asOfDate, catalogRevision, needsReevaluation, repo]);
   
-  const [currentAllocation, setCurrentAllocation] = useState<AllocationResult | null>(null);
-  const [currentPurchasePlan, setCurrentPurchasePlan] = useState<PurchasePlan | null>(null);
+  const [currentSnapshotId, setCurrentSnapshotId] = useState<string>('snapshot-live-derived');
+
+  // Derive live allocation & purchase plan from active selections + pantry so direct sidebar navigation, reload, or catalog revocation stays fail-closed and synchronized
+  const derivedAllocationBundle = React.useMemo(() => {
+    if (!asOfDate || selections.length === 0) {
+      return { allocation: null as AllocationResult | null, plan: null as PurchasePlan | null };
+    }
+    const allocRes = allocateMenu({
+      catalog,
+      selections,
+      inventorySnapshot,
+      snapshotId: currentSnapshotId,
+      asOfDate,
+    });
+    if (!allocRes.ok) {
+      return { allocation: null as AllocationResult | null, plan: null as PurchasePlan | null };
+    }
+    const planRes = aggregateShopping({
+      allocation: allocRes.value,
+      ingredients: catalog.ingredients,
+      sources: catalog.sources,
+      reviewedPacks: [],
+      eligibleSelectionIds: selections.map(s => s.selectionId),
+    });
+    return {
+      allocation: allocRes.value,
+      plan: planRes.ok ? planRes.value : null,
+    };
+  }, [catalog, selections, inventorySnapshot, asOfDate, currentSnapshotId]);
+
+  const effectiveAllocation = derivedAllocationBundle.allocation;
+  const effectivePurchasePlan = derivedAllocationBundle.plan;
 
   const handleSelectRecipeForMenu = (recipeId: string) => {
     const eligible = getEligibleRecipes(catalog.recipes, currentExposure);
@@ -336,6 +367,7 @@ export function App() {
     activeTab === 'checklist' ? 'Mua sắm và nấu nướng' :
     activeTab === 'wiki' ? (route.id === 'wiki-detail' ? 'Chi tiết công thức' : 'Từ điển món ăn') :
     activeTab === 'research' ? 'Phòng nghiên cứu món ăn' :
+    activeTab === 'editorial' ? 'Quản trị xuất bản' :
     'Không tìm thấy trang';
 
   const detailRecipe = route.id === 'wiki-detail'
@@ -392,6 +424,22 @@ export function App() {
             );
           })}
         </nav>
+        <div className="mt-4 pt-4 border-t border-border">
+          <button
+            type="button"
+            onClick={() => navigate(APP_PATHS.editorial)}
+            aria-current={activeTab === 'editorial' ? 'page' : undefined}
+            className={cn(
+              'w-full flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors',
+              activeTab === 'editorial'
+                ? 'bg-secondary text-secondary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <ShieldCheck size={16} className="text-primary" />
+            <span>Quản trị xuất bản</span>
+          </button>
+        </div>
       </aside>
       
       {/* MAIN CONTENT */}
@@ -444,9 +492,8 @@ export function App() {
                 onImportSession={handleImportSession}
                 storageError={saveError || ''}
                 storageMessage={saveMessage}
-                onNavigateToChecklist={(alloc, plan) => {
-                  setCurrentAllocation(alloc);
-                  if (plan) setCurrentPurchasePlan(plan);
+                onNavigateToChecklist={(alloc) => {
+                  setCurrentSnapshotId(alloc.snapshotId);
                   navigate(APP_PATHS.checklist);
                 }}
               />
@@ -467,12 +514,13 @@ export function App() {
             <motion.div key="checklist" {...pageTransition} className="h-full">
               <ChecklistPage
                 key={`checklist-${route.shareCode ?? 'local'}`}
-                allocation={currentAllocation}
-                purchasePlan={currentPurchasePlan}
+                allocation={effectiveAllocation}
+                purchasePlan={effectivePurchasePlan}
                 selections={selections}
                 recipes={catalog.recipes}
                 ingredients={catalog.ingredients}
                 asOfDate={asOfDate}
+                annotations={stepAnnotations}
                 onNavigateToMenu={() => navigate(APP_PATHS.menu)}
               />
             </motion.div>
@@ -490,6 +538,11 @@ export function App() {
           {activeTab === 'research' && (
             <motion.div key="research" {...pageTransition} className="h-full">
               <ResearchLabPage />
+            </motion.div>
+          )}
+          {activeTab === 'editorial' && (
+            <motion.div key="editorial" {...pageTransition} className="h-full">
+              <EditorialStudioPage onCatalogChanged={refreshCatalog} />
             </motion.div>
           )}
           </AnimatePresence>
