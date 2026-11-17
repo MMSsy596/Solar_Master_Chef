@@ -3,7 +3,7 @@ import { resolve, extname, join, relative } from 'node:path';
 import process from 'node:process';
 
 const DIST_DIR = resolve(process.cwd(), 'dist');
-const TEXT_EXTENSIONS = new Set(['.html', '.js', '.css', '.json', '.map', '.txt']);
+const TEXT_EXTENSIONS = new Set(['.html', '.js', '.css', '.json', '.map', '.txt', '.xml']);
 
 export const forbiddenSentinels = [
   'fixture-egg-tomato',

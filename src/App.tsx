@@ -19,6 +19,8 @@ import { APP_PATHS } from './router/routeContract';
 import { NotFoundPage } from './router/NotFoundPage';
 import { RecipeRouteDetail } from './router/RecipeRouteDetail';
 import { ResearchLabPage } from './features/research/ResearchLabPage';
+import { applySeoToDocument } from './seo/seoDom';
+import { resolveRouteSeoMetadata } from './seo/seoProjection';
 import './style.css';
 
 const pageTransition = {
@@ -121,6 +123,19 @@ export function App() {
     const heading = document.getElementById('app-route-heading');
     heading?.focus();
   }, [route.canonicalPath, route.search]);
+
+  useEffect(() => {
+    const siteOrigin =
+      (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) ||
+      window.location.origin;
+    const seo = resolveRouteSeoMetadata({
+      route,
+      approvedRecipes: catalog.recipes,
+      ingredients: catalog.ingredients,
+      siteOrigin,
+    });
+    applySeoToDocument(document, seo);
+  }, [route, catalog.recipes, catalog.ingredients]);
 
   const handleExplicitSave = async (): Promise<{ ok: boolean; code?: string; message?: string }> => {
     setSaveError(null);
