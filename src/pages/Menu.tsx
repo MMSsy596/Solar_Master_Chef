@@ -15,6 +15,7 @@ import { scaleRecipe } from '../domain/scale';
 import { getEligibleRecipes } from '../domain/recipeEligibility';
 import { convertQuantity, addQuantities } from '../domain/units';
 import { aggregateShopping, type PurchasePlan } from '../domain/shopping';
+import { IngredientIcon } from '../features/common/IngredientIcon';
 
 export interface MenuPageProps {
   catalog: Pick<ContractBundle, 'ingredients' | 'recipes' | 'sources'>;
@@ -454,7 +455,12 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                     const ing = catalog.ingredients.find(i => i.id === l.ingredientId);
                     return (
                       <motion.div layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} key={l.id} className="p-4 bg-background rounded-xl border border-border shadow-sm group hover:border-primary/30 transition-colors">
-                        <div className="flex justify-between items-start mb-3 gap-2">
+                        <div className="flex justify-between items-center mb-3 gap-2">
+                          <IngredientIcon
+                            ingredientId={l.ingredientId}
+                            category={ing?.category}
+                            size="list"
+                          />
                           <select
                             value={l.ingredientId}
                             onChange={e => updateLotIngredient(l.id, e.target.value)}
