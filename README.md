@@ -3,6 +3,12 @@
 Hệ thống wiki ẩm thực và trợ lý nấu ăn tiếng Việt thông minh (Vietnamese Cooking Assistant & Recipe Wiki).
 Dự án được xây dựng với kiến trúc **Full-Stack đa môi trường** trên nền **React 19, TypeScript, Vite** (Frontend PWA) kết hợp **Hono, SQLite (`node:sqlite`) / Cloudflare Workers + D1** (Backend API & Cổng Quản trị Xuất bản), tuân thủ nguyên tắc an toàn dữ liệu fail-closed, tính toán tất định (deterministic) và lưu trữ phiên người dùng cục bộ qua IndexedDB.
 
+## Giao diện minh họa (UI Preview)
+
+| Trợ lý Nấu ăn (`/`) | Thực đơn & Kho nguyên liệu (`/menu`) |
+| --- | --- |
+| ![Trợ lý Nấu ăn](docs/screenshots/home.png) | ![Thực đơn và Kho nguyên liệu](docs/screenshots/menu.png) |
+
 ## Kiến trúc & Các luồng chức năng đã hoàn thiện
 
 1. **Tầng Backend Hono Đa Môi trường (`server/` — ADR-011):**
