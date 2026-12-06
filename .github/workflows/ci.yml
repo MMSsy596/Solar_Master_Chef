@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  validate:
+  security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -19,6 +19,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=moderate
+      - name: Report candidate lockfile remediation
+        if: failure()
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          git diff -- package.json package-lock.json
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --run
