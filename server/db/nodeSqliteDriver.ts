@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { DatabaseDriver, SqlParam, SqlRunResult, SqlStatement } from './driver.ts';
@@ -9,13 +9,18 @@ export class NodeSqliteDriver implements DatabaseDriver {
   private closed = false;
 
   constructor(filename: string = ':memory:') {
+    // This adapter runs only in Node. Resolve SQLite at runtime so the
+    // browser-oriented test transformer does not try to bundle a native module.
+    const sqlite = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite') | undefined;
+    if (!sqlite) throw new Error('Node.js SQLite support is required (Node >= 22.13).');
+    const SQLiteDatabase = sqlite.DatabaseSync;
     if (filename !== ':memory:') {
       const resolvedPath = resolve(filename);
       mkdirSync(dirname(resolvedPath), { recursive: true });
-      this.db = new DatabaseSync(resolvedPath);
+      this.db = new SQLiteDatabase(resolvedPath);
       this.db.exec('PRAGMA journal_mode = WAL;');
     } else {
-      this.db = new DatabaseSync(':memory:');
+      this.db = new SQLiteDatabase(':memory:');
     }
     this.db.exec('PRAGMA foreign_keys = ON;');
     this.db.exec('PRAGMA busy_timeout = 5000;');
