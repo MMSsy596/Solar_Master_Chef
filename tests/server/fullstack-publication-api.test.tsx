@@ -1,3 +1,4 @@
+// @vitest-environment ./tests/jsdom-ssr-environment.ts
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { createApiApp } from '../../server/app';
