@@ -3,6 +3,12 @@
 Hệ thống wiki ẩm thực và trợ lý nấu ăn tiếng Việt thông minh (Vietnamese Cooking Assistant & Recipe Wiki).
 Dự án được xây dựng với kiến trúc **Full-Stack đa môi trường** trên nền **React 19, TypeScript, Vite** (Frontend PWA) kết hợp **Hono, SQLite (`node:sqlite`) / Cloudflare Workers + D1** (Backend API & Cổng Quản trị Xuất bản), tuân thủ nguyên tắc an toàn dữ liệu fail-closed, tính toán tất định (deterministic) và lưu trữ phiên người dùng cục bộ qua IndexedDB.
 
+[![CI](https://github.com/MMSsy596/Solar_Master_Chef/actions/workflows/ci.yml/badge.svg)](https://github.com/MMSsy596/Solar_Master_Chef/actions/workflows/ci.yml)
+
+## Current product status / Trạng thái sản phẩm
+
+The public recipe catalog currently has **0 approved recipes** in the checked-in publication manifest. The architecture and inventory features can be explored locally; recipe recommendation and cooking workflows require recipes approved by the editorial owner. This is a deliberate fail-closed boundary, not a complete public recipe service.
+
 ## Giao diện minh họa (UI Preview)
 
 | Trợ lý Nấu ăn (`/`) | Thực đơn & Kho nguyên liệu (`/menu`) |
@@ -52,3 +58,23 @@ npm run test:e2e
 # 6. Đồng bộ các công thức đã duyệt từ SQLite ra content/publication-manifest.json (tùy chọn)
 npm run sync:manifest
 ```
+
+
+### Windows PowerShell — local full-stack quick start
+
+```powershell
+npm ci
+npm run build
+npm start
+```
+
+Open http://127.0.0.1:8787 in your browser. Try ingredient inventory and inspect http://127.0.0.1:8787/api/v1/health. To explore the owner-only editorial studio, first configure a private, randomly generated admin token in the current shell:
+
+```powershell
+$env:SMC_ADMIN_TOKEN = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+npm start
+```
+
+Open http://127.0.0.1:8787/quan-tri and enter your local token. Do not commit it or expose the editorial server publicly. See [publication readiness](docs/qa/PUBLICATION_READINESS.md) before approving content.
+
+For browser tests, install Chromium first: `npx playwright install chromium` (Linux CI: `npx playwright install --with-deps chromium`). The E2E suite exercises isolated test data, not owner-approved production content.
